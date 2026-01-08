@@ -95,6 +95,8 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // Ensure storage is initialized before accepting requests
+  await storage.ensureInitialized();
   // ==================== Authentication Routes ====================
   app.post(api.auth.login.path, rateLimit(5, 15 * 60 * 1000), async (req, res) => {
     logBackend('LOGIN', 'start', { username: req.body.username });

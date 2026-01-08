@@ -32,11 +32,29 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
   return <Component />;
 }
 
-function AppContent() {
-  const { user } = useAuth();
+function HomeRoute() {
+  const { user, isLoading } = useAuth();
+  
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
   
   // Check if user is dev account
   const isDevAccount = user?.username === "dev" || user?.role === "admin";
+  
+  if (!user) {
+    return <LoginPage />;
+  }
+  
+  return isDevAccount ? <ToolsLandingPage /> : <Dashboard />;
+}
+
+function AppContent() {
+  const { user } = useAuth();
 
   return (
     <PreferencesProvider>
@@ -48,13 +66,7 @@ function AppContent() {
             </div>
           )}
           <Switch>
-            <Route 
-              path="/" 
-              component={() => isDevAccount 
-                ? <ProtectedRoute component={ToolsLandingPage} />
-                : <ProtectedRoute component={Dashboard} />
-              } 
-            />
+            <Route path="/" component={HomeRoute} />
             <Route path="/inventory" component={() => <ProtectedRoute component={Dashboard} />} />
             <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
             <Route path="/admin" component={() => <ProtectedRoute component={AdminPage} />} />
