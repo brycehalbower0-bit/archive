@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { Package, Loader2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");
@@ -17,9 +17,11 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
-  const { login, signup, loginWithGoogle } = useAuth();
+  const { login, signup, loginWithGoogle, refetch: refetchUser } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+
+  const { refetch: refetchUser } = useAuth();
 
   // Handle OAuth callback
   useEffect(() => {
@@ -47,13 +49,28 @@ export default function LoginPage() {
             throw new Error('Failed to authenticate with Google');
           }
           const user = await res.json();
+          
+          // Invalidate queries to clear cache
+          queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+          
+          // Wait a moment for session to be saved on server
+          await new Promise(resolve => setTimeout(resolve, 150));
+          
+          // Refetch user data to ensure session is recognized
+          await refetchUser();
+          
           toast({
             title: "Welcome!",
             description: `Successfully signed in as ${user.username}.`,
           });
+          
           // Clean up URL
           window.history.replaceState({}, '', window.location.pathname);
-          setLocation("/");
+          
+          // Navigate - the route will handle authentication check
+          setTimeout(() => {
+            setLocation("/");
+          }, 200);
         } catch (err: any) {
           toast({
             title: "Google Sign In Failed",
