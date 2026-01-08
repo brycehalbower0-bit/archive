@@ -275,6 +275,8 @@ export class FileStorage implements IStorage {
   private readonly dataFile: string;
   private data: StorageData;
 
+  private initPromise: Promise<void> | null = null;
+
   constructor() {
     this.dataDir = DATA_DIR;
     this.dataFile = join(this.dataDir, "storage.json");
@@ -288,13 +290,37 @@ export class FileStorage implements IStorage {
       nextItemId: 1,
       nextAuditLogId: 1,
     };
-    this.initialize();
+    // Start initialization immediately
+    this.initPromise = this.initialize();
+  }
+
+  /**
+   * Ensures storage is initialized before use.
+   * Should be called before any storage operations.
+   */
+  async ensureInitialized(): Promise<void> {
+    if (this.initPromise) {
+      await this.initPromise;
+    }
   }
 
   private async initialize(): Promise<void> {
     try {
+      console.log(`[STORAGE] Initializing storage in ${this.dataDir}...`);
+      
       // Ensure data directory exists
       await fs.mkdir(this.dataDir, { recursive: true });
+      
+      // Verify directory is writable by attempting to write a test file
+      try {
+        const testFile = join(this.dataDir, ".test-write");
+        await fs.writeFile(testFile, "test", "utf-8");
+        await fs.unlink(testFile);
+        console.log(`[STORAGE] ✓ Data directory is writable: ${this.dataDir}`);
+      } catch (err) {
+        console.error(`[STORAGE] WARNING: Data directory is not writable: ${this.dataDir}`, err);
+        throw new Error(`Data directory ${this.dataDir} is not writable`);
+      }
       
       // Try to load existing data
       try {
@@ -372,23 +398,32 @@ export class FileStorage implements IStorage {
         }
 
         this.data = parsed;
-        console.log(`[STORAGE] Loaded data from ${this.dataFile} (${parsed.users.length} users, ${parsed.items.length} items, ${parsed.auditLogs.length} audit logs)`);
+        console.log(`[STORAGE] ✓ Loaded data from ${this.dataFile}`);
+        console.log(`[STORAGE]   - Users: ${parsed.users.length}`);
+        console.log(`[STORAGE]   - Items: ${parsed.items.length}`);
+        console.log(`[STORAGE]   - Preferences: ${parsed.userPreferences.length}`);
+        console.log(`[STORAGE]   - Audit Logs: ${parsed.auditLogs.length}`);
       } catch (err: any) {
         if (err.code !== "ENOENT") {
           console.error(`[STORAGE] Error loading data:`, err);
         }
         // File doesn't exist or is corrupted, start with empty data
-        console.log(`[STORAGE] Starting with fresh data in ${this.dataDir}`);
+        console.log(`[STORAGE] No existing data found, starting fresh in ${this.dataDir}`);
       }
 
       // Seed data if no users exist
       if (this.data.users.length === 0) {
+        console.log(`[STORAGE] No users found, seeding initial data...`);
         this.seedData();
         await this.save();
+        console.log(`[STORAGE] ✓ Seeded dev user and ${this.data.items.length} inventory items`);
       } else {
         // Perform integrity check on existing data
         await this.performIntegrityCheck();
+        console.log(`[STORAGE] ✓ Integrity check completed`);
       }
+      
+      console.log(`[STORAGE] ✓ Storage initialization complete`);
 
       // Set up periodic backups (every 6 hours)
       setInterval(async () => {
