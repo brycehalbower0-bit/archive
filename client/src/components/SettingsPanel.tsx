@@ -584,7 +584,7 @@ export function SettingsPanel() {
                 <div className="flex-1 space-y-2">
                   <p className="text-sm font-medium">Need Help?</p>
                   <p className="text-xs text-muted-foreground">
-                    If you have any questions or need assistance, please don't hesitate to reach out to us.
+                    If you have any questions or need assistance, please don't hesitate to reach out to me.
                   </p>
                   <a
                     href="mailto:themisfit6311@gmail.com"
