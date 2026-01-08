@@ -113,6 +113,10 @@ export default function LoginPage() {
               onClick={async () => {
                 setIsLoading(true);
                 try {
+                  // Ensure React commits the loading state before proceeding
+                  // Use a microtask delay to allow React to batch and commit the state update
+                  await new Promise(resolve => setTimeout(resolve, 50));
+                  
                   // TODO: Implement Google OAuth login
                   toast({
                     title: "Google Sign In",
