@@ -57,8 +57,7 @@ services:
       # production.
       - key: SESSION_SECRET
         generateValue: true
-      # Where to store the SQLite database. If unset, the app will
-      # auto-detect /data when present.
+      # Where to store persistent data. Must match the persistent disk mount path.
       - key: DATA_DIR
         value: /data
       # Frontend URL for OAuth redirects

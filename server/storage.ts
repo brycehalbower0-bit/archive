@@ -256,7 +256,23 @@ const inventoryItems: CreateItemRequest[] = [
   { userAssignedId: "AV-018", name: "Green Screen", description: "Collapsible, 5x7 ft", quantity: 6, tags: ["av", "video"], condition: "Good", location: "AV Storage" },
 ];
 
-const DATA_DIR = process.env.DATA_DIR || "/data";
+// Use /data for Render persistent disk, fallback to ./data for local dev
+// Always ensure we use absolute paths in production
+const getDataDir = (): string => {
+  const envDir = process.env.DATA_DIR;
+  if (envDir) {
+    // If env var is set, use it (but ensure it's absolute in production)
+    if (process.env.NODE_ENV === "production" && !envDir.startsWith("/")) {
+      console.warn(`[STORAGE] WARNING: DATA_DIR should be absolute in production, got: ${envDir}. Using /data instead.`);
+      return "/data";
+    }
+    return envDir;
+  }
+  // Default: /data for production, ./data for development
+  return process.env.NODE_ENV === "production" ? "/data" : "./data";
+};
+
+const DATA_DIR = getDataDir();
 const DATA_VERSION = 1; // Data schema version for migration support
 
 interface StorageData {
@@ -306,7 +322,8 @@ export class FileStorage implements IStorage {
 
   private async initialize(): Promise<void> {
     try {
-      console.log(`[STORAGE] Initializing storage in ${this.dataDir}...`);
+      // Log actual resolved path and env vars for debugging
+      console.log(`[STORAGE] Initializing storage in ${this.dataDir} (DATA_DIR=${process.env.DATA_DIR || 'not set'}, NODE_ENV=${process.env.NODE_ENV || 'not set'})...`);
       
       // Ensure data directory exists
       await fs.mkdir(this.dataDir, { recursive: true });
