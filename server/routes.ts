@@ -291,7 +291,9 @@ export async function registerRoutes(
         // Log account creation
         await createAuditLog(user.id, 'create', 'user', user.id, { method: 'google', email }, req);
       } else {
-        logBackend('GOOGLE_LOGIN', 'success', { userId: user.id, username: user.username, action: 'existing' });
+        // Update user info if it has changed (e.g., name or email changed in Google account)
+        user = await storage.updateGoogleUserInfo(user.id, email, name || email.split('@')[0]);
+        logBackend('GOOGLE_LOGIN', 'success', { userId: user.id, username: user.username, action: 'existing', updated: true });
       }
       
       // Set session to sign the user in (works for both new and existing users)

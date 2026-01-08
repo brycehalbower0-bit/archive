@@ -18,6 +18,7 @@ export interface IStorage {
   getAllUsers(): Promise<User[]>;
   createUser(user: InsertUser): Promise<User>;
   createGoogleUser(googleId: string, email: string, name: string): Promise<User>;
+  updateGoogleUserInfo(userId: number, email: string, name: string): Promise<User>;
   updateUserRole(userId: number, role: "admin" | "user"): Promise<User>;
   
   // User preferences
@@ -659,6 +660,23 @@ export class FileStorage implements IStorage {
       createdAt: new Date(),
     };
     this.data.users.push(user);
+    await this.forceSave();
+    return user;
+  }
+
+  async updateGoogleUserInfo(userId: number, email: string, name: string): Promise<User> {
+    const user = this.data.users.find(u => u.id === userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+    // Update email and username if they've changed
+    if (email && email !== user.email) {
+      user.email = email;
+    }
+    const newUsername = name || email.split('@')[0];
+    if (newUsername && newUsername !== user.username) {
+      user.username = newUsername;
+    }
     await this.forceSave();
     return user;
   }
