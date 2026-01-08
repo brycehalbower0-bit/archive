@@ -9,7 +9,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Shield, Users, FileText, ArrowLeft, Loader2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Shield, Users, FileText, ArrowLeft, Loader2, Search, Filter } from "lucide-react";
 import type { UserResponse } from "@shared/routes";
 
 interface User {
@@ -40,6 +42,9 @@ export default function AdminPage() {
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLogsLoading, setIsLogsLoading] = useState(false);
+  const [logFilterUserId, setLogFilterUserId] = useState<string>("");
+  const [logFilterAction, setLogFilterAction] = useState<string>("");
+  const [logLimit, setLogLimit] = useState<number>(100);
 
   useEffect(() => {
     if (!user || user.role !== "admin") {
@@ -48,6 +53,7 @@ export default function AdminPage() {
     }
     loadUsers();
     loadAuditLogs();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, setLocation]);
 
   const loadUsers = async () => {
@@ -70,7 +76,12 @@ export default function AdminPage() {
   const loadAuditLogs = async () => {
     setIsLogsLoading(true);
     try {
-      const res = await apiRequest("GET", "/api/admin/audit-logs?limit=100");
+      const params = new URLSearchParams();
+      if (logFilterUserId) params.append("userId", logFilterUserId);
+      if (logFilterAction) params.append("action", logFilterAction);
+      params.append("limit", logLimit.toString());
+      
+      const res = await apiRequest("GET", `/api/admin/audit-logs?${params.toString()}`);
       if (!res.ok) throw new Error("Failed to load audit logs");
       const data = await res.json();
       setAuditLogs(data);
@@ -84,6 +95,13 @@ export default function AdminPage() {
       setIsLogsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (user && user.role === "admin") {
+      loadAuditLogs();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [logFilterUserId, logFilterAction, logLimit]);
 
   const updateUserRole = async (userId: number, newRole: "admin" | "user") => {
     try {
@@ -213,6 +231,57 @@ export default function AdminPage() {
               </div>
             </CardHeader>
             <CardContent>
+              <div className="mb-4 space-y-4 p-4 border rounded-lg bg-muted/50">
+                <div className="flex items-center gap-2 mb-2">
+                  <Filter className="h-4 w-4" />
+                  <span className="font-medium">Filters</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="filter-user">User ID</Label>
+                    <Input
+                      id="filter-user"
+                      type="number"
+                      placeholder="Filter by user ID"
+                      value={logFilterUserId}
+                      onChange={(e) => setLogFilterUserId(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="filter-action">Action</Label>
+                    <Input
+                      id="filter-action"
+                      placeholder="Filter by action (e.g., login, create)"
+                      value={logFilterAction}
+                      onChange={(e) => setLogFilterAction(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="filter-limit">Limit</Label>
+                    <Input
+                      id="filter-limit"
+                      type="number"
+                      min="1"
+                      max="1000"
+                      placeholder="Number of logs"
+                      value={logLimit}
+                      onChange={(e) => setLogLimit(Number(e.target.value) || 100)}
+                    />
+                  </div>
+                </div>
+                {(logFilterUserId || logFilterAction) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setLogFilterUserId("");
+                      setLogFilterAction("");
+                    }}
+                  >
+                    Clear Filters
+                  </Button>
+                )}
+              </div>
               {isLogsLoading && auditLogs.length === 0 ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="h-6 w-6 animate-spin" />
@@ -226,14 +295,16 @@ export default function AdminPage() {
                         <TableHead>User ID</TableHead>
                         <TableHead>Action</TableHead>
                         <TableHead>Resource</TableHead>
+                        <TableHead>Resource ID</TableHead>
                         <TableHead>Details</TableHead>
                         <TableHead>IP Address</TableHead>
+                        <TableHead>User Agent</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {auditLogs.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={6} className="text-center text-muted-foreground">
+                          <TableCell colSpan={8} className="text-center text-muted-foreground">
                             No audit logs found
                           </TableCell>
                         </TableRow>
@@ -243,15 +314,21 @@ export default function AdminPage() {
                             <TableCell className="text-xs">
                               {new Date(log.createdAt).toLocaleString()}
                             </TableCell>
-                            <TableCell>{log.userId}</TableCell>
+                            <TableCell>
+                              <Badge variant="secondary">{log.userId || 0}</Badge>
+                            </TableCell>
                             <TableCell>
                               <Badge variant="outline">{log.action}</Badge>
                             </TableCell>
                             <TableCell>{log.resource}</TableCell>
-                            <TableCell className="max-w-xs truncate">
+                            <TableCell>{log.resourceId || "-"}</TableCell>
+                            <TableCell className="max-w-xs truncate" title={log.details ? JSON.stringify(log.details) : ""}>
                               {log.details ? JSON.stringify(log.details) : "-"}
                             </TableCell>
-                            <TableCell className="text-xs">{log.ipAddress || "-"}</TableCell>
+                            <TableCell className="text-xs font-mono">{log.ipAddress || "-"}</TableCell>
+                            <TableCell className="text-xs max-w-xs truncate" title={log.userAgent || ""}>
+                              {log.userAgent || "-"}
+                            </TableCell>
                           </TableRow>
                         ))
                       )}

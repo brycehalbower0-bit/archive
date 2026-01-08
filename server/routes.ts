@@ -4,45 +4,13 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import type { UserRole } from "@shared/schema";
+import { rateLimit } from "./rateLimit";
 
 function logBackend(action: string, phase: 'start' | 'success' | 'error', details?: Record<string, unknown>) {
   const timestamp = new Date().toISOString();
   const prefix = phase === 'start' ? '[BACKEND START]' : phase === 'success' ? '[BACKEND COMPLETE]' : '[BACKEND ERROR]';
   console.log(`${prefix} ${timestamp} | ${action}`, details ? JSON.stringify(details) : '');
 }
-
-// Rate limiting store (in-memory, simple implementation)
-const rateLimitStore = new Map<string, { count: number; resetTime: number }>();
-
-function rateLimit(maxRequests: number, windowMs: number) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const key = req.ip || 'unknown';
-    const now = Date.now();
-    const record = rateLimitStore.get(key);
-
-    if (!record || now > record.resetTime) {
-      rateLimitStore.set(key, { count: 1, resetTime: now + windowMs });
-      return next();
-    }
-
-    if (record.count >= maxRequests) {
-      return res.status(429).json({ message: 'Too many requests, please try again later' });
-    }
-
-    record.count++;
-    next();
-  };
-}
-
-// Clean up old rate limit records periodically
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, record] of rateLimitStore.entries()) {
-    if (now > record.resetTime) {
-      rateLimitStore.delete(key);
-    }
-  }
-}, 60000); // Clean up every minute
 
 function requireAuth(req: Request, res: Response, next: NextFunction) {
   if (!req.session.userId) {
@@ -84,13 +52,19 @@ async function createAuditLog(
   req?: Request
 ) {
   try {
+    // Get IP address, handling proxy headers
+    const ipAddress = req?.ip || 
+                     req?.headers['x-forwarded-for']?.toString().split(',')[0]?.trim() ||
+                     req?.socket.remoteAddress ||
+                     'unknown';
+    
     await storage.createAuditLog({
       userId,
       action,
       resource,
       resourceId,
       details,
-      ipAddress: req?.ip || req?.socket.remoteAddress,
+      ipAddress: ipAddress.toString(),
       userAgent: req?.get('user-agent'),
     });
   } catch (err) {
@@ -112,6 +86,11 @@ export async function registerRoutes(
       
       if (!user || user.password !== input.password) {
         logBackend('LOGIN', 'error', { reason: 'Invalid credentials' });
+        // Log failed login attempt
+        await createAuditLog(0, 'login_failed', 'auth', undefined, { 
+          username: input.username, 
+          reason: 'Invalid credentials' 
+        }, req);
         return res.status(401).json({ message: 'Invalid username or password' });
       }
       
@@ -348,6 +327,10 @@ export async function registerRoutes(
         uiScale: input.uiScale,
         customColors: input.customColors,
       });
+      await createAuditLog(userId, 'update', 'preferences', userId, { 
+        themeMode: input.themeMode, 
+        uiScale: input.uiScale 
+      }, req);
       logBackend('SAVE_PREFERENCES', 'success', { userId });
       res.json(prefs);
     } catch (err) {
@@ -477,11 +460,13 @@ export async function registerRoutes(
 
   // Admin routes
   app.get('/api/admin/users', requireAuth, requireRole(['admin']), async (req, res) => {
-    logBackend('GET_ALL_USERS', 'start', { userId: req.session.userId });
+    const userId = req.session.userId!;
+    logBackend('GET_ALL_USERS', 'start', { userId });
     try {
       const users = await storage.getAllUsers();
       // Don't send passwords
       const safeUsers = users.map(u => ({ id: u.id, username: u.username, email: u.email, role: u.role, createdAt: u.createdAt }));
+      await createAuditLog(userId, 'view', 'users', undefined, { count: users.length }, req);
       logBackend('GET_ALL_USERS', 'success', { count: users.length });
       res.json(safeUsers);
     } catch (err) {
@@ -515,13 +500,20 @@ export async function registerRoutes(
   });
 
   app.get('/api/admin/audit-logs', requireAuth, requireRole(['admin']), async (req, res) => {
-    logBackend('GET_AUDIT_LOGS', 'start', { userId: req.session.userId });
+    const adminUserId = req.session.userId!;
+    logBackend('GET_AUDIT_LOGS', 'start', { userId: adminUserId });
     try {
       const userId = req.query.userId ? Number(req.query.userId) : undefined;
       const action = req.query.action as string | undefined;
       const limit = req.query.limit ? Number(req.query.limit) : 100;
       
       const logs = await storage.getAuditLogs({ userId, action, limit });
+      await createAuditLog(adminUserId, 'view', 'audit_logs', undefined, { 
+        filterUserId: userId, 
+        filterAction: action, 
+        limit,
+        resultCount: logs.length 
+      }, req);
       logBackend('GET_AUDIT_LOGS', 'success', { count: logs.length });
       res.json(logs);
     } catch (err) {
@@ -530,7 +522,7 @@ export async function registerRoutes(
     }
   });
 
-  console.log("[STORAGE] Authentication and in-memory storage initialized");
+  console.log("[STORAGE] File-based storage initialized with role-based access control");
 
   return httpServer;
 }

@@ -7,6 +7,8 @@ import {
   type InsertUser,
   type AuditLog
 } from "@shared/schema";
+import { promises as fs } from "fs";
+import { join } from "path";
 
 export interface IStorage {
   // User operations
@@ -251,36 +253,112 @@ const inventoryItems: CreateItemRequest[] = [
   { userAssignedId: "AV-018", name: "Green Screen", description: "Collapsible, 5x7 ft", quantity: 6, tags: ["av", "video"], condition: "Good", location: "AV Storage" },
 ];
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User> = new Map();
-  private userPreferences: Map<number, UserPreferences> = new Map();
-  private items: Map<number, Item> = new Map();
-  private auditLogs: Map<number, AuditLog> = new Map();
-  private nextUserId = 1;
-  private nextItemId = 1;
-  private nextAuditLogId = 1;
+const DATA_DIR = process.env.DATA_DIR || "/data";
+
+interface StorageData {
+  users: User[];
+  items: Item[];
+  userPreferences: UserPreferences[];
+  auditLogs: AuditLog[];
+  nextUserId: number;
+  nextItemId: number;
+  nextAuditLogId: number;
+}
+
+export class FileStorage implements IStorage {
+  private dataDir: string;
+  private dataFile: string;
+  private data: StorageData;
+  private saveDebounceTimer: NodeJS.Timeout | null = null;
 
   constructor() {
-    this.seedData();
+    this.dataDir = DATA_DIR;
+    this.dataFile = join(this.dataDir, "storage.json");
+    this.data = {
+      users: [],
+      items: [],
+      userPreferences: [],
+      auditLogs: [],
+      nextUserId: 1,
+      nextItemId: 1,
+      nextAuditLogId: 1,
+    };
+    this.initialize();
+  }
+
+  private async initialize() {
+    try {
+      // Ensure data directory exists
+      await fs.mkdir(this.dataDir, { recursive: true });
+      
+      // Try to load existing data
+      try {
+        const fileContent = await fs.readFile(this.dataFile, "utf-8");
+        const parsed = JSON.parse(fileContent);
+        // Convert date strings back to Date objects
+        parsed.users = parsed.users.map((u: any) => ({
+          ...u,
+          createdAt: new Date(u.createdAt),
+        }));
+        parsed.auditLogs = parsed.auditLogs.map((log: any) => ({
+          ...log,
+          createdAt: new Date(log.createdAt),
+        }));
+        this.data = parsed;
+        console.log(`[STORAGE] Loaded data from ${this.dataFile}`);
+      } catch (err: any) {
+        if (err.code !== "ENOENT") {
+          console.error(`[STORAGE] Error loading data:`, err);
+        }
+        // File doesn't exist, start with empty data
+        console.log(`[STORAGE] Starting with fresh data in ${this.dataDir}`);
+      }
+
+      // Seed data if no users exist
+      if (this.data.users.length === 0) {
+        this.seedData();
+        await this.save();
+      }
+    } catch (err) {
+      console.error(`[STORAGE] Initialization error:`, err);
+      throw err;
+    }
+  }
+
+  private async save() {
+    try {
+      await fs.writeFile(this.dataFile, JSON.stringify(this.data, null, 2), "utf-8");
+    } catch (err) {
+      console.error(`[STORAGE] Error saving data:`, err);
+      throw err;
+    }
+  }
+
+  private debouncedSave() {
+    if (this.saveDebounceTimer) {
+      clearTimeout(this.saveDebounceTimer);
+    }
+    this.saveDebounceTimer = setTimeout(() => {
+      this.save().catch(err => console.error("[STORAGE] Debounced save error:", err));
+    }, 100); // Debounce saves by 100ms
   }
 
   private seedData() {
     // Create dev user with password 00001 (admin)
     const devUser: User = {
-      id: this.nextUserId++,
+      id: this.data.nextUserId++,
       username: "dev",
       password: "00001",
       role: "admin",
       createdAt: new Date(),
     };
-    this.users.set(devUser.id, devUser);
+    this.data.users.push(devUser);
 
     // Seed items for dev user
     for (const item of inventoryItems) {
-      const id = this.nextItemId++;
-      const now = new Date();
+      const id = this.data.nextItemId++;
       const createdAt = new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000);
-      this.items.set(id, {
+      this.data.items.push({
         id,
         userId: devUser.id,
         userAssignedId: item.userAssignedId,
@@ -298,77 +376,83 @@ export class MemStorage implements IStorage {
         updatedAt: createdAt.toISOString(),
       });
     }
-    console.log(`[STORAGE] Created dev user and seeded ${this.items.size} inventory items`);
+    console.log(`[STORAGE] Created dev user and seeded ${this.data.items.length} inventory items`);
   }
 
   // User operations
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(u => u.username === username);
+    return this.data.users.find(u => u.username === username);
   }
 
   async getUserById(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    return this.data.users.find(u => u.id === id);
   }
 
   async getUserByGoogleId(googleId: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(u => u.googleId === googleId);
+    return this.data.users.find(u => u.googleId === googleId);
   }
 
   async getAllUsers(): Promise<User[]> {
-    return Array.from(this.users.values());
+    return [...this.data.users];
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.nextUserId++;
     const user: User = {
-      id,
+      id: this.data.nextUserId++,
       username: insertUser.username,
       password: insertUser.password,
       role: insertUser.role || "user",
       createdAt: new Date(),
     };
-    this.users.set(id, user);
+    this.data.users.push(user);
+    this.debouncedSave();
     return user;
   }
 
   async createGoogleUser(googleId: string, email: string, name: string): Promise<User> {
-    const id = this.nextUserId++;
     const user: User = {
-      id,
+      id: this.data.nextUserId++,
       username: name || email.split('@')[0],
-      password: '', // No password for Google users
+      password: '',
       googleId,
       email,
       role: "user",
       createdAt: new Date(),
     };
-    this.users.set(id, user);
+    this.data.users.push(user);
+    this.debouncedSave();
     return user;
   }
 
   async updateUserRole(userId: number, role: "admin" | "user"): Promise<User> {
-    const user = this.users.get(userId);
+    const user = this.data.users.find(u => u.id === userId);
     if (!user) {
       throw new Error("User not found");
     }
-    const updatedUser: User = { ...user, role };
-    this.users.set(userId, updatedUser);
-    return updatedUser;
+    user.role = role;
+    this.debouncedSave();
+    return user;
   }
 
   // User preferences
   async getUserPreferences(userId: number): Promise<UserPreferences | undefined> {
-    return this.userPreferences.get(userId);
+    return this.data.userPreferences.find(p => p.userId === userId);
   }
 
   async saveUserPreferences(prefs: UserPreferences): Promise<UserPreferences> {
-    this.userPreferences.set(prefs.userId, prefs);
+    const index = this.data.userPreferences.findIndex(p => p.userId === prefs.userId);
+    if (index >= 0) {
+      this.data.userPreferences[index] = prefs;
+    } else {
+      this.data.userPreferences.push(prefs);
+    }
+    this.debouncedSave();
     return prefs;
   }
 
   // Item operations (per-user)
   async getItems(userId: number, search?: string): Promise<Item[]> {
-    let result = Array.from(this.items.values()).filter(item => item.userId === userId);
+    let result = this.data.items.filter(item => item.userId === userId);
     
     if (search) {
       const searchLower = search.toLowerCase();
@@ -384,14 +468,13 @@ export class MemStorage implements IStorage {
   }
 
   async getItem(id: number): Promise<Item | undefined> {
-    return this.items.get(id);
+    return this.data.items.find(item => item.id === id);
   }
 
   async createItem(userId: number, insertItem: CreateItemRequest): Promise<Item> {
-    const id = this.nextItemId++;
     const now = new Date().toISOString();
     const item: Item = {
-      id,
+      id: this.data.nextItemId++,
       userId,
       userAssignedId: insertItem.userAssignedId,
       name: insertItem.name,
@@ -407,16 +490,18 @@ export class MemStorage implements IStorage {
       createdAt: now,
       updatedAt: now,
     };
-    this.items.set(id, item);
+    this.data.items.push(item);
+    this.debouncedSave();
     return item;
   }
 
   async updateItem(id: number, updates: UpdateItemRequest): Promise<Item> {
-    const existing = this.items.get(id);
-    if (!existing) {
+    const index = this.data.items.findIndex(item => item.id === id);
+    if (index === -1) {
       throw new Error(`Item with id ${id} not found`);
     }
     
+    const existing = this.data.items[index];
     const updated: Item = {
       ...existing,
       ...updates,
@@ -425,28 +510,34 @@ export class MemStorage implements IStorage {
       createdAt: existing.createdAt,
       updatedAt: new Date().toISOString(),
     };
-    this.items.set(id, updated);
+    this.data.items[index] = updated;
+    this.debouncedSave();
     return updated;
   }
 
   async deleteItem(id: number): Promise<void> {
-    this.items.delete(id);
+    const index = this.data.items.findIndex(item => item.id === id);
+    if (index === -1) {
+      throw new Error(`Item with id ${id} not found`);
+    }
+    this.data.items.splice(index, 1);
+    this.debouncedSave();
   }
 
   // Audit log operations
   async createAuditLog(log: Omit<AuditLog, "id" | "createdAt">): Promise<AuditLog> {
-    const id = this.nextAuditLogId++;
     const auditLog: AuditLog = {
-      id,
+      id: this.data.nextAuditLogId++,
       ...log,
       createdAt: new Date(),
     };
-    this.auditLogs.set(id, auditLog);
+    this.data.auditLogs.push(auditLog);
+    this.debouncedSave();
     return auditLog;
   }
 
   async getAuditLogs(filters?: { userId?: number; action?: string; limit?: number }): Promise<AuditLog[]> {
-    let logs = Array.from(this.auditLogs.values());
+    let logs = [...this.data.auditLogs];
     
     if (filters?.userId) {
       logs = logs.filter(log => log.userId === filters.userId);
@@ -467,4 +558,4 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new FileStorage();
