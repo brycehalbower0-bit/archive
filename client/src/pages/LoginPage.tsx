@@ -21,8 +21,6 @@ export default function LoginPage() {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
-  const { refetch: refetchUser } = useAuth();
-
   // Handle OAuth callback
   useEffect(() => {
     const handleOAuthCallback = async () => {
