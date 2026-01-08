@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User } from "lucide-react";
+import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User, Mail, HelpCircle } from "lucide-react";
 
 export function SettingsPanel() {
   const {
@@ -545,6 +545,34 @@ export function SettingsPanel() {
                   className="hidden"
                   data-testid="input-import-file"
                 />
+              </div>
+            </div>
+          </div>
+
+          <Separator />
+
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+              Help & Support
+            </h3>
+            <div className="p-4 bg-muted/30 rounded-lg border border-border">
+              <div className="flex items-start gap-3">
+                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <HelpCircle className="h-5 w-5 text-primary" />
+                </div>
+                <div className="flex-1 space-y-2">
+                  <p className="text-sm font-medium">Need Help?</p>
+                  <p className="text-xs text-muted-foreground">
+                    If you have any questions or need assistance, please don't hesitate to reach out to us.
+                  </p>
+                  <a
+                    href="mailto:themisfit6311@gmail.com"
+                    className="inline-flex items-center gap-2 text-sm text-primary hover:underline transition-colors"
+                  >
+                    <Mail className="h-4 w-4" />
+                    themisfit6311@gmail.com
+                  </a>
+                </div>
               </div>
             </div>
           </div>
