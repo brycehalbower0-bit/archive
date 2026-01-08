@@ -14,13 +14,19 @@ services:
   - type: web
     name: item-indexer
     env: node
+    # Optional persistent disk for SQLite data.
+    # If you add a disk manually in the Render UI, use mount path: /data.
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
     # Install dependencies using npm ci (faster and respects
     # package-lock.json), then build the client and server
     # using the provided build script.  On Render, the default
     # working directory is the root of the repository so this
     # command runs in the correct context.
     buildCommand: |
-      npm ci
+      npm install
       npm run build
     # Start the application in production mode.  The `start`
     # script defined in package.json runs `node dist/index.cjs`,
@@ -51,3 +57,7 @@ services:
       # production.
       - key: SESSION_SECRET
         generateValue: true
+      # Where to store the SQLite database. If unset, the app will
+      # auto-detect /data when present.
+      - key: DATA_DIR
+        value: /data
