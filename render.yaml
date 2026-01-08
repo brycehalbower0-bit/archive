@@ -61,3 +61,8 @@ services:
       # auto-detect /data when present.
       - key: DATA_DIR
         value: /data
+      # Frontend URL for OAuth redirects
+      # Note: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET should be set
+      # as environment variables in Render's dashboard
+      - key: FRONTEND_URL
+        value: https://tools-ansu.onrender.com
