@@ -1,0 +1,53 @@
+services:
+  # This service definition allows Render to build and run the
+  # full‑stack inventory management application without any
+  # additional configuration.  Render will automatically detect
+  # that this is a Node.js project based on the package.json
+  # present in the repository.  The build command installs
+  # dependencies and runs the TypeScript/Vite build script to
+  # produce the production assets in the `dist` folder.  The
+  # start command launches the bundled Express server from
+  # `dist/index.cjs`, which serves both the API and the static
+  # frontend.  Because the server respects the `PORT` environment
+  # variable and binds to `0.0.0.0`, it is compatible with
+  # Render’s runtime.
+  - type: web
+    name: item-indexer
+    env: node
+    # Install dependencies using npm ci (faster and respects
+    # package-lock.json), then build the client and server
+    # using the provided build script.  On Render, the default
+    # working directory is the root of the repository so this
+    # command runs in the correct context.
+    buildCommand: |
+      npm ci
+      npm run build
+    # Start the application in production mode.  The `start`
+    # script defined in package.json runs `node dist/index.cjs`,
+    # which listens on the port provided by Render.  The
+    # NODE_ENV variable is set below to ensure the server
+    # serves the statically built client instead of running the
+    # Vite dev server.
+    startCommand: npm start
+    # Explicitly set health check path to the root of the web
+    # service.  This can be adjusted if a different endpoint is
+    # preferred for monitoring but `/` will return the client’s
+    # index.html, indicating the server is up.
+    healthCheckPath: /
+    # Always build and deploy the latest commit on push.  This
+    # flag mirrors the default behaviour of Render, but is set
+    # explicitly for clarity.
+    autoDeploy: true
+    envVars:
+      # Ensure production mode is used so static files are
+      # served.  Without this the server will attempt to run
+      # the development Vite middleware, which isn’t available
+      # after the build stage.
+      - key: NODE_ENV
+        value: production
+      # Generate a secure session secret on each deploy.  The
+      # server falls back to a default secret in development
+      # but a unique, random value should be used in
+      # production.
+      - key: SESSION_SECRET
+        generateValue: true
