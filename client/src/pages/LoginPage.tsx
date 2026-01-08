@@ -165,6 +165,10 @@ export default function LoginPage() {
               onClick={async () => {
                 setIsGoogleLoading(true);
                 try {
+                  // Ensure React commits the loading state before redirecting
+                  // Use requestAnimationFrame to allow React to render the loading state
+                  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                  
                   await loginWithGoogle();
                   // loginWithGoogle redirects, so we won't reach here
                 } catch (err: any) {

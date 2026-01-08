@@ -22,6 +22,7 @@ export const userSchema = z.object({
   username: z.string(),
   email: z.string().optional(),
   googleId: z.string().optional(),
+  role: z.enum(["admin", "user"]),
 });
 
 export const itemSchema = z.object({
