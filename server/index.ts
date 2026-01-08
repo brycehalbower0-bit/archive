@@ -8,6 +8,12 @@ import { createServer } from "http";
 const app = express();
 const httpServer = createServer(app);
 
+// Render (and many other hosts) run Node apps behind a reverse proxy.
+// Without trusting the proxy, `req.secure` stays false and secure session
+// cookies won't be set, which makes login look successful but the browser
+// never stays authenticated.
+app.set("trust proxy", 1);
+
 declare module "http" {
   interface IncomingMessage {
     rawBody: unknown;
@@ -31,7 +37,10 @@ app.use(
       checkPeriod: 86400000,
     }),
     cookie: {
-      secure: process.env.NODE_ENV === "production",
+      // Use "auto" so secure cookies work correctly behind proxies (Render, etc.)
+      // when X-Forwarded-Proto is set.
+      secure: process.env.NODE_ENV === "production" ? "auto" : false,
+      sameSite: "lax",
       httpOnly: true,
       maxAge: 24 * 60 * 60 * 1000,
     },
