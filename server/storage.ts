@@ -4,14 +4,19 @@ import {
   type UserPreferences,
   type CreateItemRequest,
   type UpdateItemRequest,
-  type InsertUser
+  type InsertUser,
+  type AuditLog
 } from "@shared/schema";
 
 export interface IStorage {
   // User operations
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserById(id: number): Promise<User | undefined>;
+  getUserByGoogleId(googleId: string): Promise<User | undefined>;
+  getAllUsers(): Promise<User[]>;
   createUser(user: InsertUser): Promise<User>;
+  createGoogleUser(googleId: string, email: string, name: string): Promise<User>;
+  updateUserRole(userId: number, role: "admin" | "user"): Promise<User>;
   
   // User preferences
   getUserPreferences(userId: number): Promise<UserPreferences | undefined>;
@@ -23,6 +28,10 @@ export interface IStorage {
   createItem(userId: number, item: CreateItemRequest): Promise<Item>;
   updateItem(id: number, updates: UpdateItemRequest): Promise<Item>;
   deleteItem(id: number): Promise<void>;
+  
+  // Audit log operations
+  createAuditLog(log: Omit<AuditLog, "id" | "createdAt">): Promise<AuditLog>;
+  getAuditLogs(filters?: { userId?: number; action?: string; limit?: number }): Promise<AuditLog[]>;
 }
 
 // Seed data for dev account
@@ -246,19 +255,22 @@ export class MemStorage implements IStorage {
   private users: Map<number, User> = new Map();
   private userPreferences: Map<number, UserPreferences> = new Map();
   private items: Map<number, Item> = new Map();
+  private auditLogs: Map<number, AuditLog> = new Map();
   private nextUserId = 1;
   private nextItemId = 1;
+  private nextAuditLogId = 1;
 
   constructor() {
     this.seedData();
   }
 
   private seedData() {
-    // Create dev user with password 00001
+    // Create dev user with password 00001 (admin)
     const devUser: User = {
       id: this.nextUserId++,
       username: "dev",
       password: "00001",
+      role: "admin",
       createdAt: new Date(),
     };
     this.users.set(devUser.id, devUser);
@@ -298,16 +310,50 @@ export class MemStorage implements IStorage {
     return this.users.get(id);
   }
 
+  async getUserByGoogleId(googleId: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(u => u.googleId === googleId);
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return Array.from(this.users.values());
+  }
+
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.nextUserId++;
     const user: User = {
       id,
       username: insertUser.username,
       password: insertUser.password,
+      role: insertUser.role || "user",
       createdAt: new Date(),
     };
     this.users.set(id, user);
     return user;
+  }
+
+  async createGoogleUser(googleId: string, email: string, name: string): Promise<User> {
+    const id = this.nextUserId++;
+    const user: User = {
+      id,
+      username: name || email.split('@')[0],
+      password: '', // No password for Google users
+      googleId,
+      email,
+      role: "user",
+      createdAt: new Date(),
+    };
+    this.users.set(id, user);
+    return user;
+  }
+
+  async updateUserRole(userId: number, role: "admin" | "user"): Promise<User> {
+    const user = this.users.get(userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+    const updatedUser: User = { ...user, role };
+    this.users.set(userId, updatedUser);
+    return updatedUser;
   }
 
   // User preferences
@@ -385,6 +431,39 @@ export class MemStorage implements IStorage {
 
   async deleteItem(id: number): Promise<void> {
     this.items.delete(id);
+  }
+
+  // Audit log operations
+  async createAuditLog(log: Omit<AuditLog, "id" | "createdAt">): Promise<AuditLog> {
+    const id = this.nextAuditLogId++;
+    const auditLog: AuditLog = {
+      id,
+      ...log,
+      createdAt: new Date(),
+    };
+    this.auditLogs.set(id, auditLog);
+    return auditLog;
+  }
+
+  async getAuditLogs(filters?: { userId?: number; action?: string; limit?: number }): Promise<AuditLog[]> {
+    let logs = Array.from(this.auditLogs.values());
+    
+    if (filters?.userId) {
+      logs = logs.filter(log => log.userId === filters.userId);
+    }
+    
+    if (filters?.action) {
+      logs = logs.filter(log => log.action === filters.action);
+    }
+    
+    // Sort by most recent first
+    logs.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    
+    if (filters?.limit) {
+      logs = logs.slice(0, filters.limit);
+    }
+    
+    return logs;
   }
 }
 

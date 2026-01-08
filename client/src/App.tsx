@@ -9,6 +9,7 @@ import { SettingsPanel } from "@/components/SettingsPanel";
 import Dashboard from "@/pages/Dashboard";
 import LoginPage from "@/pages/LoginPage";
 import ItemDetailPage from "@/pages/ItemDetailPage";
+import AdminPage from "@/pages/AdminPage";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
 
@@ -35,6 +36,7 @@ function Router() {
     <Switch>
       <Route path="/" component={() => <ProtectedRoute component={Dashboard} />} />
       <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
+      <Route path="/admin" component={() => <ProtectedRoute component={AdminPage} />} />
       <Route path="/login" component={LoginPage} />
       <Route component={NotFound} />
     </Switch>

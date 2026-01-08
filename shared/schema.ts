@@ -1,9 +1,26 @@
 import { z } from "zod";
 
+export type UserRole = "admin" | "user";
+
 export interface User {
   id: number;
   username: string;
   password: string;
+  googleId?: string;
+  email?: string;
+  role: UserRole;
+  createdAt: Date;
+}
+
+export interface AuditLog {
+  id: number;
+  userId: number;
+  action: string;
+  resource: string;
+  resourceId?: number;
+  details?: Record<string, unknown>;
+  ipAddress?: string;
+  userAgent?: string;
   createdAt: Date;
 }
 
@@ -39,6 +56,7 @@ export interface Item {
 export const insertUserSchema = z.object({
   username: z.string().min(1),
   password: z.string().min(1),
+  role: z.enum(["admin", "user"]).default("user"),
 });
 
 export const loginSchema = z.object({

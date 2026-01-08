@@ -22,7 +22,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User, Mail, HelpCircle } from "lucide-react";
+import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User, Mail, HelpCircle, Shield } from "lucide-react";
+import { useLocation } from "wouter";
 
 export function SettingsPanel() {
   const {
@@ -39,6 +40,7 @@ export function SettingsPanel() {
   const { data: items } = useItems();
   const createItem = useCreateItem();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const handleLogout = async () => {
@@ -550,6 +552,25 @@ export function SettingsPanel() {
           </div>
 
           <Separator />
+
+          {user?.role === "admin" && (
+            <>
+              <div className="space-y-4">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  Administration
+                </h3>
+                <Button
+                  variant="outline"
+                  onClick={() => setLocation("/admin")}
+                  className="w-full"
+                >
+                  <Shield className="h-4 w-4 mr-2" />
+                  Admin Panel
+                </Button>
+              </div>
+              <Separator />
+            </>
+          )}
 
           <div className="space-y-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
