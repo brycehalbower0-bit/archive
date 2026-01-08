@@ -1,0 +1,74 @@
+import { Switch, Route } from "wouter";
+import { queryClient } from "./lib/queryClient";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { PreferencesProvider } from "@/contexts/PreferencesContext";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { SettingsPanel } from "@/components/SettingsPanel";
+import Dashboard from "@/pages/Dashboard";
+import LoginPage from "@/pages/LoginPage";
+import ItemDetailPage from "@/pages/ItemDetailPage";
+import NotFound from "@/pages/not-found";
+import { Loader2 } from "lucide-react";
+
+function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginPage />;
+  }
+
+  return <Component />;
+}
+
+function Router() {
+  return (
+    <Switch>
+      <Route path="/" component={() => <ProtectedRoute component={Dashboard} />} />
+      <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
+      <Route path="/login" component={LoginPage} />
+      <Route component={NotFound} />
+    </Switch>
+  );
+}
+
+function AppContent() {
+  const { user } = useAuth();
+
+  return (
+    <PreferencesProvider>
+      <TooltipProvider>
+        <div className="relative min-h-screen">
+          {user && (
+            <div className="fixed top-4 right-4 z-50">
+              <SettingsPanel />
+            </div>
+          )}
+          <Router />
+        </div>
+        <Toaster />
+      </TooltipProvider>
+    </PreferencesProvider>
+  );
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;
