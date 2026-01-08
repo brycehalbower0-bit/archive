@@ -8,6 +8,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (username: string, password: string) => Promise<void>;
   signup: (username: string, password: string) => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -59,6 +60,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   });
 
+  const loginWithGoogleMutation = useMutation({
+    mutationFn: async (code: string) => {
+      const res = await apiRequest("POST", "/api/auth/google", { code });
+      return res.json();
+    },
+    onSuccess: (data: UserResponse) => {
+      setUser(data);
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+    },
+  });
+
   const login = async (username: string, password: string) => {
     await loginMutation.mutateAsync({ username, password });
   };
@@ -67,12 +79,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signupMutation.mutateAsync({ username, password });
   };
 
+  const loginWithGoogle = async () => {
+    // Get the Google OAuth URL from the server
+    const urlRes = await apiRequest("GET", "/api/auth/google/url");
+    const { url } = await urlRes.json();
+    
+    // Store the current location to return to after OAuth
+    sessionStorage.setItem('oauth_return_path', window.location.pathname);
+    
+    // Redirect to Google OAuth
+    window.location.href = url;
+  };
+
   const logout = async () => {
     await logoutMutation.mutateAsync();
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, signup, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, login, signup, loginWithGoogle, logout }}>
       {children}
     </AuthContext.Provider>
   );

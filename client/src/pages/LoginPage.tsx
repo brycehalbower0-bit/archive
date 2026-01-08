@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -8,16 +8,68 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { Package, Loader2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
-  const { login, signup } = useAuth();
+  const { login, signup, loginWithGoogle } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+
+  // Handle OAuth callback
+  useEffect(() => {
+    const handleOAuthCallback = async () => {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('oauth_code');
+      const error = params.get('oauth_error');
+      
+      if (error) {
+        toast({
+          title: "Google Sign In Failed",
+          description: error === 'no_code' ? 'No authorization code received.' : decodeURIComponent(error),
+          variant: "destructive",
+        });
+        // Clean up URL
+        window.history.replaceState({}, '', window.location.pathname);
+        return;
+      }
+      
+      if (code) {
+        setIsGoogleLoading(true);
+        try {
+          const res = await apiRequest("POST", "/api/auth/google", { code });
+          if (!res.ok) {
+            throw new Error('Failed to authenticate with Google');
+          }
+          const user = await res.json();
+          toast({
+            title: "Welcome!",
+            description: `Successfully signed in as ${user.username}.`,
+          });
+          // Clean up URL
+          window.history.replaceState({}, '', window.location.pathname);
+          setLocation("/");
+        } catch (err: any) {
+          toast({
+            title: "Google Sign In Failed",
+            description: err.message || "Could not sign in with Google.",
+            variant: "destructive",
+          });
+          // Clean up URL
+          window.history.replaceState({}, '', window.location.pathname);
+        } finally {
+          setIsGoogleLoading(false);
+        }
+      }
+    };
+    
+    handleOAuthCallback();
+  }, [toast, setLocation]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,28 +161,19 @@ export default function LoginPage() {
               type="button"
               variant="outline"
               className="w-full relative"
-              disabled={isLoading}
+              disabled={isLoading || isGoogleLoading}
               onClick={async () => {
-                setIsLoading(true);
+                setIsGoogleLoading(true);
                 try {
-                  // Ensure React commits the loading state before proceeding
-                  // Use a microtask delay to allow React to batch and commit the state update
-                  await new Promise(resolve => setTimeout(resolve, 50));
-                  
-                  // TODO: Implement Google OAuth login
-                  toast({
-                    title: "Google Sign In",
-                    description: "Google sign-in is coming soon! Please use the form below for now.",
-                    variant: "default",
-                  });
+                  await loginWithGoogle();
+                  // loginWithGoogle redirects, so we won't reach here
                 } catch (err: any) {
+                  setIsGoogleLoading(false);
                   toast({
                     title: "Google Sign In Failed",
                     description: err.message || "Could not sign in with Google.",
                     variant: "destructive",
                   });
-                } finally {
-                  setIsLoading(false);
                 }
               }}
               data-testid="button-google-login"
@@ -153,7 +196,14 @@ export default function LoginPage() {
                   fill="#EA4335"
                 />
               </svg>
-              {isLoading ? "Signing in..." : "Continue with Google"}
+              {isGoogleLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Signing in...
+                </>
+              ) : (
+                "Continue with Google"
+              )}
             </Button>
 
             <div className="relative">
@@ -175,7 +225,7 @@ export default function LoginPage() {
                   placeholder="Enter your username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  disabled={isLoading}
+                  disabled={isLoading || isGoogleLoading}
                   autoComplete="username"
                 />
                 {isSignUp && (
@@ -193,7 +243,7 @@ export default function LoginPage() {
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  disabled={isLoading}
+                  disabled={isLoading || isGoogleLoading}
                   autoComplete={isSignUp ? "new-password" : "current-password"}
                 />
                 {isSignUp && (
@@ -212,7 +262,7 @@ export default function LoginPage() {
                     placeholder="Confirm your password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    disabled={isLoading}
+                    disabled={isLoading || isGoogleLoading}
                     autoComplete="new-password"
                   />
                 </div>
@@ -221,7 +271,7 @@ export default function LoginPage() {
                 type="submit"
                 data-testid={isSignUp ? "button-signup" : "button-login"}
                 className="w-full"
-                disabled={isLoading}
+                disabled={isLoading || isGoogleLoading}
               >
                 {isLoading ? (
                   <>
@@ -239,7 +289,7 @@ export default function LoginPage() {
             <Button
               variant="ghost"
               onClick={toggleMode}
-              disabled={isLoading}
+              disabled={isLoading || isGoogleLoading}
               data-testid="button-toggle-mode"
               className="text-sm"
             >

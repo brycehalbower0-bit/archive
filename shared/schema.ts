@@ -4,6 +4,8 @@ export interface User {
   id: number;
   username: string;
   password: string;
+  googleId?: string;
+  email?: string;
   createdAt: Date;
 }
 

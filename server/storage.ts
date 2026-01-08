@@ -11,7 +11,9 @@ export interface IStorage {
   // User operations
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserById(id: number): Promise<User | undefined>;
+  getUserByGoogleId(googleId: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  createGoogleUser(googleId: string, email: string, name: string): Promise<User>;
   
   // User preferences
   getUserPreferences(userId: number): Promise<UserPreferences | undefined>;
@@ -298,12 +300,30 @@ export class MemStorage implements IStorage {
     return this.users.get(id);
   }
 
+  async getUserByGoogleId(googleId: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(u => u.googleId === googleId);
+  }
+
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.nextUserId++;
     const user: User = {
       id,
       username: insertUser.username,
       password: insertUser.password,
+      createdAt: new Date(),
+    };
+    this.users.set(id, user);
+    return user;
+  }
+
+  async createGoogleUser(googleId: string, email: string, name: string): Promise<User> {
+    const id = this.nextUserId++;
+    const user: User = {
+      id,
+      username: name || email.split('@')[0],
+      password: '', // No password for Google users
+      googleId,
+      email,
       createdAt: new Date(),
     };
     this.users.set(id, user);

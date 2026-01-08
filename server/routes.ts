@@ -87,6 +87,129 @@ export async function registerRoutes(
     });
   });
 
+  app.get(api.auth.googleUrl.path, (req, res) => {
+    logBackend('GOOGLE_URL', 'start', {});
+    try {
+      const clientId = process.env.GOOGLE_CLIENT_ID;
+      const frontendUrl = process.env.FRONTEND_URL || `${req.protocol}://${req.get('host')}`;
+      const redirectUri = `${frontendUrl}/auth/google/callback`;
+      const scope = 'openid email profile';
+      
+      if (!clientId) {
+        logBackend('GOOGLE_URL', 'error', { reason: 'GOOGLE_CLIENT_ID not configured' });
+        return res.status(500).json({ message: 'Google OAuth not configured' });
+      }
+      
+      const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
+        `client_id=${encodeURIComponent(clientId)}&` +
+        `redirect_uri=${encodeURIComponent(redirectUri)}&` +
+        `response_type=code&` +
+        `scope=${encodeURIComponent(scope)}&` +
+        `access_type=offline&` +
+        `prompt=consent`;
+      
+      logBackend('GOOGLE_URL', 'success', {});
+      res.json({ url: authUrl });
+    } catch (err) {
+      logBackend('GOOGLE_URL', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  // OAuth callback handler - redirects to frontend with code
+  app.get('/auth/google/callback', async (req, res) => {
+    const code = req.query.code as string;
+    const error = req.query.error as string;
+    
+    if (error) {
+      logBackend('GOOGLE_CALLBACK', 'error', { error });
+      return res.redirect(`/?oauth_error=${encodeURIComponent(error)}`);
+    }
+    
+    if (!code) {
+      logBackend('GOOGLE_CALLBACK', 'error', { reason: 'No code provided' });
+      return res.redirect('/?oauth_error=no_code');
+    }
+    
+    // Redirect to frontend with code
+    res.redirect(`/?oauth_code=${encodeURIComponent(code)}`);
+  });
+
+  app.post(api.auth.google.path, async (req, res) => {
+    logBackend('GOOGLE_LOGIN', 'start', {});
+    try {
+      const input = api.auth.google.input.parse(req.body);
+      const clientId = process.env.GOOGLE_CLIENT_ID;
+      const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+      const frontendUrl = process.env.FRONTEND_URL || `${req.protocol}://${req.get('host')}`;
+      const redirectUri = `${frontendUrl}/auth/google/callback`;
+      
+      if (!clientId || !clientSecret) {
+        logBackend('GOOGLE_LOGIN', 'error', { reason: 'Google OAuth not configured' });
+        return res.status(500).json({ message: 'Google OAuth not configured' });
+      }
+      
+      // Exchange code for token
+      const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          code: input.code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: redirectUri,
+          grant_type: 'authorization_code',
+        }),
+      });
+      
+      if (!tokenResponse.ok) {
+        const errorData = await tokenResponse.text();
+        logBackend('GOOGLE_LOGIN', 'error', { reason: 'Token exchange failed', details: errorData });
+        return res.status(401).json({ message: 'Invalid authorization code' });
+      }
+      
+      const tokenData = await tokenResponse.json();
+      const accessToken = tokenData.access_token;
+      
+      // Get user info from Google
+      const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      
+      if (!userInfoResponse.ok) {
+        logBackend('GOOGLE_LOGIN', 'error', { reason: 'Failed to get user info' });
+        return res.status(401).json({ message: 'Failed to get user information' });
+      }
+      
+      const googleUser = await userInfoResponse.json();
+      const { id: googleId, email, name } = googleUser;
+      
+      if (!googleId || !email) {
+        logBackend('GOOGLE_LOGIN', 'error', { reason: 'Missing user info' });
+        return res.status(401).json({ message: 'Invalid user information' });
+      }
+      
+      // Find or create user
+      let user = await storage.getUserByGoogleId(googleId);
+      if (!user) {
+        user = await storage.createGoogleUser(googleId, email, name || email.split('@')[0]);
+        logBackend('GOOGLE_LOGIN', 'success', { userId: user.id, username: user.username, action: 'created' });
+      } else {
+        logBackend('GOOGLE_LOGIN', 'success', { userId: user.id, username: user.username, action: 'existing' });
+      }
+      
+      req.session.userId = user.id;
+      res.json({ id: user.id, username: user.username });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('GOOGLE_LOGIN', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('GOOGLE_LOGIN', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
   app.get(api.auth.me.path, async (req, res) => {
     logBackend('GET_ME', 'start', { userId: req.session.userId });
     if (!req.session.userId) {

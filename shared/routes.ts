@@ -20,6 +20,8 @@ export const errorSchemas = {
 export const userSchema = z.object({
   id: z.number(),
   username: z.string(),
+  email: z.string().optional(),
+  googleId: z.string().optional(),
 });
 
 export const itemSchema = z.object({
@@ -55,6 +57,24 @@ export const api = {
       responses: {
         201: userSchema,
         400: errorSchemas.validation,
+      },
+    },
+    google: {
+      method: 'POST' as const,
+      path: '/api/auth/google',
+      input: z.object({
+        code: z.string(),
+      }),
+      responses: {
+        200: userSchema,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    googleUrl: {
+      method: 'GET' as const,
+      path: '/api/auth/google/url',
+      responses: {
+        200: z.object({ url: z.string() }),
       },
     },
     logout: {
