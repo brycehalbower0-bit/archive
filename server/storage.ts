@@ -34,6 +34,9 @@ export interface IStorage {
   // Audit log operations
   createAuditLog(log: Omit<AuditLog, "id" | "createdAt">): Promise<AuditLog>;
   getAuditLogs(filters?: { userId?: number; action?: string; limit?: number }): Promise<AuditLog[]>;
+  
+  // Data integrity
+  performIntegrityCheck(): Promise<void>;
 }
 
 // Seed data for dev account
@@ -254,8 +257,10 @@ const inventoryItems: CreateItemRequest[] = [
 ];
 
 const DATA_DIR = process.env.DATA_DIR || "/data";
+const DATA_VERSION = 1; // Data schema version for migration support
 
 interface StorageData {
+  version?: number;
   users: User[];
   items: Item[];
   userPreferences: UserPreferences[];
@@ -274,6 +279,7 @@ export class FileStorage implements IStorage {
     this.dataDir = DATA_DIR;
     this.dataFile = join(this.dataDir, "storage.json");
     this.data = {
+      version: DATA_VERSION,
       users: [],
       items: [],
       userPreferences: [],
@@ -292,26 +298,86 @@ export class FileStorage implements IStorage {
       
       // Try to load existing data
       try {
-        const fileContent = await fs.readFile(this.dataFile, "utf-8");
-        const parsed = JSON.parse(fileContent);
-        
+        let fileContent: string;
+        let parsed: any;
+
+        // Try to load main file
+        try {
+          fileContent = await fs.readFile(this.dataFile, "utf-8");
+          parsed = JSON.parse(fileContent);
+        } catch (err: any) {
+          // If main file is corrupted, try backup
+          if (err.code !== "ENOENT") {
+            console.warn(`[STORAGE] Main file corrupted, trying backup...`);
+            try {
+              const backupFile = `${this.dataFile}.backup`;
+              fileContent = await fs.readFile(backupFile, "utf-8");
+              parsed = JSON.parse(fileContent);
+              console.log(`[STORAGE] Loaded data from backup file`);
+            } catch (backupErr: any) {
+              if (backupErr.code !== "ENOENT") {
+                console.error(`[STORAGE] Backup file also corrupted:`, backupErr);
+              }
+              throw err; // Re-throw original error
+            }
+          } else {
+            throw err;
+          }
+        }
+
+        // Validate data structure
+        if (!this.validateData(parsed)) {
+          throw new Error("Invalid data structure");
+        }
+
+        // Ensure all required fields exist with defaults
+        parsed.version = parsed.version || DATA_VERSION;
+        parsed.users = parsed.users || [];
+        parsed.items = parsed.items || [];
+        parsed.userPreferences = parsed.userPreferences || [];
+        parsed.auditLogs = parsed.auditLogs || [];
+        parsed.nextUserId = parsed.nextUserId || 1;
+        parsed.nextItemId = parsed.nextItemId || 1;
+        parsed.nextAuditLogId = parsed.nextAuditLogId || 1;
+
+        // Perform data migration if needed
+        if (parsed.version < DATA_VERSION) {
+          console.log(`[STORAGE] Migrating data from version ${parsed.version} to ${DATA_VERSION}`);
+          // Future migration logic can go here
+          parsed.version = DATA_VERSION;
+        }
+
         // Convert date strings back to Date objects
         parsed.users = parsed.users.map((u: any) => ({
           ...u,
-          createdAt: new Date(u.createdAt),
+          createdAt: u.createdAt ? new Date(u.createdAt) : new Date(),
         }));
         parsed.auditLogs = parsed.auditLogs.map((log: any) => ({
           ...log,
-          createdAt: new Date(log.createdAt),
+          createdAt: log.createdAt ? new Date(log.createdAt) : new Date(),
         }));
-        
+
+        // Ensure ID counters are at least as high as existing IDs
+        if (parsed.users.length > 0) {
+          const maxUserId = Math.max(...parsed.users.map((u: any) => u.id || 0));
+          parsed.nextUserId = Math.max(parsed.nextUserId, maxUserId + 1);
+        }
+        if (parsed.items.length > 0) {
+          const maxItemId = Math.max(...parsed.items.map((i: any) => i.id || 0));
+          parsed.nextItemId = Math.max(parsed.nextItemId, maxItemId + 1);
+        }
+        if (parsed.auditLogs.length > 0) {
+          const maxLogId = Math.max(...parsed.auditLogs.map((l: any) => l.id || 0));
+          parsed.nextAuditLogId = Math.max(parsed.nextAuditLogId, maxLogId + 1);
+        }
+
         this.data = parsed;
-        console.log(`[STORAGE] Loaded data from ${this.dataFile}`);
+        console.log(`[STORAGE] Loaded data from ${this.dataFile} (${parsed.users.length} users, ${parsed.items.length} items, ${parsed.auditLogs.length} audit logs)`);
       } catch (err: any) {
         if (err.code !== "ENOENT") {
           console.error(`[STORAGE] Error loading data:`, err);
         }
-        // File doesn't exist, start with empty data
+        // File doesn't exist or is corrupted, start with empty data
         console.log(`[STORAGE] Starting with fresh data in ${this.dataDir}`);
       }
 
@@ -319,7 +385,20 @@ export class FileStorage implements IStorage {
       if (this.data.users.length === 0) {
         this.seedData();
         await this.save();
+      } else {
+        // Perform integrity check on existing data
+        await this.performIntegrityCheck();
       }
+
+      // Set up periodic backups (every 6 hours)
+      setInterval(async () => {
+        try {
+          await this.createBackup();
+          console.log(`[STORAGE] Periodic backup created`);
+        } catch (err) {
+          console.error(`[STORAGE] Periodic backup failed:`, err);
+        }
+      }, 6 * 60 * 60 * 1000); // 6 hours
     } catch (err) {
       console.error(`[STORAGE] Initialization error:`, err);
       throw err;
@@ -327,13 +406,51 @@ export class FileStorage implements IStorage {
   }
 
   /**
-   * Saves all data to disk with proper date serialization.
-   * All operations use this method to ensure immediate persistence.
+   * Validates the data structure to ensure integrity.
+   */
+  private validateData(data: any): data is StorageData {
+    if (!data || typeof data !== 'object') return false;
+    if (!Array.isArray(data.users)) return false;
+    if (!Array.isArray(data.items)) return false;
+    if (!Array.isArray(data.userPreferences)) return false;
+    if (!Array.isArray(data.auditLogs)) return false;
+    if (typeof data.nextUserId !== 'number') return false;
+    if (typeof data.nextItemId !== 'number') return false;
+    if (typeof data.nextAuditLogId !== 'number') return false;
+    return true;
+  }
+
+  /**
+   * Creates a backup of the current data file.
+   */
+  private async createBackup(): Promise<void> {
+    try {
+      const backupFile = `${this.dataFile}.backup`;
+      try {
+        await fs.access(this.dataFile);
+        await fs.copyFile(this.dataFile, backupFile);
+      } catch (err: any) {
+        // File doesn't exist yet, no backup needed
+        if (err.code !== 'ENOENT') throw err;
+      }
+    } catch (err) {
+      console.error(`[STORAGE] Error creating backup:`, err);
+      // Don't throw - backup failure shouldn't prevent saves
+    }
+  }
+
+  /**
+   * Saves all data to disk with proper date serialization using atomic writes.
+   * Uses write-then-rename pattern to prevent data corruption.
    */
   private async save(): Promise<void> {
     try {
+      // Create backup before saving
+      await this.createBackup();
+
       // Serialize data with proper date handling
       const serializedData = {
+        version: DATA_VERSION,
         ...this.data,
         users: this.data.users.map(u => ({
           ...u,
@@ -344,9 +461,22 @@ export class FileStorage implements IStorage {
           createdAt: log.createdAt instanceof Date ? log.createdAt.toISOString() : log.createdAt,
         })),
       };
-      await fs.writeFile(this.dataFile, JSON.stringify(serializedData, null, 2), "utf-8");
+
+      // Atomic write: write to temp file first, then rename
+      const tempFile = `${this.dataFile}.tmp`;
+      const jsonData = JSON.stringify(serializedData, null, 2);
+      await fs.writeFile(tempFile, jsonData, "utf-8");
+      
+      // Rename is atomic on most filesystems
+      await fs.rename(tempFile, this.dataFile);
     } catch (err) {
       console.error(`[STORAGE] Error saving data:`, err);
+      // Try to clean up temp file if it exists
+      try {
+        await fs.unlink(`${this.dataFile}.tmp`);
+      } catch {
+        // Ignore cleanup errors
+      }
       throw err;
     }
   }
@@ -356,7 +486,43 @@ export class FileStorage implements IStorage {
    * data durability before returning to the caller.
    */
   private async forceSave(): Promise<void> {
-    await this.save();
+    try {
+      await this.save();
+    } catch (err) {
+      console.error(`[STORAGE] Critical: Failed to save data`, err);
+      throw err; // Re-throw to ensure operations know save failed
+    }
+  }
+
+  /**
+   * Performs data integrity checks and cleanup.
+   * Removes orphaned items, ensures referential integrity.
+   */
+  async performIntegrityCheck(): Promise<void> {
+    try {
+      // Remove items that reference non-existent users
+      const userIds = new Set(this.data.users.map(u => u.id));
+      const initialItemCount = this.data.items.length;
+      this.data.items = this.data.items.filter(item => userIds.has(item.userId));
+      const removedItems = initialItemCount - this.data.items.length;
+
+      // Remove preferences that reference non-existent users
+      const initialPrefsCount = this.data.userPreferences.length;
+      this.data.userPreferences = this.data.userPreferences.filter(pref => userIds.has(pref.userId));
+      const removedPrefs = initialPrefsCount - this.data.userPreferences.length;
+
+      // Remove audit logs that reference non-existent users (except system logs with userId 0)
+      const initialLogsCount = this.data.auditLogs.length;
+      this.data.auditLogs = this.data.auditLogs.filter(log => log.userId === 0 || userIds.has(log.userId));
+      const removedLogs = initialLogsCount - this.data.auditLogs.length;
+
+      if (removedItems > 0 || removedPrefs > 0 || removedLogs > 0) {
+        console.log(`[STORAGE] Integrity check: Removed ${removedItems} orphaned items, ${removedPrefs} orphaned preferences, ${removedLogs} orphaned logs`);
+        await this.forceSave();
+      }
+    } catch (err) {
+      console.error(`[STORAGE] Error during integrity check:`, err);
+    }
   }
 
   /**

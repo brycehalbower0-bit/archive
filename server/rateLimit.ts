@@ -33,13 +33,23 @@ class RateLimitStore {
       
       try {
         const fileContent = await fs.readFile(RATE_LIMIT_FILE, "utf-8");
-        this.data = JSON.parse(fileContent);
-        // Clean up expired records on load
-        this.cleanup();
+        const parsed = JSON.parse(fileContent);
+        
+        // Validate data structure
+        if (parsed && typeof parsed === 'object' && typeof parsed.records === 'object') {
+          this.data = parsed;
+          // Clean up expired records on load
+          this.cleanup();
+        } else {
+          console.warn(`[RATE_LIMIT] Invalid data structure, starting fresh`);
+          this.data = { records: {} };
+        }
       } catch (err: any) {
         if (err.code !== "ENOENT") {
           console.error(`[RATE_LIMIT] Error loading data:`, err);
         }
+        // Start with empty data if file doesn't exist or is corrupted
+        this.data = { records: {} };
       }
 
       // Clean up expired records periodically
@@ -63,13 +73,25 @@ class RateLimitStore {
   }
 
   /**
-   * Saves rate limit data to disk.
+   * Saves rate limit data to disk using atomic writes.
    */
   private async save(): Promise<void> {
     try {
-      await fs.writeFile(RATE_LIMIT_FILE, JSON.stringify(this.data, null, 2), "utf-8");
+      // Atomic write: write to temp file first, then rename
+      const tempFile = `${RATE_LIMIT_FILE}.tmp`;
+      const jsonData = JSON.stringify(this.data, null, 2);
+      await fs.writeFile(tempFile, jsonData, "utf-8");
+      
+      // Rename is atomic on most filesystems
+      await fs.rename(tempFile, RATE_LIMIT_FILE);
     } catch (err) {
       console.error(`[RATE_LIMIT] Error saving data:`, err);
+      // Try to clean up temp file if it exists
+      try {
+        await fs.unlink(`${RATE_LIMIT_FILE}.tmp`);
+      } catch {
+        // Ignore cleanup errors
+      }
     }
   }
 
