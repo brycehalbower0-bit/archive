@@ -6,43 +6,61 @@ import { z } from "zod";
 import type { UserRole } from "@shared/schema";
 import { rateLimit } from "./rateLimit";
 
-function logBackend(action: string, phase: 'start' | 'success' | 'error', details?: Record<string, unknown>) {
+// ==================== Helper Functions ====================
+
+/**
+ * Logs backend operations with timestamps and phases.
+ */
+function logBackend(action: string, phase: 'start' | 'success' | 'error', details?: Record<string, unknown>): void {
   const timestamp = new Date().toISOString();
   const prefix = phase === 'start' ? '[BACKEND START]' : phase === 'success' ? '[BACKEND COMPLETE]' : '[BACKEND ERROR]';
   console.log(`${prefix} ${timestamp} | ${action}`, details ? JSON.stringify(details) : '');
 }
 
-function requireAuth(req: Request, res: Response, next: NextFunction) {
+/**
+ * Middleware to require authentication.
+ */
+function requireAuth(req: Request, res: Response, next: NextFunction): void {
   if (!req.session.userId) {
     return res.status(401).json({ message: 'Not authenticated' });
   }
   next();
 }
 
+/**
+ * Middleware factory to require specific user roles.
+ */
 function requireRole(allowedRoles: UserRole[]) {
-  return async (req: Request, res: Response, next: NextFunction) => {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     if (!req.session.userId) {
-      return res.status(401).json({ message: 'Not authenticated' });
+      res.status(401).json({ message: 'Not authenticated' });
+      return;
     }
     
     try {
       const user = await storage.getUserById(req.session.userId);
       if (!user) {
-        return res.status(401).json({ message: 'User not found' });
+        res.status(401).json({ message: 'User not found' });
+        return;
       }
       
       if (!allowedRoles.includes(user.role)) {
-        return res.status(403).json({ message: 'Insufficient permissions' });
+        res.status(403).json({ message: 'Insufficient permissions' });
+        return;
       }
       
       (req as any).user = user; // Attach user to request
       next();
     } catch (err) {
-      return res.status(500).json({ message: 'Server error' });
+      res.status(500).json({ message: 'Server error' });
     }
   };
 }
 
+/**
+ * Creates an audit log entry for tracking user actions.
+ * Does not throw errors to avoid breaking the request flow.
+ */
 async function createAuditLog(
   userId: number,
   action: string,
@@ -50,7 +68,7 @@ async function createAuditLog(
   resourceId?: number,
   details?: Record<string, unknown>,
   req?: Request
-) {
+): Promise<void> {
   try {
     // Get IP address, handling proxy headers
     const ipAddress = req?.ip || 
@@ -77,7 +95,7 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // Auth routes with rate limiting
+  // ==================== Authentication Routes ====================
   app.post(api.auth.login.path, rateLimit(5, 15 * 60 * 1000), async (req, res) => {
     logBackend('LOGIN', 'start', { username: req.body.username });
     try {
@@ -297,7 +315,7 @@ export async function registerRoutes(
     }
   });
 
-  // Preferences routes
+  // ==================== User Preferences Routes ====================
   app.get(api.preferences.get.path, requireAuth, async (req, res) => {
     const userId = req.session.userId!;
     logBackend('GET_PREFERENCES', 'start', { userId });
@@ -343,7 +361,7 @@ export async function registerRoutes(
     }
   });
 
-  // Item routes (now require authentication)
+  // ==================== Item Routes ====================
   app.get(api.items.list.path, requireAuth, async (req, res) => {
     const userId = req.session.userId!;
     const search = req.query.search as string | undefined;
@@ -458,7 +476,7 @@ export async function registerRoutes(
     }
   });
 
-  // Admin routes
+  // ==================== Admin Routes ====================
   app.get('/api/admin/users', requireAuth, requireRole(['admin']), async (req, res) => {
     const userId = req.session.userId!;
     logBackend('GET_ALL_USERS', 'start', { userId });

@@ -266,10 +266,9 @@ interface StorageData {
 }
 
 export class FileStorage implements IStorage {
-  private dataDir: string;
-  private dataFile: string;
+  private readonly dataDir: string;
+  private readonly dataFile: string;
   private data: StorageData;
-  private saveDebounceTimer: NodeJS.Timeout | null = null;
 
   constructor() {
     this.dataDir = DATA_DIR;
@@ -286,7 +285,7 @@ export class FileStorage implements IStorage {
     this.initialize();
   }
 
-  private async initialize() {
+  private async initialize(): Promise<void> {
     try {
       // Ensure data directory exists
       await fs.mkdir(this.dataDir, { recursive: true });
@@ -295,6 +294,7 @@ export class FileStorage implements IStorage {
       try {
         const fileContent = await fs.readFile(this.dataFile, "utf-8");
         const parsed = JSON.parse(fileContent);
+        
         // Convert date strings back to Date objects
         parsed.users = parsed.users.map((u: any) => ({
           ...u,
@@ -304,6 +304,7 @@ export class FileStorage implements IStorage {
           ...log,
           createdAt: new Date(log.createdAt),
         }));
+        
         this.data = parsed;
         console.log(`[STORAGE] Loaded data from ${this.dataFile}`);
       } catch (err: any) {
@@ -325,7 +326,11 @@ export class FileStorage implements IStorage {
     }
   }
 
-  private async save() {
+  /**
+   * Saves all data to disk with proper date serialization.
+   * All operations use this method to ensure immediate persistence.
+   */
+  private async save(): Promise<void> {
     try {
       // Serialize data with proper date handling
       const serializedData = {
@@ -346,25 +351,19 @@ export class FileStorage implements IStorage {
     }
   }
 
-  // Force immediate save (useful for critical operations)
-  async forceSave() {
-    if (this.saveDebounceTimer) {
-      clearTimeout(this.saveDebounceTimer);
-      this.saveDebounceTimer = null;
-    }
+  /**
+   * Force immediate save. All storage operations use this to ensure
+   * data durability before returning to the caller.
+   */
+  private async forceSave(): Promise<void> {
     await this.save();
   }
 
-  private debouncedSave() {
-    if (this.saveDebounceTimer) {
-      clearTimeout(this.saveDebounceTimer);
-    }
-    this.saveDebounceTimer = setTimeout(() => {
-      this.save().catch(err => console.error("[STORAGE] Debounced save error:", err));
-    }, 100); // Debounce saves by 100ms
-  }
-
-  private seedData() {
+  /**
+   * Seeds initial data with a dev user and sample inventory items.
+   * Only runs if no users exist in the database.
+   */
+  private seedData(): void {
     // Create dev user with password 00001 (admin)
     const devUser: User = {
       id: this.data.nextUserId++,
@@ -400,7 +399,8 @@ export class FileStorage implements IStorage {
     console.log(`[STORAGE] Created dev user and seeded ${this.data.items.length} inventory items`);
   }
 
-  // User operations
+  // ==================== User Operations ====================
+
   async getUserByUsername(username: string): Promise<User | undefined> {
     return this.data.users.find(u => u.username === username);
   }
@@ -455,7 +455,8 @@ export class FileStorage implements IStorage {
     return user;
   }
 
-  // User preferences
+  // ==================== User Preferences ====================
+
   async getUserPreferences(userId: number): Promise<UserPreferences | undefined> {
     return this.data.userPreferences.find(p => p.userId === userId);
   }
@@ -467,11 +468,12 @@ export class FileStorage implements IStorage {
     } else {
       this.data.userPreferences.push(prefs);
     }
-    this.debouncedSave();
+    await this.forceSave();
     return prefs;
   }
 
-  // Item operations (per-user)
+  // ==================== Item Operations ====================
+
   async getItems(userId: number, search?: string): Promise<Item[]> {
     let result = this.data.items.filter(item => item.userId === userId);
     
@@ -512,7 +514,7 @@ export class FileStorage implements IStorage {
       updatedAt: now,
     };
     this.data.items.push(item);
-    this.debouncedSave();
+    await this.forceSave();
     return item;
   }
 
@@ -532,7 +534,7 @@ export class FileStorage implements IStorage {
       updatedAt: new Date().toISOString(),
     };
     this.data.items[index] = updated;
-    this.debouncedSave();
+    await this.forceSave();
     return updated;
   }
 
@@ -542,10 +544,11 @@ export class FileStorage implements IStorage {
       throw new Error(`Item with id ${id} not found`);
     }
     this.data.items.splice(index, 1);
-    this.debouncedSave();
+    await this.forceSave();
   }
 
-  // Audit log operations
+  // ==================== Audit Log Operations ====================
+
   async createAuditLog(log: Omit<AuditLog, "id" | "createdAt">): Promise<AuditLog> {
     const auditLog: AuditLog = {
       id: this.data.nextAuditLogId++,
@@ -553,7 +556,6 @@ export class FileStorage implements IStorage {
       createdAt: new Date(),
     };
     this.data.auditLogs.push(auditLog);
-    // Audit logs are important, save immediately
     await this.forceSave();
     return auditLog;
   }
