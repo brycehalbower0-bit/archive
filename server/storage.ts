@@ -327,11 +327,32 @@ export class FileStorage implements IStorage {
 
   private async save() {
     try {
-      await fs.writeFile(this.dataFile, JSON.stringify(this.data, null, 2), "utf-8");
+      // Serialize data with proper date handling
+      const serializedData = {
+        ...this.data,
+        users: this.data.users.map(u => ({
+          ...u,
+          createdAt: u.createdAt instanceof Date ? u.createdAt.toISOString() : u.createdAt,
+        })),
+        auditLogs: this.data.auditLogs.map(log => ({
+          ...log,
+          createdAt: log.createdAt instanceof Date ? log.createdAt.toISOString() : log.createdAt,
+        })),
+      };
+      await fs.writeFile(this.dataFile, JSON.stringify(serializedData, null, 2), "utf-8");
     } catch (err) {
       console.error(`[STORAGE] Error saving data:`, err);
       throw err;
     }
+  }
+
+  // Force immediate save (useful for critical operations)
+  async forceSave() {
+    if (this.saveDebounceTimer) {
+      clearTimeout(this.saveDebounceTimer);
+      this.saveDebounceTimer = null;
+    }
+    await this.save();
   }
 
   private debouncedSave() {
@@ -405,7 +426,7 @@ export class FileStorage implements IStorage {
       createdAt: new Date(),
     };
     this.data.users.push(user);
-    this.debouncedSave();
+    await this.forceSave();
     return user;
   }
 
@@ -420,7 +441,7 @@ export class FileStorage implements IStorage {
       createdAt: new Date(),
     };
     this.data.users.push(user);
-    this.debouncedSave();
+    await this.forceSave();
     return user;
   }
 
@@ -430,7 +451,7 @@ export class FileStorage implements IStorage {
       throw new Error("User not found");
     }
     user.role = role;
-    this.debouncedSave();
+    await this.forceSave();
     return user;
   }
 
@@ -532,7 +553,8 @@ export class FileStorage implements IStorage {
       createdAt: new Date(),
     };
     this.data.auditLogs.push(auditLog);
-    this.debouncedSave();
+    // Audit logs are important, save immediately
+    await this.forceSave();
     return auditLog;
   }
 
