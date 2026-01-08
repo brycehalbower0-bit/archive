@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SettingsPanel } from "@/components/SettingsPanel";
 import { 
   Package, 
   Wallet, 
@@ -10,10 +11,12 @@ import {
   LayoutGrid,
   Sparkles,
   ArrowRight,
-  Palette
+  List,
+  Boxes
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { usePreferences } from "@/contexts/PreferencesContext";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Tool {
   id: string;
@@ -58,6 +61,7 @@ const tools: Tool[] = [
 export default function ToolsLandingPage() {
   const [, navigate] = useLocation();
   const { preferences } = usePreferences();
+  const { user } = useAuth();
   const [layout, setLayout] = useState<"grid" | "list">("grid");
 
   const handleToolClick = (tool: Tool) => {
@@ -107,16 +111,35 @@ export default function ToolsLandingPage() {
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
             Your customizable workspace for productivity tools
           </p>
+          
+          {/* Quick Actions */}
+          <div className="flex flex-wrap items-center justify-center gap-4 mt-6">
+            <Button
+              onClick={() => navigate("/inventory")}
+              size="lg"
+              className="bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40 transition-all"
+            >
+              <Boxes className="mr-2 h-5 w-5" />
+              Open Inventory Manager
+              <ArrowRight className="ml-2 h-5 w-5" />
+            </Button>
+            <div className="flex items-center gap-2">
+              <SettingsPanel />
+              <span className="text-sm text-muted-foreground">Settings</span>
+            </div>
+          </div>
         </motion.header>
 
         {/* Layout Toggle */}
-        <div className="flex justify-end items-center gap-4">
+        <div className="flex justify-between items-center gap-4">
+          <h2 className="text-2xl font-semibold text-foreground">Available Tools</h2>
           <div className="flex items-center gap-2 bg-muted/50 rounded-xl p-1">
             <Button
               variant={layout === "grid" ? "default" : "ghost"}
               size="sm"
               onClick={() => setLayout("grid")}
               className="rounded-lg"
+              title="Grid View"
             >
               <LayoutGrid className="h-4 w-4" />
             </Button>
@@ -125,8 +148,9 @@ export default function ToolsLandingPage() {
               size="sm"
               onClick={() => setLayout("list")}
               className="rounded-lg"
+              title="List View"
             >
-              <Palette className="h-4 w-4" />
+              <List className="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -214,20 +238,43 @@ export default function ToolsLandingPage() {
           ))}
         </motion.div>
 
-        {/* Customization Info */}
+        {/* Quick Access Section */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5 }}
-          className="mt-12 text-center"
+          className="mt-12"
         >
-          <Card className="bg-muted/30 border-dashed">
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-center gap-2 mb-2">
-                <Settings className="h-5 w-5 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">
-                  Customize your experience in Settings
-                </p>
+          <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Package className="h-5 w-5 text-primary" />
+                Quick Access
+              </CardTitle>
+              <CardDescription>
+                Jump directly to your most-used tools
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  variant="outline"
+                  onClick={() => navigate("/inventory")}
+                  className="flex-1 min-w-[200px]"
+                >
+                  <Boxes className="mr-2 h-4 w-4" />
+                  Inventory Manager
+                </Button>
+                {user?.role === "admin" && (
+                  <Button
+                    variant="outline"
+                    onClick={() => navigate("/admin")}
+                    className="flex-1 min-w-[200px]"
+                  >
+                    <Settings className="mr-2 h-4 w-4" />
+                    Admin Panel
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>
