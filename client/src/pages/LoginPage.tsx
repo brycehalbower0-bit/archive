@@ -21,12 +21,22 @@ export default function LoginPage() {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
-  // Handle OAuth callback
+  // Handle OAuth callback - use ref to prevent double execution
+  const [hasProcessedCode, setHasProcessedCode] = useState(false);
+  
   useEffect(() => {
+    // Skip if we've already processed a code in this session
+    if (hasProcessedCode) return;
+    
     const handleOAuthCallback = async () => {
       const params = new URLSearchParams(window.location.search);
       const code = params.get('oauth_code');
       const error = params.get('oauth_error');
+      
+      // Clean up URL immediately to prevent re-processing
+      if (code || error) {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
       
       if (error) {
         toast({
@@ -34,13 +44,14 @@ export default function LoginPage() {
           description: error === 'no_code' ? 'No authorization code received.' : decodeURIComponent(error),
           variant: "destructive",
         });
-        // Clean up URL
-        window.history.replaceState({}, '', window.location.pathname);
         return;
       }
       
       if (code) {
+        // Mark as processed immediately to prevent duplicate requests
+        setHasProcessedCode(true);
         setIsGoogleLoading(true);
+        
         try {
           const res = await apiRequest("POST", "/api/auth/google", { code });
           if (!res.ok) {
@@ -62,21 +73,18 @@ export default function LoginPage() {
             description: `Successfully signed in as ${user.username}.`,
           });
           
-          // Clean up URL
-          window.history.replaceState({}, '', window.location.pathname);
-          
           // Navigate - the route will handle authentication check
           setTimeout(() => {
             setLocation("/");
           }, 200);
         } catch (err: any) {
+          // Reset processed flag on error so user can retry
+          setHasProcessedCode(false);
           toast({
             title: "Google Sign In Failed",
             description: err.message || "Could not sign in with Google.",
             variant: "destructive",
           });
-          // Clean up URL
-          window.history.replaceState({}, '', window.location.pathname);
         } finally {
           setIsGoogleLoading(false);
         }
@@ -84,7 +92,7 @@ export default function LoginPage() {
     };
     
     handleOAuthCallback();
-  }, [toast, setLocation]);
+  }, [toast, setLocation, hasProcessedCode, refetchUser]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
