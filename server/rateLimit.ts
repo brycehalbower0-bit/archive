@@ -14,6 +14,10 @@ interface RateLimitData {
   records: Record<string, RateLimitRecord>;
 }
 
+/**
+ * Rate limit store with persistent storage to /data directory.
+ * Uses debounced saves since rate limit data is not critical for durability.
+ */
 class RateLimitStore {
   private data: RateLimitData;
   private saveDebounceTimer: NodeJS.Timeout | null = null;
@@ -23,19 +27,29 @@ class RateLimitStore {
     this.initialize();
   }
 
-  private async initialize() {
+  private async initialize(): Promise<void> {
     try {
       await fs.mkdir(DATA_DIR, { recursive: true });
       
       try {
         const fileContent = await fs.readFile(RATE_LIMIT_FILE, "utf-8");
-        this.data = JSON.parse(fileContent);
-        // Clean up expired records on load
-        this.cleanup();
+        const parsed = JSON.parse(fileContent);
+        
+        // Validate data structure
+        if (parsed && typeof parsed === 'object' && typeof parsed.records === 'object') {
+          this.data = parsed;
+          // Clean up expired records on load
+          this.cleanup();
+        } else {
+          console.warn(`[RATE_LIMIT] Invalid data structure, starting fresh`);
+          this.data = { records: {} };
+        }
       } catch (err: any) {
         if (err.code !== "ENOENT") {
           console.error(`[RATE_LIMIT] Error loading data:`, err);
         }
+        // Start with empty data if file doesn't exist or is corrupted
+        this.data = { records: {} };
       }
 
       // Clean up expired records periodically
@@ -45,7 +59,10 @@ class RateLimitStore {
     }
   }
 
-  private cleanup() {
+  /**
+   * Removes expired rate limit records from memory.
+   */
+  private cleanup(): void {
     const now = Date.now();
     for (const [key, record] of Object.entries(this.data.records)) {
       if (now > record.resetTime) {
@@ -55,15 +72,34 @@ class RateLimitStore {
     this.debouncedSave();
   }
 
-  private async save() {
+  /**
+   * Saves rate limit data to disk using atomic writes.
+   */
+  private async save(): Promise<void> {
     try {
-      await fs.writeFile(RATE_LIMIT_FILE, JSON.stringify(this.data, null, 2), "utf-8");
+      // Atomic write: write to temp file first, then rename
+      const tempFile = `${RATE_LIMIT_FILE}.tmp`;
+      const jsonData = JSON.stringify(this.data, null, 2);
+      await fs.writeFile(tempFile, jsonData, "utf-8");
+      
+      // Rename is atomic on most filesystems
+      await fs.rename(tempFile, RATE_LIMIT_FILE);
     } catch (err) {
       console.error(`[RATE_LIMIT] Error saving data:`, err);
+      // Try to clean up temp file if it exists
+      try {
+        await fs.unlink(`${RATE_LIMIT_FILE}.tmp`);
+      } catch {
+        // Ignore cleanup errors
+      }
     }
   }
 
-  private debouncedSave() {
+  /**
+   * Debounced save to reduce disk I/O for frequent rate limit checks.
+   * Rate limit data is not critical, so debouncing is acceptable.
+   */
+  private debouncedSave(): void {
     if (this.saveDebounceTimer) {
       clearTimeout(this.saveDebounceTimer);
     }
@@ -72,6 +108,10 @@ class RateLimitStore {
     }, 1000); // Debounce saves by 1 second for rate limits
   }
 
+  /**
+   * Checks if a request should be allowed based on rate limits.
+   * @returns Object with allowed status, remaining requests, and reset time
+   */
   check(key: string, maxRequests: number, windowMs: number): { allowed: boolean; remaining: number; resetTime: number } {
     const now = Date.now();
     const record = this.data.records[key];
@@ -110,6 +150,11 @@ class RateLimitStore {
 
 const rateLimitStore = new RateLimitStore();
 
+/**
+ * Express middleware for rate limiting.
+ * @param maxRequests Maximum number of requests allowed
+ * @param windowMs Time window in milliseconds
+ */
 export function rateLimit(maxRequests: number, windowMs: number) {
   return (req: Request, res: Response, next: NextFunction) => {
     // Use IP address as the key, with fallback for proxies

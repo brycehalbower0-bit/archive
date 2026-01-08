@@ -6,43 +6,61 @@ import { z } from "zod";
 import type { UserRole } from "@shared/schema";
 import { rateLimit } from "./rateLimit";
 
-function logBackend(action: string, phase: 'start' | 'success' | 'error', details?: Record<string, unknown>) {
+// ==================== Helper Functions ====================
+
+/**
+ * Logs backend operations with timestamps and phases.
+ */
+function logBackend(action: string, phase: 'start' | 'success' | 'error', details?: Record<string, unknown>): void {
   const timestamp = new Date().toISOString();
   const prefix = phase === 'start' ? '[BACKEND START]' : phase === 'success' ? '[BACKEND COMPLETE]' : '[BACKEND ERROR]';
   console.log(`${prefix} ${timestamp} | ${action}`, details ? JSON.stringify(details) : '');
 }
 
-function requireAuth(req: Request, res: Response, next: NextFunction) {
+/**
+ * Middleware to require authentication.
+ */
+function requireAuth(req: Request, res: Response, next: NextFunction): void {
   if (!req.session.userId) {
     return res.status(401).json({ message: 'Not authenticated' });
   }
   next();
 }
 
+/**
+ * Middleware factory to require specific user roles.
+ */
 function requireRole(allowedRoles: UserRole[]) {
-  return async (req: Request, res: Response, next: NextFunction) => {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     if (!req.session.userId) {
-      return res.status(401).json({ message: 'Not authenticated' });
+      res.status(401).json({ message: 'Not authenticated' });
+      return;
     }
     
     try {
       const user = await storage.getUserById(req.session.userId);
       if (!user) {
-        return res.status(401).json({ message: 'User not found' });
+        res.status(401).json({ message: 'User not found' });
+        return;
       }
       
       if (!allowedRoles.includes(user.role)) {
-        return res.status(403).json({ message: 'Insufficient permissions' });
+        res.status(403).json({ message: 'Insufficient permissions' });
+        return;
       }
       
       (req as any).user = user; // Attach user to request
       next();
     } catch (err) {
-      return res.status(500).json({ message: 'Server error' });
+      res.status(500).json({ message: 'Server error' });
     }
   };
 }
 
+/**
+ * Creates an audit log entry for tracking user actions.
+ * Does not throw errors to avoid breaking the request flow.
+ */
 async function createAuditLog(
   userId: number,
   action: string,
@@ -50,7 +68,7 @@ async function createAuditLog(
   resourceId?: number,
   details?: Record<string, unknown>,
   req?: Request
-) {
+): Promise<void> {
   try {
     // Get IP address, handling proxy headers
     const ipAddress = req?.ip || 
@@ -77,7 +95,7 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // Auth routes with rate limiting
+  // ==================== Authentication Routes ====================
   app.post(api.auth.login.path, rateLimit(5, 15 * 60 * 1000), async (req, res) => {
     logBackend('LOGIN', 'start', { username: req.body.username });
     try {
@@ -157,13 +175,19 @@ export async function registerRoutes(
     try {
       const clientId = process.env.GOOGLE_CLIENT_ID;
       const frontendUrl = process.env.FRONTEND_URL || `${req.protocol}://${req.get('host')}`;
-      const redirectUri = `${frontendUrl}/auth/google/callback`;
+      // Remove trailing slash if present to ensure consistent redirect URI
+      const baseUrl = frontendUrl.replace(/\/$/, '');
+      const redirectUri = `${baseUrl}/auth/google/callback`;
       const scope = 'openid email profile';
       
       if (!clientId) {
         logBackend('GOOGLE_URL', 'error', { reason: 'GOOGLE_CLIENT_ID not configured' });
         return res.status(500).json({ message: 'Google OAuth not configured' });
       }
+      
+      // Log the redirect URI for debugging
+      console.log(`[GOOGLE_OAUTH] Redirect URI: ${redirectUri}`);
+      logBackend('GOOGLE_URL', 'success', { redirectUri });
       
       const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
         `client_id=${encodeURIComponent(clientId)}&` +
@@ -173,7 +197,6 @@ export async function registerRoutes(
         `access_type=offline&` +
         `prompt=consent`;
       
-      logBackend('GOOGLE_URL', 'success', {});
       res.json({ url: authUrl });
     } catch (err) {
       logBackend('GOOGLE_URL', 'error', { error: String(err) });
@@ -207,7 +230,9 @@ export async function registerRoutes(
       const clientId = process.env.GOOGLE_CLIENT_ID;
       const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
       const frontendUrl = process.env.FRONTEND_URL || `${req.protocol}://${req.get('host')}`;
-      const redirectUri = `${frontendUrl}/auth/google/callback`;
+      // Remove trailing slash if present to ensure consistent redirect URI
+      const baseUrl = frontendUrl.replace(/\/$/, '');
+      const redirectUri = `${baseUrl}/auth/google/callback`;
       
       if (!clientId || !clientSecret) {
         logBackend('GOOGLE_LOGIN', 'error', { reason: 'Google OAuth not configured' });
@@ -255,16 +280,32 @@ export async function registerRoutes(
       }
       
       // Find or create user
+      let isNewUser = false;
       let user = await storage.getUserByGoogleId(googleId);
       if (!user) {
         user = await storage.createGoogleUser(googleId, email, name || email.split('@')[0]);
+        isNewUser = true;
         logBackend('GOOGLE_LOGIN', 'success', { userId: user.id, username: user.username, action: 'created' });
+        // Log account creation
+        await createAuditLog(user.id, 'create', 'user', user.id, { method: 'google', email }, req);
       } else {
         logBackend('GOOGLE_LOGIN', 'success', { userId: user.id, username: user.username, action: 'existing' });
       }
       
+      // Set session to sign the user in (works for both new and existing users)
       req.session.userId = user.id;
-      await createAuditLog(user.id, 'login', 'auth', undefined, { method: 'google' }, req);
+      
+      // Save session explicitly to ensure it's persisted
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+      
+      // Log successful login
+      await createAuditLog(user.id, 'login', 'auth', undefined, { method: 'google', isNewUser }, req);
+      
       res.json({ id: user.id, username: user.username, role: user.role });
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -297,7 +338,7 @@ export async function registerRoutes(
     }
   });
 
-  // Preferences routes
+  // ==================== User Preferences Routes ====================
   app.get(api.preferences.get.path, requireAuth, async (req, res) => {
     const userId = req.session.userId!;
     logBackend('GET_PREFERENCES', 'start', { userId });
@@ -343,7 +384,7 @@ export async function registerRoutes(
     }
   });
 
-  // Item routes (now require authentication)
+  // ==================== Item Routes ====================
   app.get(api.items.list.path, requireAuth, async (req, res) => {
     const userId = req.session.userId!;
     const search = req.query.search as string | undefined;
@@ -458,7 +499,7 @@ export async function registerRoutes(
     }
   });
 
-  // Admin routes
+  // ==================== Admin Routes ====================
   app.get('/api/admin/users', requireAuth, requireRole(['admin']), async (req, res) => {
     const userId = req.session.userId!;
     logBackend('GET_ALL_USERS', 'start', { userId });

@@ -10,6 +10,7 @@ import Dashboard from "@/pages/Dashboard";
 import LoginPage from "@/pages/LoginPage";
 import ItemDetailPage from "@/pages/ItemDetailPage";
 import AdminPage from "@/pages/AdminPage";
+import ToolsLandingPage from "@/pages/ToolsLandingPage";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
 
@@ -31,20 +32,11 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
   return <Component />;
 }
 
-function Router() {
-  return (
-    <Switch>
-      <Route path="/" component={() => <ProtectedRoute component={Dashboard} />} />
-      <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
-      <Route path="/admin" component={() => <ProtectedRoute component={AdminPage} />} />
-      <Route path="/login" component={LoginPage} />
-      <Route component={NotFound} />
-    </Switch>
-  );
-}
-
 function AppContent() {
   const { user } = useAuth();
+  
+  // Check if user is dev account
+  const isDevAccount = user?.username === "dev" || user?.role === "admin";
 
   return (
     <PreferencesProvider>
@@ -55,7 +47,20 @@ function AppContent() {
               <SettingsPanel />
             </div>
           )}
-          <Router />
+          <Switch>
+            <Route 
+              path="/" 
+              component={() => isDevAccount 
+                ? <ProtectedRoute component={ToolsLandingPage} />
+                : <ProtectedRoute component={Dashboard} />
+              } 
+            />
+            <Route path="/inventory" component={() => <ProtectedRoute component={Dashboard} />} />
+            <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
+            <Route path="/admin" component={() => <ProtectedRoute component={AdminPage} />} />
+            <Route path="/login" component={LoginPage} />
+            <Route component={NotFound} />
+          </Switch>
         </div>
         <Toaster />
       </TooltipProvider>
