@@ -85,21 +85,24 @@ export default function ToolsLandingPage() {
     visible: { opacity: 1, y: 0 },
   };
 
+  // Ensure background doesn't hide content
+  const backgroundStyle = preferences.customColors?.background
+    ? {
+        backgroundImage: `linear-gradient(135deg, hsl(${preferences.customColors.background}) 0%, hsl(var(--background)) 100%)`,
+      }
+    : {};
+
   return (
     <div 
-      className="min-h-screen p-4 sm:p-8 font-sans"
-      style={{
-        background: preferences.customColors?.background 
-          ? `linear-gradient(135deg, ${preferences.customColors.background} 0%, var(--background) 100%)`
-          : undefined,
-      }}
+      className="min-h-screen p-4 sm:p-8 font-sans bg-background text-foreground"
+      style={backgroundStyle}
     >
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Header */}
         <motion.header
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.3 }}
           className="text-center space-y-4"
         >
           <div className="flex items-center justify-center gap-3">
@@ -162,8 +165,8 @@ export default function ToolsLandingPage() {
           animate="visible"
           className={
             layout === "grid"
-              ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-              : "space-y-4"
+              ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 relative z-10"
+              : "space-y-4 relative z-10"
           }
         >
           {tools.map((tool) => (

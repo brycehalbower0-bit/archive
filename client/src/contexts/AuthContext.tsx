@@ -25,6 +25,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (data) {
       setUser(data);
+    } else if (data === null) {
+      // Explicitly set to null if query returns null (not authenticated)
+      setUser(null);
     }
   }, [data]);
 
