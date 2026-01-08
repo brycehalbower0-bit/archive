@@ -9,6 +9,7 @@ interface AuthContextType {
   login: (username: string, password: string) => Promise<void>;
   signup: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -71,8 +72,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await logoutMutation.mutateAsync();
   };
 
+  const loginWithGoogle = async () => {
+    try {
+      const res = await apiRequest("GET", "/api/auth/google/url");
+      if (!res.ok) {
+        throw new Error("Failed to get Google OAuth URL");
+      }
+      const data = await res.json();
+      // Redirect to Google OAuth URL
+      window.location.href = data.url;
+    } catch (err) {
+      throw err;
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, signup, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, loginWithGoogle }}>
       {children}
     </AuthContext.Provider>
   );

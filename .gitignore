@@ -6,3 +6,6 @@ vite.config.ts.*
 *.tar.gz
 data/
 *.sqlite
+.env
+.env.local
+.env.*.local
