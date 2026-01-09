@@ -1,0 +1,153 @@
+import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { 
+  Package, 
+  ArrowRight,
+  Boxes
+} from "lucide-react";
+
+interface Tool {
+  id: string;
+  name: string;
+  description: string;
+  icon: React.ReactNode;
+  color: string;
+  route: string;
+  available: boolean;
+}
+
+const tools: Tool[] = [
+  {
+    id: "inventory",
+    name: "Inventory Manager",
+    description: "Manage your assets and track quantities",
+    icon: <Package className="h-8 w-8" />,
+    color: "from-blue-500 to-cyan-500",
+    route: "/inventory",
+    available: true,
+  },
+];
+
+export default function TesterLandingPage() {
+  const [, navigate] = useLocation();
+
+  const handleToolClick = (tool: Tool) => {
+    if (tool.available) {
+      navigate(tool.route);
+    }
+  };
+
+  return (
+    <div className="min-h-screen p-4 sm:p-8 font-sans bg-background text-foreground">
+      <div className="max-w-7xl mx-auto space-y-8">
+        {/* Header */}
+        <header className="text-center space-y-4">
+          <div className="flex items-center justify-center gap-3">
+            <Boxes className="h-10 w-10 text-primary" />
+            <h1 className="text-5xl font-display font-bold text-foreground tracking-tight">
+              Tools
+            </h1>
+          </div>
+          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+            Available tools for testing
+          </p>
+        </header>
+
+        {/* Available Tools Section */}
+        <div className="space-y-4">
+          <h2 className="text-2xl font-semibold text-foreground">Available Tools</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {tools.map((tool) => (
+              <Card
+                key={tool.id}
+                className={`
+                  relative overflow-hidden border-2 transition-all duration-300 cursor-pointer
+                  ${tool.available 
+                    ? "hover:border-primary/50 hover:shadow-xl hover:shadow-primary/20" 
+                    : "opacity-60 cursor-not-allowed"
+                  }
+                `}
+                onClick={() => handleToolClick(tool)}
+              >
+                {/* Gradient Background */}
+                <div
+                  className={`
+                    absolute inset-0 bg-gradient-to-br ${tool.color} opacity-0 transition-opacity duration-300
+                    ${tool.available ? "group-hover:opacity-10" : ""}
+                  `}
+                />
+                
+                <CardHeader>
+                  <div
+                    className={`
+                      w-16 h-16 rounded-2xl bg-gradient-to-br ${tool.color} 
+                      flex items-center justify-center text-white shadow-lg
+                    `}
+                  >
+                    {tool.icon}
+                  </div>
+                </CardHeader>
+                
+                <CardContent>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-xl font-bold">{tool.name}</CardTitle>
+                      {!tool.available && (
+                        <span className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">
+                          Coming Soon
+                        </span>
+                      )}
+                    </div>
+                    <CardDescription className="text-base">
+                      {tool.description}
+                    </CardDescription>
+                    {tool.available && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="mt-4 group/btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(tool.route);
+                        }}
+                      >
+                        Open Tool
+                        <ArrowRight className="ml-2 h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        {/* Quick Access Section */}
+        <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Package className="h-5 w-5 text-primary" />
+              Quick Access
+            </CardTitle>
+            <CardDescription>
+              Jump directly to your most-used tools
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-3">
+              <Button
+                variant="outline"
+                onClick={() => navigate("/inventory")}
+                className="flex-1 min-w-[200px]"
+              >
+                <Boxes className="mr-2 h-4 w-4" />
+                Inventory Manager
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
