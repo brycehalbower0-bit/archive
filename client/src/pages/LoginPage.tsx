@@ -323,14 +323,6 @@ export default function LoginPage() {
               {isSignUp ? "Already have an account? Sign in" : "Don't have an account? Sign up"}
             </Button>
           </div>
-
-          {!isSignUp && (
-            <div className="mt-4 pt-4 border-t">
-              <p className="text-sm text-muted-foreground text-center">
-                Demo account: <span className="font-medium">dev</span> / <span className="font-medium">00001</span>
-              </p>
-            </div>
-          )}
         </CardContent>
       </Card>
     </div>

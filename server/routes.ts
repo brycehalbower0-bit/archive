@@ -687,8 +687,9 @@ export async function registerRoutes(
     const categoryId = Number(req.params.id);
     logBackend('DELETE_CATEGORY', 'start', { userId, categoryId });
     try {
-      const category = await storage.getCategories(userId).then(cats => cats.find(c => c.id === categoryId));
-      if (!category) {
+      // Use getCategory directly to avoid side effects from getCategories (which initializes defaults)
+      const category = await storage.getCategory(categoryId);
+      if (!category || category.userId !== userId) {
         return res.status(404).json({ message: 'Category not found' });
       }
       await storage.deleteCategory(categoryId);

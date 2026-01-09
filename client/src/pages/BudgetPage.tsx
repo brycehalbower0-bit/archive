@@ -705,14 +705,15 @@ export default function BudgetPage() {
                         <div className="space-y-2">
                           <Label htmlFor="transaction-account">Account *</Label>
                           <Select
-                            value={transactionForm.accountId > 0 ? transactionForm.accountId.toString() : ""}
-                            onValueChange={(value) => setTransactionForm({ ...transactionForm, accountId: parseInt(value) })}
+                            value={transactionForm.accountId > 0 ? transactionForm.accountId.toString() : "none"}
+                            onValueChange={(value) => setTransactionForm({ ...transactionForm, accountId: value === "none" ? 0 : parseInt(value) })}
                             disabled={accounts.length === 0}
                           >
                             <SelectTrigger id="transaction-account">
                               <SelectValue placeholder="Select account" />
                             </SelectTrigger>
                             <SelectContent>
+                              <SelectItem value="none">{t("budget.none")}</SelectItem>
                               {accounts.map((account) => (
                                 <SelectItem key={account.id} value={account.id.toString()}>
                                   {account.name} ({formatCurrency(account.balance)})

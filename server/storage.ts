@@ -55,6 +55,7 @@ export interface IStorage {
   deleteAccount(id: number): Promise<void>;
   
   // Categories
+  getCategory(id: number): Promise<Category | undefined>;
   getCategories(userId: number): Promise<Category[]>;
   createCategory(userId: number, category: CreateCategoryRequest): Promise<Category>;
   deleteCategory(id: number): Promise<void>;
@@ -532,7 +533,7 @@ export class FileStorage implements IStorage {
         console.log(`[STORAGE] No users found, seeding initial data...`);
         this.seedData();
         await this.save();
-        console.log(`[STORAGE] ✓ Seeded dev user and ${this.data.items.length} inventory items`);
+        console.log(`[STORAGE] ✓ Seed data initialization complete`);
       } else {
         // Perform integrity check on existing data
         await this.performIntegrityCheck();
@@ -687,6 +688,8 @@ export class FileStorage implements IStorage {
     // We create the promise first (synchronously), then immediately assign it
     // This ensures no other call can slip between the check and assignment
     const currentSave = (async () => {
+      let lastQueuedSave: Promise<void> | null = null;
+      
       try {
         await this.save();
         
@@ -703,18 +706,13 @@ export class FileStorage implements IStorage {
               } catch (err) {
                 console.error(`[STORAGE] Critical: Failed to save data`, err);
                 throw err;
-              } finally {
-                // Clear the promise when this save completes (only if it's still the current one)
-                // This ensures the last save in the chain clears the mutex
-                if (this.savePromise === nextSave) {
-                  this.savePromise = null;
-                }
               }
             })();
             
-            // Atomically set the new promise (overwrites currentSave)
+            // Atomically set the new promise (overwrites currentSave or previous nextSave)
             // This prevents new forceSave() calls from queuing while we process the queue
             this.savePromise = nextSave;
+            lastQueuedSave = nextSave;
             
             // Wait for the next save to complete, then resolve the queued request
             try {
@@ -739,11 +737,18 @@ export class FileStorage implements IStorage {
         
         throw err; // Re-throw to ensure operations know save failed
       } finally {
-        // Clear the promise when done (only if it's still the current one)
-        // This prevents clearing a promise that was set by a queued save
-        if (this.savePromise === currentSave) {
+        // Clear the promise when done
+        // If we processed queued saves, savePromise is set to the last queued save
+        // Otherwise, savePromise is still set to currentSave
+        // We check against both to handle both cases
+        if (lastQueuedSave && this.savePromise === lastQueuedSave) {
+          // We processed queue items, and savePromise is set to the last queued save
+          this.savePromise = null;
+        } else if (this.savePromise === currentSave) {
+          // No queue items were processed (or error occurred), so savePromise is still currentSave
           this.savePromise = null;
         }
+        // If neither matches, it means a new forceSave() call has already started (shouldn't happen but defensive)
       }
     })();
     
@@ -818,43 +823,14 @@ export class FileStorage implements IStorage {
   }
 
   /**
-   * Seeds initial data with a dev user and sample inventory items.
+   * Seeds initial data with sample inventory items.
    * Only runs if no users exist in the database.
+   * Note: This function is kept for backward compatibility but no longer creates a dev user.
    */
   private seedData(): void {
-    // Create dev user with password 00001 (admin)
-    const devUser: User = {
-      id: this.data.nextUserId++,
-      username: "dev",
-      password: "00001",
-      role: "admin",
-      createdAt: new Date(),
-    };
-    this.data.users.push(devUser);
-
-    // Seed items for dev user
-    for (const item of inventoryItems) {
-      const id = this.data.nextItemId++;
-      const createdAt = new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000);
-      this.data.items.push({
-        id,
-        userId: devUser.id,
-        userAssignedId: item.userAssignedId,
-        name: item.name,
-        description: item.description ?? null,
-        tags: item.tags ?? [],
-        quantity: item.quantity ?? 0,
-        condition: item.condition ?? null,
-        location: item.location ?? null,
-        imageUrl: null,
-        replenishmentLink: null,
-        acquiredAt: null,
-        disposedAt: null,
-        createdAt: createdAt.toISOString(),
-        updatedAt: createdAt.toISOString(),
-      });
-    }
-    console.log(`[STORAGE] Created dev user and seeded ${this.data.items.length} inventory items`);
+    // This function is kept for backward compatibility
+    // Dev user creation has been removed
+    console.log(`[STORAGE] Seed data function called (no dev user created)`);
   }
 
   // ==================== User Operations ====================
@@ -875,6 +851,145 @@ export class FileStorage implements IStorage {
     return [...this.data.users];
   }
 
+  /**
+   * Initializes default categories and subcategories for a new user.
+   * This provides a starting set of common budget categories in the user's preferred language.
+   */
+  private initializeDefaultCategories(userId: number, language: "en" | "de" | "es" = "en"): void {
+    const now = new Date().toISOString();
+    
+    // Define default categories with their subcategories for each language
+    const defaultCategoriesByLang: Record<"en" | "de" | "es", Array<{ name: string; subCategories: string[] }>> = {
+      en: [
+        {
+          name: "Food & Dining",
+          subCategories: ["Groceries", "Restaurants", "Coffee & Snacks", "Fast Food"]
+        },
+        {
+          name: "Transportation",
+          subCategories: ["Gas/Fuel", "Public Transit", "Parking", "Car Maintenance"]
+        },
+        {
+          name: "Housing",
+          subCategories: ["Rent/Mortgage", "Utilities", "Home Maintenance", "Insurance"]
+        },
+        {
+          name: "Entertainment",
+          subCategories: ["Movies & TV", "Music", "Games", "Events"]
+        },
+        {
+          name: "Shopping",
+          subCategories: ["Clothing", "Electronics", "Home & Garden", "Other"]
+        },
+        {
+          name: "Healthcare",
+          subCategories: ["Doctor Visits", "Pharmacy", "Insurance", "Fitness"]
+        },
+        {
+          name: "Income",
+          subCategories: ["Salary", "Freelance", "Investments", "Other"]
+        },
+        {
+          name: "Other",
+          subCategories: []
+        }
+      ],
+      de: [
+        {
+          name: "Essen & Gastronomie",
+          subCategories: ["Lebensmittel", "Restaurants", "Kaffee & Snacks", "Fast Food"]
+        },
+        {
+          name: "Transport",
+          subCategories: ["Treibstoff", "Öffentliche Verkehrsmittel", "Parken", "Fahrzeugwartung"]
+        },
+        {
+          name: "Wohnen",
+          subCategories: ["Miete/Hypothek", "Nebenkosten", "Hauswartung", "Versicherung"]
+        },
+        {
+          name: "Unterhaltung",
+          subCategories: ["Filme & TV", "Musik", "Spiele", "Veranstaltungen"]
+        },
+        {
+          name: "Einkaufen",
+          subCategories: ["Kleidung", "Elektronik", "Haus & Garten", "Sonstiges"]
+        },
+        {
+          name: "Gesundheit",
+          subCategories: ["Arztbesuche", "Apotheke", "Versicherung", "Fitness"]
+        },
+        {
+          name: "Einkommen",
+          subCategories: ["Gehalt", "Freelance", "Investitionen", "Sonstiges"]
+        },
+        {
+          name: "Sonstiges",
+          subCategories: []
+        }
+      ],
+      es: [
+        {
+          name: "Comida y Restaurantes",
+          subCategories: ["Comestibles", "Restaurantes", "Café y Aperitivos", "Comida Rápida"]
+        },
+        {
+          name: "Transporte",
+          subCategories: ["Combustible", "Transporte Público", "Estacionamiento", "Mantenimiento del Coche"]
+        },
+        {
+          name: "Vivienda",
+          subCategories: ["Alquiler/Hipoteca", "Servicios", "Mantenimiento del Hogar", "Seguro"]
+        },
+        {
+          name: "Entretenimiento",
+          subCategories: ["Películas y TV", "Música", "Juegos", "Eventos"]
+        },
+        {
+          name: "Compras",
+          subCategories: ["Ropa", "Electrónicos", "Hogar y Jardín", "Otros"]
+        },
+        {
+          name: "Salud",
+          subCategories: ["Visitas al Médico", "Farmacia", "Seguro", "Fitness"]
+        },
+        {
+          name: "Ingresos",
+          subCategories: ["Salario", "Freelance", "Inversiones", "Otros"]
+        },
+        {
+          name: "Otros",
+          subCategories: []
+        }
+      ]
+    };
+
+    const defaultCategories = defaultCategoriesByLang[language] || defaultCategoriesByLang.en;
+
+    // Create categories and their subcategories
+    for (const categoryData of defaultCategories) {
+      const category: Category = {
+        id: this.data.nextCategoryId++,
+        userId,
+        name: categoryData.name,
+        createdAt: now,
+      };
+      this.data.categories.push(category);
+
+      // Create subcategories for this category
+      for (const subCategoryName of categoryData.subCategories) {
+        const subCategory: SubCategory = {
+          id: this.data.nextSubCategoryId++,
+          userId,
+          categoryId: category.id,
+          name: subCategoryName,
+          createdAt: now,
+        };
+        this.data.subCategories.push(subCategory);
+      }
+    }
+  }
+
   async createUser(insertUser: InsertUser): Promise<User> {
     const user: User = {
       id: this.data.nextUserId++,
@@ -884,6 +999,14 @@ export class FileStorage implements IStorage {
       createdAt: new Date(),
     };
     this.data.users.push(user);
+    
+    // Get user's language preference or default to 'en'
+    const prefs = await this.getUserPreferences(user.id);
+    const language = (prefs?.language || "en") as "en" | "de" | "es";
+    
+    // Initialize default categories and subcategories for the new user in their preferred language
+    this.initializeDefaultCategories(user.id, language);
+    
     await this.forceSave();
     return user;
   }
@@ -899,6 +1022,14 @@ export class FileStorage implements IStorage {
       createdAt: new Date(),
     };
     this.data.users.push(user);
+    
+    // Get user's language preference or default to 'en'
+    const prefs = await this.getUserPreferences(user.id);
+    const language = (prefs?.language || "en") as "en" | "de" | "es";
+    
+    // Initialize default categories and subcategories for the new user in their preferred language
+    this.initializeDefaultCategories(user.id, language);
+    
     await this.forceSave();
     return user;
   }
@@ -1113,8 +1244,26 @@ export class FileStorage implements IStorage {
     await this.forceSave();
   }
 
+  async getCategory(id: number): Promise<Category | undefined> {
+    return this.data.categories.find(category => category.id === id);
+  }
+
   async getCategories(userId: number): Promise<Category[]> {
-    return this.data.categories.filter(category => category.userId === userId);
+    const categories = this.data.categories.filter(category => category.userId === userId);
+    
+    // If user has no categories, initialize default categories in their preferred language
+    // This only happens when the user truly has zero categories
+    if (categories.length === 0) {
+      // Get user's language preference or default to 'en'
+      const prefs = await this.getUserPreferences(userId);
+      const language = (prefs?.language || "en") as "en" | "de" | "es";
+      
+      this.initializeDefaultCategories(userId, language);
+      await this.forceSave();
+      return this.data.categories.filter(category => category.userId === userId);
+    }
+    
+    return categories;
   }
 
   async createCategory(userId: number, category: CreateCategoryRequest): Promise<Category> {
