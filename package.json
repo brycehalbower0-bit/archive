@@ -8,7 +8,11 @@
     "build": "tsx script/build.ts",
     "start": "NODE_ENV=production node dist/index.cjs",
     "check": "tsc",
-    "db:push": "drizzle-kit push"
+    "db:push": "drizzle-kit push",
+    "test": "tsx --test --test-timeout=90000 server/storage.test.ts server/routes.test.ts",
+    "test:watch": "tsx --test --watch --test-timeout=90000 server/storage.test.ts",
+    "test:routes": "tsx --test --test-timeout=90000 server/routes.test.ts",
+    "test:storage": "tsx --test --test-timeout=90000 server/storage.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

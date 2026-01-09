@@ -336,6 +336,7 @@ export class FileStorage implements IStorage {
   private data: StorageData;
 
   private initPromise: Promise<void> | null = null;
+  private savePromise: Promise<void> | null = null; // Mutex for save operations
 
   constructor() {
     this.dataDir = DATA_DIR;
@@ -612,12 +613,34 @@ export class FileStorage implements IStorage {
       };
 
       // Atomic write: write to temp file first, then rename
-      const tempFile = `${this.dataFile}.tmp`;
+      // Use a unique temp file name to avoid conflicts with concurrent saves
+      const tempFile = `${this.dataFile}.tmp.${Date.now()}.${Math.random().toString(36).substring(7)}`;
       const jsonData = JSON.stringify(serializedData, null, 2);
       await fs.writeFile(tempFile, jsonData, "utf-8");
       
       // Rename is atomic on most filesystems
-      await fs.rename(tempFile, this.dataFile);
+      // On Windows, retry if file is locked (EPERM or EBUSY)
+      let retries = 3;
+      while (retries > 0) {
+        try {
+          await fs.rename(tempFile, this.dataFile);
+          break; // Success
+        } catch (err: any) {
+          if ((err.code === 'EPERM' || err.code === 'EBUSY') && retries > 1) {
+            retries--;
+            // Wait a bit before retrying (exponential backoff)
+            await new Promise(resolve => setTimeout(resolve, 10 * (4 - retries)));
+            continue;
+          }
+          // Clean up temp file on final failure
+          try {
+            await fs.unlink(tempFile);
+          } catch {
+            // Ignore cleanup errors
+          }
+          throw err;
+        }
+      }
     } catch (err) {
       console.error(`[STORAGE] Error saving data:`, err);
       // Try to clean up temp file if it exists
@@ -633,13 +656,37 @@ export class FileStorage implements IStorage {
   /**
    * Force immediate save. All storage operations use this to ensure
    * data durability before returning to the caller.
+   * Uses a mutex to prevent concurrent save operations.
    */
   private async forceSave(): Promise<void> {
+    // If a save is already in progress, wait for it to complete
+    while (this.savePromise) {
+      try {
+        await this.savePromise;
+      } catch {
+        // Ignore errors from previous save, we'll retry
+      }
+    }
+    
+    // Create a new save promise
+    const currentSave = (async () => {
+      try {
+        await this.save();
+      } catch (err) {
+        console.error(`[STORAGE] Critical: Failed to save data`, err);
+        throw err; // Re-throw to ensure operations know save failed
+      }
+    })();
+    
+    this.savePromise = currentSave;
+    
     try {
-      await this.save();
-    } catch (err) {
-      console.error(`[STORAGE] Critical: Failed to save data`, err);
-      throw err; // Re-throw to ensure operations know save failed
+      await currentSave;
+    } finally {
+      // Clear the promise when done (only if it's still the current one)
+      if (this.savePromise === currentSave) {
+        this.savePromise = null;
+      }
     }
   }
 
@@ -1105,7 +1152,7 @@ export class FileStorage implements IStorage {
   async createTransaction(userId: number, transaction: CreateTransactionRequest): Promise<Transaction> {
     const now = new Date().toISOString();
     
-    // Update account balance
+    // Validate account
     const account = await this.getAccount(transaction.accountId);
     if (!account) {
       throw new Error(`Account with id ${transaction.accountId} not found`);
@@ -1113,6 +1160,34 @@ export class FileStorage implements IStorage {
     
     if (account.userId !== userId) {
       throw new Error("Account does not belong to user");
+    }
+    
+    // Validate category if provided
+    if (transaction.categoryId !== null && transaction.categoryId !== undefined) {
+      const categories = await this.getCategories(userId);
+      const category = categories.find(c => c.id === transaction.categoryId);
+      if (!category) {
+        throw new Error("Category not found or does not belong to user");
+      }
+    }
+    
+    // Validate subcategory if provided
+    if (transaction.subCategoryId !== null && transaction.subCategoryId !== undefined) {
+      const subCategories = await this.getSubCategories(userId);
+      const subCategory = subCategories.find(s => s.id === transaction.subCategoryId);
+      if (!subCategory) {
+        throw new Error("Sub-category not found or does not belong to user");
+      }
+      
+      // Ensure subcategory belongs to the specified category
+      if (transaction.categoryId !== null && transaction.categoryId !== undefined) {
+        if (subCategory.categoryId !== transaction.categoryId) {
+          throw new Error("Sub-category does not belong to the specified category");
+        }
+      } else {
+        // If categoryId is not provided but subCategoryId is, use the subcategory's category
+        transaction.categoryId = subCategory.categoryId;
+      }
     }
     
     const newTransaction: Transaction = {
@@ -1163,8 +1238,48 @@ export class FileStorage implements IStorage {
         throw new Error(`Account with id ${newAccountId} not found`);
       }
       
+      // Ensure the new account belongs to the same user as the transaction
+      if (newAccount.userId !== existing.userId) {
+        throw new Error("Account does not belong to user");
+      }
+      
       newAccount.balance += newAmount;
       newAccount.updatedAt = new Date().toISOString();
+    }
+    
+    // Validate category if being updated
+    if (updates.categoryId !== undefined) {
+      if (updates.categoryId !== null) {
+        const categories = await this.getCategories(existing.userId);
+        const category = categories.find(c => c.id === updates.categoryId);
+        if (!category) {
+          throw new Error("Category not found or does not belong to user");
+        }
+      }
+      // If category is being set to null, clear subcategory too
+      if (updates.categoryId === null) {
+        updates.subCategoryId = null;
+      }
+    }
+    
+    // Validate subcategory if being updated
+    if (updates.subCategoryId !== undefined && updates.subCategoryId !== null) {
+      const subCategories = await this.getSubCategories(existing.userId);
+      const subCategory = subCategories.find(s => s.id === updates.subCategoryId);
+      if (!subCategory) {
+        throw new Error("Sub-category not found or does not belong to user");
+      }
+      
+      // Ensure subcategory belongs to the specified category
+      const categoryId = updates.categoryId ?? existing.categoryId;
+      if (categoryId !== null && categoryId !== undefined) {
+        if (subCategory.categoryId !== categoryId) {
+          throw new Error("Sub-category does not belong to the specified category");
+        }
+      } else {
+        // If categoryId is not provided but subCategoryId is, use the subcategory's category
+        updates.categoryId = subCategory.categoryId;
+      }
     }
     
     const updated: Transaction = {
