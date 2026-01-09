@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Calendar as CalendarIcon, ArrowLeft, Plus, ChevronLeft, ChevronRight, Event, Loader2, Trash2, Edit } from "lucide-react";
+import { Calendar as CalendarIcon, ArrowLeft, Plus, ChevronLeft, ChevronRight, CalendarDays, Loader2, Trash2, Edit } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, isSameMonth, isSameDay, addMonths, subMonths, parseISO } from "date-fns";
 import type { CalendarEvent } from "@shared/schema";
@@ -314,7 +314,7 @@ export default function CalendarPage() {
                     {selectedDateEvents.map((event) => (
                       <Card key={event.id} className="p-3">
                         <div className="flex items-start gap-2">
-                          <Event className="h-4 w-4 mt-0.5 text-primary flex-shrink-0" />
+                          <CalendarDays className="h-4 w-4 mt-0.5 text-primary flex-shrink-0" />
                           <div className="flex-1 min-w-0">
                             <h4 className="font-semibold text-sm">{event.title}</h4>
                             {event.time && (
