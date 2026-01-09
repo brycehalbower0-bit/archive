@@ -87,10 +87,6 @@ export default function CalendarPage() {
     day = addDays(day, 1);
   }
 
-  const getEventsForDate = (date: Date) => {
-    return events.filter(event => isSameDay(event.date, date));
-  };
-
   const previousMonth = () => {
     setCurrentDate(subMonths(currentDate, 1));
   };
