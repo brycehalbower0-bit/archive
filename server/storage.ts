@@ -337,6 +337,7 @@ export class FileStorage implements IStorage {
 
   private initPromise: Promise<void> | null = null;
   private savePromise: Promise<void> | null = null; // Mutex for save operations
+  private saveQueue: Array<{ resolve: () => void; reject: (err: any) => void }> = []; // Queue for serializing saves
 
   constructor() {
     this.dataDir = DATA_DIR;
@@ -594,6 +595,9 @@ export class FileStorage implements IStorage {
    * Uses write-then-rename pattern to prevent data corruption.
    */
   private async save(): Promise<void> {
+    // Declare tempFile in outer scope so it's accessible in catch block
+    let tempFile: string | null = null;
+    
     try {
       // Create backup before saving
       await this.createBackup();
@@ -614,7 +618,7 @@ export class FileStorage implements IStorage {
 
       // Atomic write: write to temp file first, then rename
       // Use a unique temp file name to avoid conflicts with concurrent saves
-      const tempFile = `${this.dataFile}.tmp.${Date.now()}.${Math.random().toString(36).substring(7)}`;
+      tempFile = `${this.dataFile}.tmp.${Date.now()}.${Math.random().toString(36).substring(7)}`;
       const jsonData = JSON.stringify(serializedData, null, 2);
       await fs.writeFile(tempFile, jsonData, "utf-8");
       
@@ -623,7 +627,10 @@ export class FileStorage implements IStorage {
       let retries = 3;
       while (retries > 0) {
         try {
-          await fs.rename(tempFile, this.dataFile);
+          if (tempFile) {
+            await fs.rename(tempFile, this.dataFile);
+            tempFile = null; // Successfully renamed, no cleanup needed
+          }
           break; // Success
         } catch (err: any) {
           if ((err.code === 'EPERM' || err.code === 'EBUSY') && retries > 1) {
@@ -633,21 +640,26 @@ export class FileStorage implements IStorage {
             continue;
           }
           // Clean up temp file on final failure
-          try {
-            await fs.unlink(tempFile);
-          } catch {
-            // Ignore cleanup errors
+          if (tempFile) {
+            try {
+              await fs.unlink(tempFile);
+              tempFile = null; // Cleaned up
+            } catch {
+              // Ignore cleanup errors
+            }
           }
           throw err;
         }
       }
     } catch (err) {
       console.error(`[STORAGE] Error saving data:`, err);
-      // Try to clean up temp file if it exists
-      try {
-        await fs.unlink(`${this.dataFile}.tmp`);
-      } catch {
-        // Ignore cleanup errors
+      // Try to clean up temp file if it exists (using the actual temp file path)
+      if (tempFile) {
+        try {
+          await fs.unlink(tempFile);
+        } catch {
+          // Ignore cleanup errors
+        }
       }
       throw err;
     }
@@ -656,34 +668,74 @@ export class FileStorage implements IStorage {
   /**
    * Force immediate save. All storage operations use this to ensure
    * data durability before returning to the caller.
-   * Uses a mutex to prevent concurrent save operations.
+   * Uses a queue-based mutex to prevent concurrent save operations.
+   * 
+   * This implementation uses a queue to serialize save operations,
+   * ensuring only one save runs at a time and preventing race conditions.
    */
   private async forceSave(): Promise<void> {
-    // If a save is already in progress, wait for it to complete
-    while (this.savePromise) {
-      try {
-        await this.savePromise;
-      } catch {
-        // Ignore errors from previous save, we'll retry
-      }
+    // If a save is already in progress, queue this request
+    if (this.savePromise) {
+      return new Promise<void>((resolve, reject) => {
+        this.saveQueue.push({ resolve, reject });
+      });
     }
     
-    // Create a new save promise
-    const currentSave = (async () => {
-      try {
-        await this.save();
-      } catch (err) {
-        console.error(`[STORAGE] Critical: Failed to save data`, err);
-        throw err; // Re-throw to ensure operations know save failed
-      }
-    })();
-    
+    // Create a new save promise and atomically set it
+    // This must be done before any await to prevent race conditions
+    const currentSave = this.executeSave();
     this.savePromise = currentSave;
     
+    // Wait for our save to complete
+    await currentSave;
+  }
+
+  /**
+   * Executes the actual save operation and processes the queue.
+   * This is separated to ensure the promise is created and assigned atomically.
+   */
+  private async executeSave(): Promise<void> {
+    const currentSave = this.savePromise; // Store reference to this save
+    
     try {
-      await currentSave;
+      await this.save();
+      
+      // Process queued save requests one at a time
+      // We process them directly to avoid race conditions with forceSave()
+      while (this.saveQueue.length > 0) {
+        const next = this.saveQueue.shift();
+        if (next) {
+          // Atomically set the next save promise before clearing the current one
+          // This prevents race conditions where another coroutine could slip in
+          const nextSave = this.executeSave();
+          this.savePromise = nextSave;
+          
+          // Now clear our reference (but nextSave is already set)
+          // This ensures continuity - the next save is already running
+          try {
+            await nextSave;
+            next.resolve();
+          } catch (err) {
+            next.reject(err);
+            throw err; // Propagate error to stop processing queue
+          }
+        }
+      }
+    } catch (err) {
+      console.error(`[STORAGE] Critical: Failed to save data`, err);
+      
+      // Reject all queued requests
+      while (this.saveQueue.length > 0) {
+        const next = this.saveQueue.shift();
+        if (next) {
+          next.reject(err);
+        }
+      }
+      
+      throw err; // Re-throw to ensure operations know save failed
     } finally {
       // Clear the promise when done (only if it's still the current one)
+      // This prevents clearing a promise that was set by a queued save
       if (this.savePromise === currentSave) {
         this.savePromise = null;
       }
