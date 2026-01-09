@@ -180,6 +180,7 @@ function TagManager({ tags, allTags, onAddTag, onRemoveTag, quickEditMode }: Tag
 
 export default function Dashboard() {
   const [, navigate] = useLocation();
+  const { t } = usePreferences();
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("newest");
   const [quickEditMode, setQuickEditMode] = useState(false);
