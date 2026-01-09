@@ -351,6 +351,7 @@ export async function registerRoutes(
       const result = prefs || {
         themeMode: 'system' as const,
         uiScale: 'medium' as const,
+        language: 'en' as const,
         customColors: null,
       };
       logBackend('GET_PREFERENCES', 'success', { userId });
@@ -370,11 +371,13 @@ export async function registerRoutes(
         userId,
         themeMode: input.themeMode,
         uiScale: input.uiScale,
+        language: input.language,
         customColors: input.customColors,
       });
       await createAuditLog(userId, 'update', 'preferences', userId, { 
         themeMode: input.themeMode, 
-        uiScale: input.uiScale 
+        uiScale: input.uiScale,
+        language: input.language
       }, req);
       logBackend('SAVE_PREFERENCES', 'success', { userId });
       res.json(prefs);

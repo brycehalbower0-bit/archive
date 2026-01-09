@@ -28,6 +28,7 @@ export interface UserPreferences {
   userId: number;
   themeMode: "light" | "dark" | "system";
   uiScale: "small" | "medium" | "large";
+  language: "en" | "de" | "es";
   customColors: {
     primary?: string;
     accent?: string;

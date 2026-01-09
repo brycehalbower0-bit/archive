@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 
 export type ThemeMode = "light" | "dark" | "system";
 export type UIScale = "small" | "medium" | "large";
+export type Language = "en" | "de" | "es";
 
 export interface CustomColors {
   primary: string;
@@ -12,12 +13,14 @@ export interface CustomColors {
 interface Preferences {
   themeMode: ThemeMode;
   uiScale: UIScale;
+  language: Language;
   customColors: CustomColors | null;
 }
 
 interface PreferencesContextType extends Preferences {
   setThemeMode: (mode: ThemeMode) => void;
   setUIScale: (scale: UIScale) => void;
+  setLanguage: (language: Language) => void;
   setCustomColors: (colors: CustomColors | null) => void;
   resetToDefaults: () => void;
 }
@@ -25,6 +28,7 @@ interface PreferencesContextType extends Preferences {
 const defaultPreferences: Preferences = {
   themeMode: "system",
   uiScale: "medium",
+  language: "en",
   customColors: null,
 };
 
@@ -92,6 +96,12 @@ function applyCustomColors(colors: CustomColors | null) {
   }
 }
 
+function applyLanguage(language: Language) {
+  if (typeof document !== "undefined") {
+    document.documentElement.lang = language;
+  }
+}
+
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState<Preferences>(() => {
     if (typeof window !== "undefined") {
@@ -110,6 +120,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     applyTheme(preferences.themeMode);
     applyUIScale(preferences.uiScale);
+    applyLanguage(preferences.language);
     applyCustomColors(preferences.customColors);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
   }, [preferences]);
@@ -131,6 +142,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setPreferences((prev) => ({ ...prev, uiScale: scale }));
   };
 
+  const setLanguage = (language: Language) => {
+    setPreferences((prev) => ({ ...prev, language }));
+  };
+
   const setCustomColors = (colors: CustomColors | null) => {
     setPreferences((prev) => ({ ...prev, customColors: colors }));
   };
@@ -145,6 +160,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         ...preferences,
         setThemeMode,
         setUIScale,
+        setLanguage,
         setCustomColors,
         resetToDefaults,
       }}

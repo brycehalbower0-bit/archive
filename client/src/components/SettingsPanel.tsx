@@ -22,16 +22,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User, Mail, HelpCircle, Shield } from "lucide-react";
+import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User, Mail, HelpCircle, Shield, Languages } from "lucide-react";
 import { useLocation } from "wouter";
 
 export function SettingsPanel() {
   const {
     themeMode,
     uiScale,
+    language,
     customColors,
     setThemeMode,
     setUIScale,
+    setLanguage,
     setCustomColors,
     resetToDefaults,
   } = usePreferences();
@@ -381,6 +383,26 @@ export function SettingsPanel() {
                   <SelectItem value="small" data-testid="option-scale-small">Small</SelectItem>
                   <SelectItem value="medium" data-testid="option-scale-medium">Medium</SelectItem>
                   <SelectItem value="large" data-testid="option-scale-large">Large</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="language-select">Language</Label>
+              <Select
+                value={language}
+                onValueChange={(value) => setLanguage(value as "en" | "de" | "es")}
+              >
+                <SelectTrigger id="language-select">
+                  <div className="flex items-center gap-2">
+                    <Languages className="h-4 w-4" />
+                    <SelectValue placeholder="Select language" />
+                  </div>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="en">English</SelectItem>
+                  <SelectItem value="de">Deutsch (German)</SelectItem>
+                  <SelectItem value="es">Español (Spanish)</SelectItem>
                 </SelectContent>
               </Select>
             </div>

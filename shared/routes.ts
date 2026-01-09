@@ -149,6 +149,7 @@ export const api = {
         200: z.object({
           themeMode: z.enum(['light', 'dark', 'system']),
           uiScale: z.enum(['small', 'medium', 'large']),
+          language: z.enum(['en', 'de', 'es']),
           customColors: z.object({
             primary: z.string().optional(),
             accent: z.string().optional(),
@@ -163,6 +164,7 @@ export const api = {
       input: z.object({
         themeMode: z.enum(['light', 'dark', 'system']),
         uiScale: z.enum(['small', 'medium', 'large']),
+        language: z.enum(['en', 'de', 'es']),
         customColors: z.object({
           primary: z.string().optional(),
           accent: z.string().optional(),
@@ -173,6 +175,7 @@ export const api = {
         200: z.object({
           themeMode: z.enum(['light', 'dark', 'system']),
           uiScale: z.enum(['small', 'medium', 'large']),
+          language: z.enum(['en', 'de', 'es']),
           customColors: z.object({
             primary: z.string().optional(),
             accent: z.string().optional(),
