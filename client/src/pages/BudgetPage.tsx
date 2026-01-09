@@ -758,11 +758,11 @@ export default function BudgetPage() {
                             <div className="space-y-2">
                               <Label htmlFor="transaction-category">Category</Label>
                               <Select
-                                value={transactionForm.categoryId?.toString() || ""}
+                                value={transactionForm.categoryId?.toString() || "none"}
                                 onValueChange={(value) => {
                                   setTransactionForm({ 
                                     ...transactionForm, 
-                                    categoryId: value ? parseInt(value) : null,
+                                    categoryId: value === "none" ? null : parseInt(value),
                                     subCategoryId: null 
                                   });
                                 }}
@@ -771,7 +771,7 @@ export default function BudgetPage() {
                                   <SelectValue placeholder="Select category (optional)" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="">None</SelectItem>
+                                  <SelectItem value="none">None</SelectItem>
                                   {categories.map((category) => (
                                     <SelectItem key={category.id} value={category.id.toString()}>
                                       {category.name}
@@ -785,17 +785,17 @@ export default function BudgetPage() {
                               <div className="space-y-2">
                                 <Label htmlFor="transaction-subcategory">Sub-Category</Label>
                                 <Select
-                                  value={transactionForm.subCategoryId?.toString() || ""}
+                                  value={transactionForm.subCategoryId?.toString() || "none"}
                                   onValueChange={(value) => setTransactionForm({ 
                                     ...transactionForm, 
-                                    subCategoryId: value ? parseInt(value) : null 
+                                    subCategoryId: value === "none" ? null : parseInt(value) 
                                   })}
                                 >
                                   <SelectTrigger id="transaction-subcategory">
                                     <SelectValue placeholder="Select sub-category (optional)" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="">None</SelectItem>
+                                    <SelectItem value="none">None</SelectItem>
                                     {getCategorySubCategories(transactionForm.categoryId).map((subCategory) => (
                                       <SelectItem key={subCategory.id} value={subCategory.id.toString()}>
                                         {subCategory.name}
@@ -844,23 +844,23 @@ export default function BudgetPage() {
                       className="pl-9"
                     />
                   </div>
-                  <Select value={filterAccountId?.toString() || ""} onValueChange={(v) => setFilterAccountId(v ? parseInt(v) : null)}>
+                  <Select value={filterAccountId?.toString() || "all"} onValueChange={(v) => setFilterAccountId(v === "all" ? null : parseInt(v))}>
                     <SelectTrigger className="w-full sm:w-[180px]">
                       <SelectValue placeholder="All Accounts" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All Accounts</SelectItem>
+                      <SelectItem value="all">All Accounts</SelectItem>
                       {accounts.map((acc) => (
                         <SelectItem key={acc.id} value={acc.id.toString()}>{acc.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  <Select value={filterCategoryId?.toString() || ""} onValueChange={(v) => setFilterCategoryId(v ? parseInt(v) : null)}>
+                  <Select value={filterCategoryId?.toString() || "all"} onValueChange={(v) => setFilterCategoryId(v === "all" ? null : parseInt(v))}>
                     <SelectTrigger className="w-full sm:w-[180px]">
                       <SelectValue placeholder="All Categories" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All Categories</SelectItem>
+                      <SelectItem value="all">All Categories</SelectItem>
                       {categories.map((cat) => (
                         <SelectItem key={cat.id} value={cat.id.toString()}>{cat.name}</SelectItem>
                       ))}
