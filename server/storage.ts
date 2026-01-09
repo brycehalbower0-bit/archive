@@ -466,12 +466,57 @@ export class FileStorage implements IStorage {
           parsed.nextAuditLogId = Math.max(parsed.nextAuditLogId, maxLogId + 1);
         }
 
+        // Ensure finance fields are initialized if they don't exist (for backwards compatibility)
+        let needsMigration = false;
+        if (!parsed.accounts) {
+          parsed.accounts = [];
+          needsMigration = true;
+        }
+        if (!parsed.categories) {
+          parsed.categories = [];
+          needsMigration = true;
+        }
+        if (!parsed.subCategories) {
+          parsed.subCategories = [];
+          needsMigration = true;
+        }
+        if (!parsed.transactions) {
+          parsed.transactions = [];
+          needsMigration = true;
+        }
+        if (!parsed.nextAccountId) {
+          parsed.nextAccountId = 1;
+          needsMigration = true;
+        }
+        if (!parsed.nextCategoryId) {
+          parsed.nextCategoryId = 1;
+          needsMigration = true;
+        }
+        if (!parsed.nextSubCategoryId) {
+          parsed.nextSubCategoryId = 1;
+          needsMigration = true;
+        }
+        if (!parsed.nextTransactionId) {
+          parsed.nextTransactionId = 1;
+          needsMigration = true;
+        }
+
         this.data = parsed;
         console.log(`[STORAGE] ✓ Loaded data from ${this.dataFile}`);
         console.log(`[STORAGE]   - Users: ${parsed.users.length}`);
         console.log(`[STORAGE]   - Items: ${parsed.items.length}`);
         console.log(`[STORAGE]   - Preferences: ${parsed.userPreferences.length}`);
         console.log(`[STORAGE]   - Audit Logs: ${parsed.auditLogs.length}`);
+        console.log(`[STORAGE]   - Accounts: ${parsed.accounts?.length || 0}`);
+        console.log(`[STORAGE]   - Categories: ${parsed.categories?.length || 0}`);
+        console.log(`[STORAGE]   - SubCategories: ${parsed.subCategories?.length || 0}`);
+        console.log(`[STORAGE]   - Transactions: ${parsed.transactions?.length || 0}`);
+        
+        // If we migrated, save the updated structure
+        if (needsMigration) {
+          await this.save();
+          console.log(`[STORAGE] ✓ Migrated data structure to include finance fields`);
+        }
       } catch (err: any) {
         if (err.code !== "ENOENT") {
           console.error(`[STORAGE] Error loading data:`, err);
