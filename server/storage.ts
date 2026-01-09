@@ -5,7 +5,17 @@ import {
   type CreateItemRequest,
   type UpdateItemRequest,
   type InsertUser,
-  type AuditLog
+  type AuditLog,
+  type Account,
+  type Category,
+  type SubCategory,
+  type Transaction,
+  type CreateAccountRequest,
+  type UpdateAccountRequest,
+  type CreateCategoryRequest,
+  type CreateSubCategoryRequest,
+  type CreateTransactionRequest,
+  type UpdateTransactionRequest
 } from "@shared/schema";
 import { promises as fs } from "fs";
 import { join } from "path";
@@ -35,6 +45,31 @@ export interface IStorage {
   // Audit log operations
   createAuditLog(log: Omit<AuditLog, "id" | "createdAt">): Promise<AuditLog>;
   getAuditLogs(filters?: { userId?: number; action?: string; limit?: number }): Promise<AuditLog[]>;
+  
+  // Finance operations
+  // Accounts
+  getAccounts(userId: number): Promise<Account[]>;
+  getAccount(id: number): Promise<Account | undefined>;
+  createAccount(userId: number, account: CreateAccountRequest): Promise<Account>;
+  updateAccount(id: number, updates: UpdateAccountRequest): Promise<Account>;
+  deleteAccount(id: number): Promise<void>;
+  
+  // Categories
+  getCategories(userId: number): Promise<Category[]>;
+  createCategory(userId: number, category: CreateCategoryRequest): Promise<Category>;
+  deleteCategory(id: number): Promise<void>;
+  
+  // SubCategories
+  getSubCategories(userId: number, categoryId?: number): Promise<SubCategory[]>;
+  createSubCategory(userId: number, subCategory: CreateSubCategoryRequest): Promise<SubCategory>;
+  deleteSubCategory(id: number): Promise<void>;
+  
+  // Transactions
+  getTransactions(userId: number, filters?: { accountId?: number; categoryId?: number; startDate?: string; endDate?: string }): Promise<Transaction[]>;
+  getTransaction(id: number): Promise<Transaction | undefined>;
+  createTransaction(userId: number, transaction: CreateTransactionRequest): Promise<Transaction>;
+  updateTransaction(id: number, updates: UpdateTransactionRequest): Promise<Transaction>;
+  deleteTransaction(id: number): Promise<void>;
   
   // Data integrity
   performIntegrityCheck(): Promise<void>;
@@ -282,9 +317,17 @@ interface StorageData {
   items: Item[];
   userPreferences: UserPreferences[];
   auditLogs: AuditLog[];
+  accounts: Account[];
+  categories: Category[];
+  subCategories: SubCategory[];
+  transactions: Transaction[];
   nextUserId: number;
   nextItemId: number;
   nextAuditLogId: number;
+  nextAccountId: number;
+  nextCategoryId: number;
+  nextSubCategoryId: number;
+  nextTransactionId: number;
 }
 
 export class FileStorage implements IStorage {
@@ -303,9 +346,17 @@ export class FileStorage implements IStorage {
       items: [],
       userPreferences: [],
       auditLogs: [],
+      accounts: [],
+      categories: [],
+      subCategories: [],
+      transactions: [],
       nextUserId: 1,
       nextItemId: 1,
       nextAuditLogId: 1,
+      nextAccountId: 1,
+      nextCategoryId: 1,
+      nextSubCategoryId: 1,
+      nextTransactionId: 1,
     };
     // Start initialization immediately
     this.initPromise = this.initialize();
@@ -559,6 +610,35 @@ export class FileStorage implements IStorage {
       this.data.items = this.data.items.filter(item => userIds.has(item.userId));
       const removedItems = initialItemCount - this.data.items.length;
 
+      // Remove finance data that references non-existent users
+      const initialAccountCount = this.data.accounts.length;
+      this.data.accounts = this.data.accounts.filter(account => userIds.has(account.userId));
+      const removedAccounts = initialAccountCount - this.data.accounts.length;
+
+      const initialCategoryCount = this.data.categories.length;
+      this.data.categories = this.data.categories.filter(category => userIds.has(category.userId));
+      const removedCategories = initialCategoryCount - this.data.categories.length;
+
+      const initialSubCategoryCount = this.data.subCategories.length;
+      this.data.subCategories = this.data.subCategories.filter(sub => userIds.has(sub.userId));
+      const removedSubCategories = initialSubCategoryCount - this.data.subCategories.length;
+
+      const initialTransactionCount = this.data.transactions.length;
+      this.data.transactions = this.data.transactions.filter(trans => userIds.has(trans.userId));
+      const removedTransactions = initialTransactionCount - this.data.transactions.length;
+
+      // Remove sub-categories that reference non-existent categories
+      const categoryIds = new Set(this.data.categories.map(c => c.id));
+      const initialInvalidSubCategoryCount = this.data.subCategories.length;
+      this.data.subCategories = this.data.subCategories.filter(sub => categoryIds.has(sub.categoryId));
+      const removedInvalidSubCategories = initialInvalidSubCategoryCount - this.data.subCategories.length;
+
+      // Remove transactions that reference non-existent accounts
+      const accountIds = new Set(this.data.accounts.map(a => a.id));
+      const initialInvalidTransactionCount = this.data.transactions.length;
+      this.data.transactions = this.data.transactions.filter(trans => accountIds.has(trans.accountId));
+      const removedInvalidTransactions = initialInvalidTransactionCount - this.data.transactions.length;
+
       // Remove preferences that reference non-existent users
       const initialPrefsCount = this.data.userPreferences.length;
       this.data.userPreferences = this.data.userPreferences.filter(pref => userIds.has(pref.userId));
@@ -569,8 +649,8 @@ export class FileStorage implements IStorage {
       this.data.auditLogs = this.data.auditLogs.filter(log => log.userId === 0 || userIds.has(log.userId));
       const removedLogs = initialLogsCount - this.data.auditLogs.length;
 
-      if (removedItems > 0 || removedPrefs > 0 || removedLogs > 0) {
-        console.log(`[STORAGE] Integrity check: Removed ${removedItems} orphaned items, ${removedPrefs} orphaned preferences, ${removedLogs} orphaned logs`);
+      if (removedItems > 0 || removedPrefs > 0 || removedLogs > 0 || removedAccounts > 0 || removedCategories > 0 || removedSubCategories > 0 || removedTransactions > 0 || removedInvalidSubCategories > 0 || removedInvalidTransactions > 0) {
+        console.log(`[STORAGE] Integrity check: Removed ${removedItems} orphaned items, ${removedPrefs} orphaned preferences, ${removedLogs} orphaned logs, ${removedAccounts} orphaned accounts, ${removedCategories} orphaned categories, ${removedSubCategories} orphaned sub-categories, ${removedTransactions} orphaned transactions`);
         await this.forceSave();
       }
     } catch (err) {
@@ -815,6 +895,264 @@ export class FileStorage implements IStorage {
     }
     
     return logs;
+  }
+
+  // ==================== Finance Operations ====================
+
+  async getAccounts(userId: number): Promise<Account[]> {
+    return this.data.accounts.filter(account => account.userId === userId);
+  }
+
+  async getAccount(id: number): Promise<Account | undefined> {
+    return this.data.accounts.find(account => account.id === id);
+  }
+
+  async createAccount(userId: number, account: CreateAccountRequest): Promise<Account> {
+    const now = new Date().toISOString();
+    const newAccount: Account = {
+      id: this.data.nextAccountId++,
+      userId,
+      name: account.name,
+      balance: account.balance,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.data.accounts.push(newAccount);
+    await this.forceSave();
+    return newAccount;
+  }
+
+  async updateAccount(id: number, updates: UpdateAccountRequest): Promise<Account> {
+    const index = this.data.accounts.findIndex(account => account.id === id);
+    if (index === -1) {
+      throw new Error(`Account with id ${id} not found`);
+    }
+    
+    const existing = this.data.accounts[index];
+    const updated: Account = {
+      ...existing,
+      ...updates,
+      id,
+      userId: existing.userId,
+      createdAt: existing.createdAt,
+      updatedAt: new Date().toISOString(),
+    };
+    this.data.accounts[index] = updated;
+    await this.forceSave();
+    return updated;
+  }
+
+  async deleteAccount(id: number): Promise<void> {
+    const index = this.data.accounts.findIndex(account => account.id === id);
+    if (index === -1) {
+      throw new Error(`Account with id ${id} not found`);
+    }
+    
+    // Delete all transactions associated with this account
+    this.data.transactions = this.data.transactions.filter(trans => trans.accountId !== id);
+    this.data.accounts.splice(index, 1);
+    await this.forceSave();
+  }
+
+  async getCategories(userId: number): Promise<Category[]> {
+    return this.data.categories.filter(category => category.userId === userId);
+  }
+
+  async createCategory(userId: number, category: CreateCategoryRequest): Promise<Category> {
+    const now = new Date().toISOString();
+    const newCategory: Category = {
+      id: this.data.nextCategoryId++,
+      userId,
+      name: category.name,
+      createdAt: now,
+    };
+    this.data.categories.push(newCategory);
+    await this.forceSave();
+    return newCategory;
+  }
+
+  async deleteCategory(id: number): Promise<void> {
+    const index = this.data.categories.findIndex(category => category.id === id);
+    if (index === -1) {
+      throw new Error(`Category with id ${id} not found`);
+    }
+    
+    // Delete all sub-categories associated with this category
+    this.data.subCategories = this.data.subCategories.filter(sub => sub.categoryId !== id);
+    // Remove category references from transactions
+    this.data.transactions.forEach(trans => {
+      if (trans.categoryId === id) {
+        trans.categoryId = null;
+        trans.subCategoryId = null;
+      }
+    });
+    this.data.categories.splice(index, 1);
+    await this.forceSave();
+  }
+
+  async getSubCategories(userId: number, categoryId?: number): Promise<SubCategory[]> {
+    let subCategories = this.data.subCategories.filter(sub => sub.userId === userId);
+    if (categoryId !== undefined) {
+      subCategories = subCategories.filter(sub => sub.categoryId === categoryId);
+    }
+    return subCategories;
+  }
+
+  async createSubCategory(userId: number, subCategory: CreateSubCategoryRequest): Promise<SubCategory> {
+    const now = new Date().toISOString();
+    const newSubCategory: SubCategory = {
+      id: this.data.nextSubCategoryId++,
+      userId,
+      categoryId: subCategory.categoryId,
+      name: subCategory.name,
+      createdAt: now,
+    };
+    this.data.subCategories.push(newSubCategory);
+    await this.forceSave();
+    return newSubCategory;
+  }
+
+  async deleteSubCategory(id: number): Promise<void> {
+    const index = this.data.subCategories.findIndex(sub => sub.id === id);
+    if (index === -1) {
+      throw new Error(`SubCategory with id ${id} not found`);
+    }
+    
+    // Remove sub-category references from transactions
+    this.data.transactions.forEach(trans => {
+      if (trans.subCategoryId === id) {
+        trans.subCategoryId = null;
+      }
+    });
+    this.data.subCategories.splice(index, 1);
+    await this.forceSave();
+  }
+
+  async getTransactions(userId: number, filters?: { accountId?: number; categoryId?: number; startDate?: string; endDate?: string }): Promise<Transaction[]> {
+    let transactions = this.data.transactions.filter(trans => trans.userId === userId);
+    
+    if (filters?.accountId) {
+      transactions = transactions.filter(trans => trans.accountId === filters.accountId);
+    }
+    
+    if (filters?.categoryId) {
+      transactions = transactions.filter(trans => trans.categoryId === filters.categoryId);
+    }
+    
+    if (filters?.startDate) {
+      transactions = transactions.filter(trans => trans.date >= filters.startDate!);
+    }
+    
+    if (filters?.endDate) {
+      transactions = transactions.filter(trans => trans.date <= filters.endDate!);
+    }
+    
+    // Sort by date descending (most recent first)
+    transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    
+    return transactions;
+  }
+
+  async getTransaction(id: number): Promise<Transaction | undefined> {
+    return this.data.transactions.find(trans => trans.id === id);
+  }
+
+  async createTransaction(userId: number, transaction: CreateTransactionRequest): Promise<Transaction> {
+    const now = new Date().toISOString();
+    
+    // Update account balance
+    const account = await this.getAccount(transaction.accountId);
+    if (!account) {
+      throw new Error(`Account with id ${transaction.accountId} not found`);
+    }
+    
+    if (account.userId !== userId) {
+      throw new Error("Account does not belong to user");
+    }
+    
+    const newTransaction: Transaction = {
+      id: this.data.nextTransactionId++,
+      userId,
+      accountId: transaction.accountId,
+      amount: transaction.amount,
+      description: transaction.description,
+      categoryId: transaction.categoryId ?? null,
+      subCategoryId: transaction.subCategoryId ?? null,
+      date: transaction.date,
+      createdAt: now,
+      updatedAt: now,
+    };
+    
+    this.data.transactions.push(newTransaction);
+    
+    // Update account balance
+    account.balance += transaction.amount;
+    account.updatedAt = now;
+    
+    await this.forceSave();
+    return newTransaction;
+  }
+
+  async updateTransaction(id: number, updates: UpdateTransactionRequest): Promise<Transaction> {
+    const index = this.data.transactions.findIndex(trans => trans.id === id);
+    if (index === -1) {
+      throw new Error(`Transaction with id ${id} not found`);
+    }
+    
+    const existing = this.data.transactions[index];
+    const oldAmount = existing.amount;
+    const oldAccountId = existing.accountId;
+    
+    // If amount or account changed, update account balances
+    if (updates.amount !== undefined || updates.accountId !== undefined) {
+      const oldAccount = await this.getAccount(oldAccountId);
+      if (oldAccount) {
+        oldAccount.balance -= oldAmount;
+        oldAccount.updatedAt = new Date().toISOString();
+      }
+      
+      const newAccountId = updates.accountId ?? oldAccountId;
+      const newAmount = updates.amount ?? oldAmount;
+      const newAccount = await this.getAccount(newAccountId);
+      if (!newAccount) {
+        throw new Error(`Account with id ${newAccountId} not found`);
+      }
+      
+      newAccount.balance += newAmount;
+      newAccount.updatedAt = new Date().toISOString();
+    }
+    
+    const updated: Transaction = {
+      ...existing,
+      ...updates,
+      id,
+      userId: existing.userId,
+      createdAt: existing.createdAt,
+      updatedAt: new Date().toISOString(),
+    };
+    
+    this.data.transactions[index] = updated;
+    await this.forceSave();
+    return updated;
+  }
+
+  async deleteTransaction(id: number): Promise<void> {
+    const index = this.data.transactions.findIndex(trans => trans.id === id);
+    if (index === -1) {
+      throw new Error(`Transaction with id ${id} not found`);
+    }
+    
+    const transaction = this.data.transactions[index];
+    
+    // Update account balance
+    const account = await this.getAccount(transaction.accountId);
+    if (account) {
+      account.balance -= transaction.amount;
+      account.updatedAt = new Date().toISOString();
+    }
+    
+    this.data.transactions.splice(index, 1);
+    await this.forceSave();
   }
 }
 

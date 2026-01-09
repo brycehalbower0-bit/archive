@@ -12,6 +12,7 @@ import ItemDetailPage from "@/pages/ItemDetailPage";
 import AdminPage from "@/pages/AdminPage";
 import ToolsLandingPage from "@/pages/ToolsLandingPage";
 import TesterLandingPage from "@/pages/TesterLandingPage";
+import BudgetPage from "@/pages/BudgetPage";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
 
@@ -79,6 +80,7 @@ function AppContent() {
           <Switch>
             <Route path="/" component={HomeRoute} />
             <Route path="/inventory" component={() => <ProtectedRoute component={Dashboard} />} />
+            <Route path="/budget" component={() => <ProtectedRoute component={BudgetPage} />} />
             <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
             <Route path="/admin" component={() => <ProtectedRoute component={AdminPage} />} />
             <Route path="/login" component={LoginPage} />

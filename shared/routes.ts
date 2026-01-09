@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertItemSchema, updateItemSchema, loginSchema } from './schema';
+import { insertItemSchema, updateItemSchema, loginSchema, insertAccountSchema, updateAccountSchema, insertCategorySchema, insertSubCategorySchema, insertTransactionSchema, updateTransactionSchema } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -22,7 +22,7 @@ export const userSchema = z.object({
   username: z.string(),
   email: z.string().optional(),
   googleId: z.string().optional(),
-  role: z.enum(["admin", "user"]),
+  role: z.enum(["admin", "user", "tester"]),
 });
 
 export const itemSchema = z.object({
@@ -179,6 +179,215 @@ export const api = {
             background: z.string().optional(),
           }).nullable(),
         }),
+      },
+    },
+  },
+  finance: {
+    accounts: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/finance/accounts',
+        responses: {
+          200: z.array(z.object({
+            id: z.number(),
+            userId: z.number(),
+            name: z.string(),
+            balance: z.number(),
+            createdAt: z.string(),
+            updatedAt: z.string(),
+          })),
+        },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/finance/accounts',
+        input: insertAccountSchema,
+        responses: {
+          201: z.object({
+            id: z.number(),
+            userId: z.number(),
+            name: z.string(),
+            balance: z.number(),
+            createdAt: z.string(),
+            updatedAt: z.string(),
+          }),
+          400: errorSchemas.validation,
+        },
+      },
+      update: {
+        method: 'PUT' as const,
+        path: '/api/finance/accounts/:id',
+        input: updateAccountSchema,
+        responses: {
+          200: z.object({
+            id: z.number(),
+            userId: z.number(),
+            name: z.string(),
+            balance: z.number(),
+            createdAt: z.string(),
+            updatedAt: z.string(),
+          }),
+          404: errorSchemas.notFound,
+        },
+      },
+      delete: {
+        method: 'DELETE' as const,
+        path: '/api/finance/accounts/:id',
+        responses: {
+          204: z.void(),
+          404: errorSchemas.notFound,
+        },
+      },
+    },
+    categories: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/finance/categories',
+        responses: {
+          200: z.array(z.object({
+            id: z.number(),
+            userId: z.number(),
+            name: z.string(),
+            createdAt: z.string(),
+          })),
+        },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/finance/categories',
+        input: insertCategorySchema,
+        responses: {
+          201: z.object({
+            id: z.number(),
+            userId: z.number(),
+            name: z.string(),
+            createdAt: z.string(),
+          }),
+          400: errorSchemas.validation,
+        },
+      },
+      delete: {
+        method: 'DELETE' as const,
+        path: '/api/finance/categories/:id',
+        responses: {
+          204: z.void(),
+          404: errorSchemas.notFound,
+        },
+      },
+    },
+    subCategories: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/finance/sub-categories',
+        input: z.object({
+          categoryId: z.number().optional(),
+        }).optional(),
+        responses: {
+          200: z.array(z.object({
+            id: z.number(),
+            userId: z.number(),
+            categoryId: z.number(),
+            name: z.string(),
+            createdAt: z.string(),
+          })),
+        },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/finance/sub-categories',
+        input: insertSubCategorySchema,
+        responses: {
+          201: z.object({
+            id: z.number(),
+            userId: z.number(),
+            categoryId: z.number(),
+            name: z.string(),
+            createdAt: z.string(),
+          }),
+          400: errorSchemas.validation,
+        },
+      },
+      delete: {
+        method: 'DELETE' as const,
+        path: '/api/finance/sub-categories/:id',
+        responses: {
+          204: z.void(),
+          404: errorSchemas.notFound,
+        },
+      },
+    },
+    transactions: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/finance/transactions',
+        input: z.object({
+          accountId: z.number().optional(),
+          categoryId: z.number().optional(),
+          startDate: z.string().optional(),
+          endDate: z.string().optional(),
+        }).optional(),
+        responses: {
+          200: z.array(z.object({
+            id: z.number(),
+            userId: z.number(),
+            accountId: z.number(),
+            amount: z.number(),
+            description: z.string(),
+            categoryId: z.number().nullable(),
+            subCategoryId: z.number().nullable(),
+            date: z.string(),
+            createdAt: z.string(),
+            updatedAt: z.string(),
+          })),
+        },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/finance/transactions',
+        input: insertTransactionSchema,
+        responses: {
+          201: z.object({
+            id: z.number(),
+            userId: z.number(),
+            accountId: z.number(),
+            amount: z.number(),
+            description: z.string(),
+            categoryId: z.number().nullable(),
+            subCategoryId: z.number().nullable(),
+            date: z.string(),
+            createdAt: z.string(),
+            updatedAt: z.string(),
+          }),
+          400: errorSchemas.validation,
+        },
+      },
+      update: {
+        method: 'PUT' as const,
+        path: '/api/finance/transactions/:id',
+        input: updateTransactionSchema,
+        responses: {
+          200: z.object({
+            id: z.number(),
+            userId: z.number(),
+            accountId: z.number(),
+            amount: z.number(),
+            description: z.string(),
+            categoryId: z.number().nullable(),
+            subCategoryId: z.number().nullable(),
+            date: z.string(),
+            createdAt: z.string(),
+            updatedAt: z.string(),
+          }),
+          404: errorSchemas.notFound,
+        },
+      },
+      delete: {
+        method: 'DELETE' as const,
+        path: '/api/finance/transactions/:id',
+        responses: {
+          204: z.void(),
+          404: errorSchemas.notFound,
+        },
       },
     },
   },
