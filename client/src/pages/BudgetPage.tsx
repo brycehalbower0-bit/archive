@@ -1,14 +1,17 @@
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { 
   Wallet, 
   Plus, 
@@ -18,18 +21,34 @@ import {
   TrendingDown,
   DollarSign,
   PieChart,
-  LineChart
+  LineChart,
+  Search,
+  Filter,
+  Calendar,
+  ArrowUpRight,
+  ArrowDownRight,
+  X,
+  MoreVertical,
+  ChevronDown,
+  ChevronRight
 } from "lucide-react";
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend, LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid } from "recharts";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Account, Category, SubCategory, Transaction } from "@shared/schema";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d', '#ffc658', '#ff7300'];
+const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#ff6b9d', '#c44569'];
 
 export default function BudgetPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const isMobile = useIsMobile();
   
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -41,9 +60,19 @@ export default function BudgetPage() {
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const [subCategoryDialogOpen, setSubCategoryDialogOpen] = useState(false);
   const [transactionDialogOpen, setTransactionDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ type: 'account' | 'category' | 'subcategory' | 'transaction'; id: number; name?: string } | null>(null);
+  
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
-  const [selectedCategoryForSub, setSelectedCategoryForSub] = useState<number | null>(null);
+  const [transactionType, setTransactionType] = useState<'expense' | 'income'>('expense');
+  const [expandedCategory, setExpandedCategory] = useState<number | null>(null);
+
+  // Filter and search states
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterAccountId, setFilterAccountId] = useState<number | null>(null);
+  const [filterCategoryId, setFilterCategoryId] = useState<number | null>(null);
+  const [dateRange, setDateRange] = useState<'week' | 'month' | 'year' | 'all'>('month');
 
   // Form states
   const [accountForm, setAccountForm] = useState({ name: "", balance: 0 });
@@ -98,6 +127,7 @@ export default function BudgetPage() {
         setAccountForm({ name: "", balance: 0 });
         setAccountDialogOpen(false);
         toast({ title: "Success", description: "Account created successfully" });
+        await loadData();
       } else {
         throw new Error("Failed to create account");
       }
@@ -115,13 +145,11 @@ export default function BudgetPage() {
     try {
       const res = await apiRequest("PUT", `/api/finance/accounts/${editingAccount.id}`, accountForm);
       if (res.ok) {
-        const updated = await res.json();
-        setAccounts(accounts.map(a => a.id === editingAccount.id ? updated : a));
+        await loadData();
         setEditingAccount(null);
         setAccountForm({ name: "", balance: 0 });
         setAccountDialogOpen(false);
         toast({ title: "Success", description: "Account updated successfully" });
-        await loadData(); // Reload to get updated balance
       } else {
         throw new Error("Failed to update account");
       }
@@ -135,12 +163,10 @@ export default function BudgetPage() {
   };
 
   const handleDeleteAccount = async (id: number) => {
-    if (!confirm("Are you sure you want to delete this account? All transactions will be deleted.")) return;
     try {
       const res = await apiRequest("DELETE", `/api/finance/accounts/${id}`);
       if (res.ok) {
-        setAccounts(accounts.filter(a => a.id !== id));
-        setTransactions(transactions.filter(t => t.accountId !== id));
+        await loadData();
         toast({ title: "Success", description: "Account deleted successfully" });
       } else {
         throw new Error("Failed to delete account");
@@ -158,8 +184,7 @@ export default function BudgetPage() {
     try {
       const res = await apiRequest("POST", "/api/finance/categories", categoryForm);
       if (res.ok) {
-        const category = await res.json();
-        setCategories([...categories, category]);
+        await loadData();
         setCategoryForm({ name: "" });
         setCategoryDialogOpen(false);
         toast({ title: "Success", description: "Category created successfully" });
@@ -176,12 +201,10 @@ export default function BudgetPage() {
   };
 
   const handleDeleteCategory = async (id: number) => {
-    if (!confirm("Are you sure you want to delete this category? All sub-categories will be deleted.")) return;
     try {
       const res = await apiRequest("DELETE", `/api/finance/categories/${id}`);
       if (res.ok) {
-        setCategories(categories.filter(c => c.id !== id));
-        setSubCategories(subCategories.filter(s => s.categoryId !== id));
+        await loadData();
         toast({ title: "Success", description: "Category deleted successfully" });
       } else {
         throw new Error("Failed to delete category");
@@ -199,9 +222,8 @@ export default function BudgetPage() {
     try {
       const res = await apiRequest("POST", "/api/finance/sub-categories", subCategoryForm);
       if (res.ok) {
-        const subCategory = await res.json();
-        setSubCategories([...subCategories, subCategory]);
-        setSubCategoryForm({ categoryId: 0, name: "" });
+        await loadData();
+        setSubCategoryForm({ categoryId: categories[0]?.id || 0, name: "" });
         setSubCategoryDialogOpen(false);
         toast({ title: "Success", description: "Sub-category created successfully" });
       } else {
@@ -217,11 +239,10 @@ export default function BudgetPage() {
   };
 
   const handleDeleteSubCategory = async (id: number) => {
-    if (!confirm("Are you sure you want to delete this sub-category?")) return;
     try {
       const res = await apiRequest("DELETE", `/api/finance/sub-categories/${id}`);
       if (res.ok) {
-        setSubCategories(subCategories.filter(s => s.id !== id));
+        await loadData();
         toast({ title: "Success", description: "Sub-category deleted successfully" });
       } else {
         throw new Error("Failed to delete sub-category");
@@ -237,12 +258,18 @@ export default function BudgetPage() {
 
   const handleCreateTransaction = async () => {
     try {
-      const res = await apiRequest("POST", "/api/finance/transactions", transactionForm);
+      const amount = transactionType === 'expense' 
+        ? -Math.abs(transactionForm.amount)
+        : Math.abs(transactionForm.amount);
+      
+      const res = await apiRequest("POST", "/api/finance/transactions", {
+        ...transactionForm,
+        amount,
+      });
       if (res.ok) {
-        const transaction = await res.json();
-        setTransactions([transaction, ...transactions]);
+        await loadData();
         setTransactionForm({
-          accountId: 0,
+          accountId: accounts[0]?.id || 0,
           amount: 0,
           description: "",
           categoryId: null,
@@ -251,7 +278,6 @@ export default function BudgetPage() {
         });
         setTransactionDialogOpen(false);
         toast({ title: "Success", description: "Transaction created successfully" });
-        await loadData(); // Reload to get updated account balances
       } else {
         throw new Error("Failed to create transaction");
       }
@@ -269,8 +295,7 @@ export default function BudgetPage() {
     try {
       const res = await apiRequest("PUT", `/api/finance/transactions/${editingTransaction.id}`, transactionForm);
       if (res.ok) {
-        const updated = await res.json();
-        setTransactions(transactions.map(t => t.id === editingTransaction.id ? updated : t));
+        await loadData();
         setEditingTransaction(null);
         setTransactionForm({
           accountId: 0,
@@ -282,7 +307,6 @@ export default function BudgetPage() {
         });
         setTransactionDialogOpen(false);
         toast({ title: "Success", description: "Transaction updated successfully" });
-        await loadData(); // Reload to get updated account balances
       } else {
         throw new Error("Failed to update transaction");
       }
@@ -296,13 +320,11 @@ export default function BudgetPage() {
   };
 
   const handleDeleteTransaction = async (id: number) => {
-    if (!confirm("Are you sure you want to delete this transaction?")) return;
     try {
       const res = await apiRequest("DELETE", `/api/finance/transactions/${id}`);
       if (res.ok) {
-        setTransactions(transactions.filter(t => t.id !== id));
+        await loadData();
         toast({ title: "Success", description: "Transaction deleted successfully" });
-        await loadData(); // Reload to get updated account balances
       } else {
         throw new Error("Failed to delete transaction");
       }
@@ -315,10 +337,70 @@ export default function BudgetPage() {
     }
   };
 
-  // Chart data calculations
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    
+    if (deleteTarget.type === 'account') {
+      handleDeleteAccount(deleteTarget.id);
+    } else if (deleteTarget.type === 'category') {
+      handleDeleteCategory(deleteTarget.id);
+    } else if (deleteTarget.type === 'subcategory') {
+      handleDeleteSubCategory(deleteTarget.id);
+    } else if (deleteTarget.type === 'transaction') {
+      handleDeleteTransaction(deleteTarget.id);
+    }
+    
+    setDeleteDialogOpen(false);
+    setDeleteTarget(null);
+  };
+
+  // Filtered and processed data
   const expenseTransactions = useMemo(() => {
     return transactions.filter(t => t.amount < 0);
   }, [transactions]);
+
+  const incomeTransactions = useMemo(() => {
+    return transactions.filter(t => t.amount > 0);
+  }, [transactions]);
+
+  const filteredTransactions = useMemo(() => {
+    let filtered = [...transactions];
+
+    // Apply search
+    if (searchQuery) {
+      filtered = filtered.filter(t => 
+        t.description.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+
+    // Apply account filter
+    if (filterAccountId) {
+      filtered = filtered.filter(t => t.accountId === filterAccountId);
+    }
+
+    // Apply category filter
+    if (filterCategoryId) {
+      filtered = filtered.filter(t => t.categoryId === filterCategoryId);
+    }
+
+    // Apply date range filter
+    if (dateRange !== 'all') {
+      const now = new Date();
+      const cutoffDate = new Date();
+      
+      if (dateRange === 'week') {
+        cutoffDate.setDate(now.getDate() - 7);
+      } else if (dateRange === 'month') {
+        cutoffDate.setMonth(now.getMonth() - 1);
+      } else if (dateRange === 'year') {
+        cutoffDate.setFullYear(now.getFullYear() - 1);
+      }
+      
+      filtered = filtered.filter(t => new Date(t.date) >= cutoffDate);
+    }
+
+    return filtered.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [transactions, searchQuery, filterAccountId, filterCategoryId, dateRange]);
 
   const categorySpendingData = useMemo(() => {
     const categoryMap = new Map<number, number>();
@@ -346,10 +428,12 @@ export default function BudgetPage() {
       dateMap.set(date, current + Math.abs(trans.amount));
     });
     
-    return Array.from(dateMap.entries())
+    const sorted = Array.from(dateMap.entries())
       .map(([date, amount]) => ({ date, amount }))
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .slice(-30); // Last 30 days
+      .sort((a, b) => a.date.localeCompare(b.date));
+    
+    // Return last 30 days or all if less than 30
+    return sorted.slice(-30);
   }, [expenseTransactions]);
 
   const totalBalance = useMemo(() => {
@@ -361,96 +445,602 @@ export default function BudgetPage() {
   }, [expenseTransactions]);
 
   const totalIncome = useMemo(() => {
-    return transactions.filter(t => t.amount > 0).reduce((sum, trans) => sum + trans.amount, 0);
-  }, [transactions]);
+    return incomeTransactions.reduce((sum, trans) => sum + trans.amount, 0);
+  }, [incomeTransactions]);
+
+  const netSavings = totalIncome - totalExpenses;
 
   const getCategorySubCategories = (categoryId: number) => {
     return subCategories.filter(s => s.categoryId === categoryId);
   };
 
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 2,
+    }).format(amount);
+  };
+
+  const resetFilters = () => {
+    setSearchQuery("");
+    setFilterAccountId(null);
+    setFilterCategoryId(null);
+    setDateRange('month');
+  };
+
   if (isLoading) {
     return (
-      <div className="container mx-auto p-6 flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <p className="text-muted-foreground">Loading...</p>
+      <div className="container mx-auto p-4 sm:p-6 space-y-6">
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-8 w-8 rounded" />
+          <Skeleton className="h-8 w-48" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[...Array(4)].map((_, i) => (
+            <Card key={i}>
+              <CardHeader>
+                <Skeleton className="h-4 w-24" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-8 w-32" />
+              </CardContent>
+            </Card>
+          ))}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="container mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6 max-w-7xl">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Wallet className="h-6 w-6 text-primary" />
-          <h1 className="text-3xl font-bold">Budget Manager</h1>
+          <div className="p-2 rounded-lg bg-primary/10">
+            <Wallet className="h-6 w-6 sm:h-7 sm:w-7 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold">Budget Manager</h1>
+            <p className="text-sm text-muted-foreground hidden sm:block">Track your finances and manage spending</p>
+          </div>
         </div>
       </div>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
+      {/* Summary Cards - Responsive Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <Card className="border-l-4 border-l-blue-500">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Balance</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${totalBalance.toFixed(2)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(totalBalance)}</div>
+            <p className="text-xs text-muted-foreground mt-1">{accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}</p>
           </CardContent>
         </Card>
-        <Card>
+        
+        <Card className="border-l-4 border-l-green-500">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Income</CardTitle>
             <TrendingUp className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">${totalIncome.toFixed(2)}</div>
+            <div className="text-2xl font-bold text-green-600">{formatCurrency(totalIncome)}</div>
+            <p className="text-xs text-muted-foreground mt-1">{incomeTransactions.length} transactions</p>
           </CardContent>
         </Card>
-        <Card>
+        
+        <Card className="border-l-4 border-l-red-500">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
             <TrendingDown className="h-4 w-4 text-red-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">${totalExpenses.toFixed(2)}</div>
+            <div className="text-2xl font-bold text-red-600">{formatCurrency(totalExpenses)}</div>
+            <p className="text-xs text-muted-foreground mt-1">{expenseTransactions.length} transactions</p>
           </CardContent>
         </Card>
-        <Card>
+        
+        <Card className={`border-l-4 ${netSavings >= 0 ? 'border-l-green-500' : 'border-l-orange-500'}`}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Net Savings</CardTitle>
             <Wallet className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${totalIncome - totalExpenses >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-              ${(totalIncome - totalExpenses).toFixed(2)}
+            <div className={`text-2xl font-bold ${netSavings >= 0 ? 'text-green-600' : 'text-orange-600'}`}>
+              {formatCurrency(netSavings)}
             </div>
+            <p className={`text-xs mt-1 ${netSavings >= 0 ? 'text-green-600' : 'text-orange-600'}`}>
+              {netSavings >= 0 ? 'Positive' : 'Negative'} cash flow
+            </p>
           </CardContent>
         </Card>
       </div>
 
-      <Tabs defaultValue="accounts" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="accounts">Accounts</TabsTrigger>
-          <TabsTrigger value="transactions">Transactions</TabsTrigger>
-          <TabsTrigger value="categories">Categories</TabsTrigger>
-          <TabsTrigger value="charts">Charts</TabsTrigger>
+      <Tabs defaultValue="transactions" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+          <TabsTrigger value="transactions" className="text-xs sm:text-sm">
+            <Calendar className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Transactions</span>
+          </TabsTrigger>
+          <TabsTrigger value="accounts" className="text-xs sm:text-sm">
+            <Wallet className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Accounts</span>
+          </TabsTrigger>
+          <TabsTrigger value="categories" className="text-xs sm:text-sm">
+            <Filter className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Categories</span>
+          </TabsTrigger>
+          <TabsTrigger value="charts" className="text-xs sm:text-sm">
+            <PieChart className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Charts</span>
+          </TabsTrigger>
         </TabsList>
 
+        {/* Transactions Tab */}
+        <TabsContent value="transactions" className="space-y-4">
+          <Card>
+            <CardHeader className="pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <CardTitle>Transactions</CardTitle>
+                  <CardDescription>Track income and expenses</CardDescription>
+                </div>
+                <div className="flex gap-2">
+                  <Dialog open={transactionDialogOpen} onOpenChange={setTransactionDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button 
+                        size="sm"
+                        onClick={() => {
+                          setEditingTransaction(null);
+                          setTransactionType('expense');
+                          setTransactionForm({
+                            accountId: accounts[0]?.id || 0,
+                            amount: 0,
+                            description: "",
+                            categoryId: null,
+                            subCategoryId: null,
+                            date: new Date().toISOString().split('T')[0],
+                          });
+                        }}
+                        className="w-full sm:w-auto"
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        <span className="hidden sm:inline">Add Transaction</span>
+                        <span className="sm:hidden">Add</span>
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+                      <DialogHeader>
+                        <DialogTitle>{editingTransaction ? "Edit Transaction" : "Create Transaction"}</DialogTitle>
+                        <DialogDescription>
+                          {editingTransaction ? "Update transaction details" : "Record a new transaction"}
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4 py-4">
+                        {/* Transaction Type Toggle */}
+                        {!editingTransaction && (
+                          <div className="space-y-2">
+                            <Label>Transaction Type</Label>
+                            <div className="grid grid-cols-2 gap-2">
+                              <Button
+                                type="button"
+                                variant={transactionType === 'expense' ? 'default' : 'outline'}
+                                onClick={() => {
+                                  setTransactionType('expense');
+                                  setTransactionForm({ ...transactionForm, categoryId: null, subCategoryId: null });
+                                }}
+                                className="flex items-center gap-2"
+                              >
+                                <ArrowDownRight className="h-4 w-4 text-red-600" />
+                                Expense
+                              </Button>
+                              <Button
+                                type="button"
+                                variant={transactionType === 'income' ? 'default' : 'outline'}
+                                onClick={() => {
+                                  setTransactionType('income');
+                                  setTransactionForm({ ...transactionForm, categoryId: null, subCategoryId: null });
+                                }}
+                                className="flex items-center gap-2"
+                              >
+                                <ArrowUpRight className="h-4 w-4 text-green-600" />
+                                Income
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="space-y-2">
+                          <Label htmlFor="transaction-account">Account *</Label>
+                          <Select
+                            value={transactionForm.accountId.toString()}
+                            onValueChange={(value) => setTransactionForm({ ...transactionForm, accountId: parseInt(value) })}
+                          >
+                            <SelectTrigger id="transaction-account">
+                              <SelectValue placeholder="Select account" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {accounts.map((account) => (
+                                <SelectItem key={account.id} value={account.id.toString()}>
+                                  {account.name} ({formatCurrency(account.balance)})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {accounts.length === 0 && (
+                            <p className="text-xs text-muted-foreground">Create an account first</p>
+                          )}
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="transaction-amount">Amount *</Label>
+                          <div className="relative">
+                            <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              id="transaction-amount"
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={transactionForm.amount}
+                              onChange={(e) => setTransactionForm({ ...transactionForm, amount: Math.abs(parseFloat(e.target.value) || 0) })}
+                              placeholder="0.00"
+                              className="pl-9"
+                            />
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            {transactionType === 'expense' ? 'This will be recorded as an expense (negative)' : 'This will be recorded as income (positive)'}
+                          </p>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="transaction-description">Description *</Label>
+                          <Input
+                            id="transaction-description"
+                            value={transactionForm.description}
+                            onChange={(e) => setTransactionForm({ ...transactionForm, description: e.target.value })}
+                            placeholder="e.g., Grocery shopping, Salary"
+                          />
+                        </div>
+
+                        {transactionType === 'expense' && (
+                          <>
+                            <div className="space-y-2">
+                              <Label htmlFor="transaction-category">Category</Label>
+                              <Select
+                                value={transactionForm.categoryId?.toString() || ""}
+                                onValueChange={(value) => {
+                                  setTransactionForm({ 
+                                    ...transactionForm, 
+                                    categoryId: value ? parseInt(value) : null,
+                                    subCategoryId: null 
+                                  });
+                                }}
+                              >
+                                <SelectTrigger id="transaction-category">
+                                  <SelectValue placeholder="Select category (optional)" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="">None</SelectItem>
+                                  {categories.map((category) => (
+                                    <SelectItem key={category.id} value={category.id.toString()}>
+                                      {category.name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+
+                            {transactionForm.categoryId && (
+                              <div className="space-y-2">
+                                <Label htmlFor="transaction-subcategory">Sub-Category</Label>
+                                <Select
+                                  value={transactionForm.subCategoryId?.toString() || ""}
+                                  onValueChange={(value) => setTransactionForm({ 
+                                    ...transactionForm, 
+                                    subCategoryId: value ? parseInt(value) : null 
+                                  })}
+                                >
+                                  <SelectTrigger id="transaction-subcategory">
+                                    <SelectValue placeholder="Select sub-category (optional)" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="">None</SelectItem>
+                                    {getCategorySubCategories(transactionForm.categoryId).map((subCategory) => (
+                                      <SelectItem key={subCategory.id} value={subCategory.id.toString()}>
+                                        {subCategory.name}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            )}
+                          </>
+                        )}
+
+                        <div className="space-y-2">
+                          <Label htmlFor="transaction-date">Date *</Label>
+                          <Input
+                            id="transaction-date"
+                            type="date"
+                            value={transactionForm.date}
+                            onChange={(e) => setTransactionForm({ ...transactionForm, date: e.target.value })}
+                          />
+                        </div>
+
+                        <Button
+                          onClick={editingTransaction ? handleUpdateTransaction : handleCreateTransaction}
+                          className="w-full"
+                          disabled={!transactionForm.description || !transactionForm.accountId || transactionForm.amount <= 0}
+                        >
+                          {editingTransaction ? "Update" : "Create"} Transaction
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {/* Filters */}
+              <div className="space-y-3 mb-4">
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Search transactions..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                  <Select value={filterAccountId?.toString() || ""} onValueChange={(v) => setFilterAccountId(v ? parseInt(v) : null)}>
+                    <SelectTrigger className="w-full sm:w-[180px]">
+                      <SelectValue placeholder="All Accounts" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">All Accounts</SelectItem>
+                      {accounts.map((acc) => (
+                        <SelectItem key={acc.id} value={acc.id.toString()}>{acc.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select value={filterCategoryId?.toString() || ""} onValueChange={(v) => setFilterCategoryId(v ? parseInt(v) : null)}>
+                    <SelectTrigger className="w-full sm:w-[180px]">
+                      <SelectValue placeholder="All Categories" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">All Categories</SelectItem>
+                      {categories.map((cat) => (
+                        <SelectItem key={cat.id} value={cat.id.toString()}>{cat.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select value={dateRange} onValueChange={(v: 'week' | 'month' | 'year' | 'all') => setDateRange(v)}>
+                    <SelectTrigger className="w-full sm:w-[140px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="week">Last Week</SelectItem>
+                      <SelectItem value="month">Last Month</SelectItem>
+                      <SelectItem value="year">Last Year</SelectItem>
+                      <SelectItem value="all">All Time</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {(searchQuery || filterAccountId || filterCategoryId || dateRange !== 'month') && (
+                    <Button variant="outline" size="sm" onClick={resetFilters} className="w-full sm:w-auto">
+                      <X className="h-4 w-4 mr-2" />
+                      Clear
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {/* Transactions List/Table */}
+              {filteredTransactions.length === 0 ? (
+                <div className="text-center py-12 space-y-2">
+                  <Wallet className="h-12 w-12 mx-auto text-muted-foreground/50" />
+                  <p className="text-muted-foreground">
+                    {transactions.length === 0 
+                      ? "No transactions yet. Create your first transaction to get started." 
+                      : "No transactions match your filters."}
+                  </p>
+                </div>
+              ) : isMobile ? (
+                // Mobile Card View
+                <div className="space-y-3">
+                  {filteredTransactions.map((transaction) => {
+                    const account = accounts.find(a => a.id === transaction.accountId);
+                    const category = categories.find(c => c.id === transaction.categoryId);
+                    const subCategory = subCategories.find(s => s.id === transaction.subCategoryId);
+                    const isIncome = transaction.amount > 0;
+                    
+                    return (
+                      <Card key={transaction.id} className="overflow-hidden">
+                        <CardContent className="p-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-2">
+                                {isIncome ? (
+                                  <ArrowUpRight className="h-4 w-4 text-green-600 flex-shrink-0" />
+                                ) : (
+                                  <ArrowDownRight className="h-4 w-4 text-red-600 flex-shrink-0" />
+                                )}
+                                <p className="font-semibold truncate">{transaction.description}</p>
+                              </div>
+                              <div className="space-y-1 text-sm text-muted-foreground">
+                                <p>{account?.name || "Unknown Account"}</p>
+                                <p>{new Date(transaction.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+                                {category && (
+                                  <div className="flex gap-1 flex-wrap">
+                                    <Badge variant="outline" className="text-xs">{category.name}</Badge>
+                                    {subCategory && <Badge variant="secondary" className="text-xs">{subCategory.name}</Badge>}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex flex-col items-end gap-2">
+                              <p className={`text-lg font-bold ${isIncome ? 'text-green-600' : 'text-red-600'}`}>
+                                {isIncome ? '+' : '-'}{formatCurrency(Math.abs(transaction.amount))}
+                              </p>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="sm">
+                                    <MoreVertical className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setEditingTransaction(transaction);
+                                      setTransactionType(transaction.amount > 0 ? 'income' : 'expense');
+                                      setTransactionForm({
+                                        accountId: transaction.accountId,
+                                        amount: Math.abs(transaction.amount),
+                                        description: transaction.description,
+                                        categoryId: transaction.categoryId,
+                                        subCategoryId: transaction.subCategoryId,
+                                        date: transaction.date.split('T')[0],
+                                      });
+                                      setTransactionDialogOpen(true);
+                                    }}
+                                  >
+                                    <Edit className="h-4 w-4 mr-2" />
+                                    Edit
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setDeleteTarget({ type: 'transaction', id: transaction.id, name: transaction.description });
+                                      setDeleteDialogOpen(true);
+                                    }}
+                                    className="text-red-600"
+                                  >
+                                    <Trash2 className="h-4 w-4 mr-2" />
+                                    Delete
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              ) : (
+                // Desktop Table View
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Account</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredTransactions.map((transaction) => {
+                        const account = accounts.find(a => a.id === transaction.accountId);
+                        const category = categories.find(c => c.id === transaction.categoryId);
+                        const subCategory = subCategories.find(s => s.id === transaction.subCategoryId);
+                        const isIncome = transaction.amount > 0;
+                        
+                        return (
+                          <TableRow key={transaction.id}>
+                            <TableCell className="font-medium">
+                              {new Date(transaction.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                            </TableCell>
+                            <TableCell>{account?.name || "Unknown"}</TableCell>
+                            <TableCell>{transaction.description}</TableCell>
+                            <TableCell>
+                              {category ? (
+                                <div className="flex gap-1">
+                                  <Badge variant="outline">{category.name}</Badge>
+                                  {subCategory && <Badge variant="secondary">{subCategory.name}</Badge>}
+                                </div>
+                              ) : (
+                                <span className="text-muted-foreground text-sm">Uncategorized</span>
+                              )}
+                            </TableCell>
+                            <TableCell className={`text-right font-semibold ${isIncome ? 'text-green-600' : 'text-red-600'}`}>
+                              <div className="flex items-center justify-end gap-1">
+                                {isIncome ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
+                                {formatCurrency(Math.abs(transaction.amount))}
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex items-center justify-end gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setEditingTransaction(transaction);
+                                    setTransactionType(transaction.amount > 0 ? 'income' : 'expense');
+                                    setTransactionForm({
+                                      accountId: transaction.accountId,
+                                      amount: Math.abs(transaction.amount),
+                                      description: transaction.description,
+                                      categoryId: transaction.categoryId,
+                                      subCategoryId: transaction.subCategoryId,
+                                      date: transaction.date.split('T')[0],
+                                    });
+                                    setTransactionDialogOpen(true);
+                                  }}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setDeleteTarget({ type: 'transaction', id: transaction.id, name: transaction.description });
+                                    setDeleteDialogOpen(true);
+                                  }}
+                                >
+                                  <Trash2 className="h-4 w-4 text-red-600" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+              
+              {filteredTransactions.length > 0 && (
+                <div className="mt-4 text-sm text-muted-foreground text-center">
+                  Showing {filteredTransactions.length} of {transactions.length} transactions
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Accounts Tab */}
         <TabsContent value="accounts" className="space-y-4">
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <CardTitle>Accounts</CardTitle>
-                  <CardDescription>Manage your financial accounts</CardDescription>
+                  <CardDescription>Manage your financial accounts and balances</CardDescription>
                 </div>
                 <Dialog open={accountDialogOpen} onOpenChange={setAccountDialogOpen}>
                   <DialogTrigger asChild>
-                    <Button onClick={() => {
-                      setEditingAccount(null);
-                      setAccountForm({ name: "", balance: 0 });
-                    }}>
+                    <Button 
+                      size="sm"
+                      onClick={() => {
+                        setEditingAccount(null);
+                        setAccountForm({ name: "", balance: 0 });
+                      }}
+                      className="w-full sm:w-auto"
+                    >
                       <Plus className="h-4 w-4 mr-2" />
                       Add Account
                     </Button>
@@ -459,34 +1049,43 @@ export default function BudgetPage() {
                     <DialogHeader>
                       <DialogTitle>{editingAccount ? "Edit Account" : "Create Account"}</DialogTitle>
                       <DialogDescription>
-                        {editingAccount ? "Update account information" : "Add a new financial account"}
+                        {editingAccount ? "Update account information" : "Add a new financial account to track balances"}
                       </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
                       <div className="space-y-2">
-                        <Label htmlFor="account-name">Account Name</Label>
+                        <Label htmlFor="account-name">Account Name *</Label>
                         <Input
                           id="account-name"
                           value={accountForm.name}
                           onChange={(e) => setAccountForm({ ...accountForm, name: e.target.value })}
-                          placeholder="e.g., Checking Account"
+                          placeholder="e.g., Checking Account, Savings"
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="account-balance">Initial Balance</Label>
-                        <Input
-                          id="account-balance"
-                          type="number"
-                          step="0.01"
-                          value={accountForm.balance}
-                          onChange={(e) => setAccountForm({ ...accountForm, balance: parseFloat(e.target.value) || 0 })}
-                          placeholder="0.00"
-                        />
+                        <Label htmlFor="account-balance">
+                          {editingAccount ? "Current Balance" : "Initial Balance"} *
+                        </Label>
+                        <div className="relative">
+                          <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input
+                            id="account-balance"
+                            type="number"
+                            step="0.01"
+                            value={accountForm.balance}
+                            onChange={(e) => setAccountForm({ ...accountForm, balance: parseFloat(e.target.value) || 0 })}
+                            placeholder="0.00"
+                            className="pl-9"
+                          />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {editingAccount ? "Update the current balance. Transactions will adjust this automatically." : "Starting balance for this account"}
+                        </p>
                       </div>
                       <Button
                         onClick={editingAccount ? handleUpdateAccount : handleCreateAccount}
                         className="w-full"
-                        disabled={!accountForm.name}
+                        disabled={!accountForm.name.trim()}
                       >
                         {editingAccount ? "Update" : "Create"} Account
                       </Button>
@@ -496,298 +1095,147 @@ export default function BudgetPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Balance</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {accounts.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={3} className="text-center text-muted-foreground">
-                        No accounts yet. Create your first account to get started.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    accounts.map((account) => (
-                      <TableRow key={account.id}>
-                        <TableCell className="font-medium">{account.name}</TableCell>
-                        <TableCell className={account.balance >= 0 ? "text-green-600" : "text-red-600"}>
-                          ${account.balance.toFixed(2)}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex gap-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                setEditingAccount(account);
-                                setAccountForm({ name: account.name, balance: account.balance });
-                                setAccountDialogOpen(true);
-                              }}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDeleteAccount(account.id)}
-                            >
-                              <Trash2 className="h-4 w-4 text-red-600" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="transactions" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Transactions</CardTitle>
-                  <CardDescription>Track your income and expenses</CardDescription>
+              {accounts.length === 0 ? (
+                <div className="text-center py-12 space-y-3">
+                  <Wallet className="h-12 w-12 mx-auto text-muted-foreground/50" />
+                  <div>
+                    <p className="font-medium mb-1">No accounts yet</p>
+                    <p className="text-sm text-muted-foreground">Create your first account to start tracking finances</p>
+                  </div>
                 </div>
-                <Dialog open={transactionDialogOpen} onOpenChange={setTransactionDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button onClick={() => {
-                      setEditingTransaction(null);
-                      setTransactionForm({
-                        accountId: accounts[0]?.id || 0,
-                        amount: 0,
-                        description: "",
-                        categoryId: null,
-                        subCategoryId: null,
-                        date: new Date().toISOString().split('T')[0],
-                      });
-                    }}>
-                      <Plus className="h-4 w-4 mr-2" />
-                      Add Transaction
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-md">
-                    <DialogHeader>
-                      <DialogTitle>{editingTransaction ? "Edit Transaction" : "Create Transaction"}</DialogTitle>
-                      <DialogDescription>
-                        {editingTransaction ? "Update transaction information" : "Record a new transaction"}
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-4 py-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="transaction-account">Account</Label>
-                        <Select
-                          value={transactionForm.accountId.toString()}
-                          onValueChange={(value) => setTransactionForm({ ...transactionForm, accountId: parseInt(value) })}
-                        >
-                          <SelectTrigger id="transaction-account">
-                            <SelectValue placeholder="Select account" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {accounts.map((account) => (
-                              <SelectItem key={account.id} value={account.id.toString()}>
-                                {account.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="transaction-amount">Amount</Label>
-                        <Input
-                          id="transaction-amount"
-                          type="number"
-                          step="0.01"
-                          value={transactionForm.amount}
-                          onChange={(e) => setTransactionForm({ ...transactionForm, amount: parseFloat(e.target.value) || 0 })}
-                          placeholder="Negative for expenses, positive for income"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="transaction-description">Description</Label>
-                        <Input
-                          id="transaction-description"
-                          value={transactionForm.description}
-                          onChange={(e) => setTransactionForm({ ...transactionForm, description: e.target.value })}
-                          placeholder="e.g., Grocery shopping"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="transaction-category">Category</Label>
-                        <Select
-                          value={transactionForm.categoryId?.toString() || ""}
-                          onValueChange={(value) => {
-                            setTransactionForm({ 
-                              ...transactionForm, 
-                              categoryId: value ? parseInt(value) : null,
-                              subCategoryId: null 
-                            });
-                          }}
-                        >
-                          <SelectTrigger id="transaction-category">
-                            <SelectValue placeholder="Select category (optional)" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="">None</SelectItem>
-                            {categories.map((category) => (
-                              <SelectItem key={category.id} value={category.id.toString()}>
-                                {category.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      {transactionForm.categoryId && (
-                        <div className="space-y-2">
-                          <Label htmlFor="transaction-subcategory">Sub-Category</Label>
-                          <Select
-                            value={transactionForm.subCategoryId?.toString() || ""}
-                            onValueChange={(value) => setTransactionForm({ 
-                              ...transactionForm, 
-                              subCategoryId: value ? parseInt(value) : null 
-                            })}
-                          >
-                            <SelectTrigger id="transaction-subcategory">
-                              <SelectValue placeholder="Select sub-category (optional)" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="">None</SelectItem>
-                              {getCategorySubCategories(transactionForm.categoryId).map((subCategory) => (
-                                <SelectItem key={subCategory.id} value={subCategory.id.toString()}>
-                                  {subCategory.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      )}
-                      <div className="space-y-2">
-                        <Label htmlFor="transaction-date">Date</Label>
-                        <Input
-                          id="transaction-date"
-                          type="date"
-                          value={transactionForm.date}
-                          onChange={(e) => setTransactionForm({ ...transactionForm, date: e.target.value })}
-                        />
-                      </div>
-                      <Button
-                        onClick={editingTransaction ? handleUpdateTransaction : handleCreateTransaction}
-                        className="w-full"
-                        disabled={!transactionForm.description || !transactionForm.accountId}
-                      >
-                        {editingTransaction ? "Update" : "Create"} Transaction
-                      </Button>
-                    </div>
-                  </DialogContent>
-                </Dialog>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Account</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {transactions.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground">
-                        No transactions yet. Create your first transaction to start tracking.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    transactions.map((transaction) => {
-                      const account = accounts.find(a => a.id === transaction.accountId);
-                      const category = categories.find(c => c.id === transaction.categoryId);
-                      const subCategory = subCategories.find(s => s.id === transaction.subCategoryId);
-                      
-                      return (
-                        <TableRow key={transaction.id}>
-                          <TableCell>{new Date(transaction.date).toLocaleDateString()}</TableCell>
-                          <TableCell>{account?.name || "Unknown"}</TableCell>
-                          <TableCell>{transaction.description}</TableCell>
-                          <TableCell>
-                            {category ? (
-                              <div>
-                                <Badge variant="outline">{category.name}</Badge>
-                                {subCategory && (
-                                  <Badge variant="secondary" className="ml-2">{subCategory.name}</Badge>
-                                )}
-                              </div>
-                            ) : (
-                              <span className="text-muted-foreground">Uncategorized</span>
-                            )}
-                          </TableCell>
-                          <TableCell className={`text-right font-medium ${transaction.amount >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                            {transaction.amount >= 0 ? '+' : ''}${transaction.amount.toFixed(2)}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex gap-2">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                  setEditingTransaction(transaction);
-                                  setTransactionForm({
-                                    accountId: transaction.accountId,
-                                    amount: transaction.amount,
-                                    description: transaction.description,
-                                    categoryId: transaction.categoryId,
-                                    subCategoryId: transaction.subCategoryId,
-                                    date: transaction.date.split('T')[0],
-                                  });
-                                  setTransactionDialogOpen(true);
-                                }}
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDeleteTransaction(transaction.id)}
-                              >
-                                <Trash2 className="h-4 w-4 text-red-600" />
-                              </Button>
+              ) : isMobile ? (
+                // Mobile Card View
+                <div className="space-y-3">
+                  {accounts.map((account) => {
+                    const accountTransactions = transactions.filter(t => t.accountId === account.id);
+                    const accountBalance = account.balance;
+                    
+                    return (
+                      <Card key={account.id} className="overflow-hidden">
+                        <CardContent className="p-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex-1">
+                              <p className="font-semibold text-lg mb-1">{account.name}</p>
+                              <p className="text-2xl font-bold mb-2" style={{ color: accountBalance >= 0 ? 'rgb(22 163 74)' : 'rgb(220 38 38)' }}>
+                                {formatCurrency(accountBalance)}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {accountTransactions.length} {accountTransactions.length === 1 ? 'transaction' : 'transactions'}
+                              </p>
                             </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  )}
-                </TableBody>
-              </Table>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="sm">
+                                  <MoreVertical className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setEditingAccount(account);
+                                    setAccountForm({ name: account.name, balance: account.balance });
+                                    setAccountDialogOpen(true);
+                                  }}
+                                >
+                                  <Edit className="h-4 w-4 mr-2" />
+                                  Edit
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setDeleteTarget({ type: 'account', id: account.id, name: account.name });
+                                    setDeleteDialogOpen(true);
+                                  }}
+                                  className="text-red-600"
+                                >
+                                  <Trash2 className="h-4 w-4 mr-2" />
+                                  Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              ) : (
+                // Desktop Table View
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Balance</TableHead>
+                        <TableHead>Transactions</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {accounts.map((account) => {
+                        const accountTransactions = transactions.filter(t => t.accountId === account.id);
+                        return (
+                          <TableRow key={account.id}>
+                            <TableCell className="font-medium">{account.name}</TableCell>
+                            <TableCell>
+                              <span className={`font-semibold ${account.balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                {formatCurrency(account.balance)}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline">{accountTransactions.length}</Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex items-center justify-end gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setEditingAccount(account);
+                                    setAccountForm({ name: account.name, balance: account.balance });
+                                    setAccountDialogOpen(true);
+                                  }}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setDeleteTarget({ type: 'account', id: account.id, name: account.name });
+                                    setDeleteDialogOpen(true);
+                                  }}
+                                >
+                                  <Trash2 className="h-4 w-4 text-red-600" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
 
+        {/* Categories Tab */}
         <TabsContent value="categories" className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Categories Card */}
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <CardTitle>Categories</CardTitle>
-                    <CardDescription>Organize your spending</CardDescription>
+                    <CardDescription>Organize your expenses</CardDescription>
                   </div>
                   <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
                     <DialogTrigger asChild>
-                      <Button size="sm" onClick={() => setCategoryForm({ name: "" })}>
+                      <Button size="sm" onClick={() => setCategoryForm({ name: "" })} className="w-full sm:w-auto">
                         <Plus className="h-4 w-4 mr-2" />
-                        Add
+                        Add Category
                       </Button>
                     </DialogTrigger>
                     <DialogContent>
@@ -797,15 +1245,21 @@ export default function BudgetPage() {
                       </DialogHeader>
                       <div className="space-y-4 py-4">
                         <div className="space-y-2">
-                          <Label htmlFor="category-name">Category Name</Label>
+                          <Label htmlFor="category-name">Category Name *</Label>
                           <Input
                             id="category-name"
                             value={categoryForm.name}
                             onChange={(e) => setCategoryForm({ name: e.target.value })}
-                            placeholder="e.g., Food, Transport"
+                            placeholder="e.g., Food, Transport, Entertainment"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && categoryForm.name.trim()) {
+                                handleCreateCategory();
+                              }
+                            }}
                           />
+                          <p className="text-xs text-muted-foreground">Press Enter to create quickly</p>
                         </div>
-                        <Button onClick={handleCreateCategory} className="w-full" disabled={!categoryForm.name}>
+                        <Button onClick={handleCreateCategory} className="w-full" disabled={!categoryForm.name.trim()}>
                           Create Category
                         </Button>
                       </div>
@@ -814,47 +1268,138 @@ export default function BudgetPage() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="space-y-2">
-                  {categories.length === 0 ? (
-                    <p className="text-center text-muted-foreground py-4">No categories yet</p>
-                  ) : (
-                    categories.map((category) => (
-                      <div key={category.id} className="flex items-center justify-between p-2 border rounded">
-                        <div>
-                          <p className="font-medium">{category.name}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {getCategorySubCategories(category.id).length} sub-categories
-                          </p>
+                {categories.length === 0 ? (
+                  <div className="text-center py-8 space-y-2">
+                    <Filter className="h-10 w-10 mx-auto text-muted-foreground/50" />
+                    <p className="text-sm text-muted-foreground">No categories yet</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {categories.map((category) => {
+                      const categorySubs = getCategorySubCategories(category.id);
+                      const categoryTransactions = transactions.filter(t => t.categoryId === category.id);
+                      const categoryTotal = categoryTransactions.reduce((sum, t) => sum + Math.abs(t.amount), 0);
+                      const isExpanded = expandedCategory === category.id;
+                      
+                      return (
+                        <div key={category.id} className="border rounded-lg">
+                          <div 
+                            className="flex items-center justify-between p-3 cursor-pointer hover:bg-muted/50 transition-colors"
+                            onClick={() => setExpandedCategory(isExpanded ? null : category.id)}
+                          >
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <p className="font-medium">{category.name}</p>
+                                <Badge variant="secondary" className="text-xs">
+                                  {categorySubs.length} sub{categorySubs.length !== 1 ? 's' : ''}
+                                </Badge>
+                                {categoryTotal > 0 && (
+                                  <Badge variant="outline" className="text-xs">
+                                    {formatCurrency(categoryTotal)}
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {categoryTransactions.length} {categoryTransactions.length === 1 ? 'transaction' : 'transactions'}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              {categorySubs.length > 0 && (
+                                <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                  {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                                </Button>
+                              )}
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                    <MoreVertical className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setSubCategoryForm({ categoryId: category.id, name: "" });
+                                      setSubCategoryDialogOpen(true);
+                                    }}
+                                  >
+                                    <Plus className="h-4 w-4 mr-2" />
+                                    Add Sub-Category
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setDeleteTarget({ type: 'category', id: category.id, name: category.name });
+                                      setDeleteDialogOpen(true);
+                                    }}
+                                    className="text-red-600"
+                                  >
+                                    <Trash2 className="h-4 w-4 mr-2" />
+                                    Delete
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          </div>
+                          
+                          {isExpanded && categorySubs.length > 0 && (
+                            <div className="border-t bg-muted/30 p-2 space-y-1">
+                              {categorySubs.map((sub) => {
+                                const subTransactions = transactions.filter(t => t.subCategoryId === sub.id);
+                                const subTotal = subTransactions.reduce((sum, t) => sum + Math.abs(t.amount), 0);
+                                
+                                return (
+                                  <div key={sub.id} className="flex items-center justify-between p-2 bg-background rounded text-sm">
+                                    <div className="flex items-center gap-2">
+                                      <ChevronRight className="h-3 w-3 text-muted-foreground" />
+                                      <span>{sub.name}</span>
+                                      {subTotal > 0 && (
+                                        <Badge variant="outline" className="text-xs">{formatCurrency(subTotal)}</Badge>
+                                      )}
+                                    </div>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-6 w-6 p-0 text-red-600"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setDeleteTarget({ type: 'subcategory', id: sub.id, name: sub.name });
+                                        setDeleteDialogOpen(true);
+                                      }}
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </Button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDeleteCategory(category.id)}
-                        >
-                          <Trash2 className="h-4 w-4 text-red-600" />
-                        </Button>
-                      </div>
-                    ))
-                  )}
-                </div>
+                      );
+                    })}
+                  </div>
+                )}
               </CardContent>
             </Card>
 
+            {/* Sub-Categories Card */}
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle>Sub-Categories</CardTitle>
-                    <CardDescription>Further organize spending</CardDescription>
+                    <CardDescription>Further organize expenses</CardDescription>
                   </div>
                   <Dialog open={subCategoryDialogOpen} onOpenChange={setSubCategoryDialogOpen}>
                     <DialogTrigger asChild>
-                      <Button size="sm" onClick={() => {
-                        setSubCategoryForm({ categoryId: categories[0]?.id || 0, name: "" });
-                        setSelectedCategoryForSub(null);
-                      }}>
+                      <Button 
+                        size="sm" 
+                        onClick={() => {
+                          setSubCategoryForm({ categoryId: categories[0]?.id || 0, name: "" });
+                        }}
+                        disabled={categories.length === 0}
+                        className="w-full sm:w-auto"
+                      >
                         <Plus className="h-4 w-4 mr-2" />
-                        Add
+                        Add Sub-Category
                       </Button>
                     </DialogTrigger>
                     <DialogContent>
@@ -864,7 +1409,7 @@ export default function BudgetPage() {
                       </DialogHeader>
                       <div className="space-y-4 py-4">
                         <div className="space-y-2">
-                          <Label htmlFor="subcategory-category">Parent Category</Label>
+                          <Label htmlFor="subcategory-category">Parent Category *</Label>
                           <Select
                             value={subCategoryForm.categoryId.toString()}
                             onValueChange={(value) => setSubCategoryForm({ ...subCategoryForm, categoryId: parseInt(value) })}
@@ -882,15 +1427,25 @@ export default function BudgetPage() {
                           </Select>
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="subcategory-name">Sub-Category Name</Label>
+                          <Label htmlFor="subcategory-name">Sub-Category Name *</Label>
                           <Input
                             id="subcategory-name"
                             value={subCategoryForm.name}
                             onChange={(e) => setSubCategoryForm({ ...subCategoryForm, name: e.target.value })}
-                            placeholder="e.g., Groceries, Restaurants"
+                            placeholder="e.g., Groceries, Restaurants, Gas"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && subCategoryForm.name.trim() && subCategoryForm.categoryId) {
+                                handleCreateSubCategory();
+                              }
+                            }}
                           />
+                          <p className="text-xs text-muted-foreground">Press Enter to create quickly</p>
                         </div>
-                        <Button onClick={handleCreateSubCategory} className="w-full" disabled={!subCategoryForm.name || !subCategoryForm.categoryId}>
+                        <Button 
+                          onClick={handleCreateSubCategory} 
+                          className="w-full" 
+                          disabled={!subCategoryForm.name.trim() || !subCategoryForm.categoryId}
+                        >
                           Create Sub-Category
                         </Button>
                       </div>
@@ -899,49 +1454,78 @@ export default function BudgetPage() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="space-y-2">
-                  {subCategories.length === 0 ? (
-                    <p className="text-center text-muted-foreground py-4">No sub-categories yet</p>
-                  ) : (
-                    subCategories.map((subCategory) => {
+                {subCategories.length === 0 ? (
+                  <div className="text-center py-8 space-y-2">
+                    <Filter className="h-10 w-10 mx-auto text-muted-foreground/50" />
+                    <p className="text-sm text-muted-foreground">No sub-categories yet</p>
+                    {categories.length === 0 && (
+                      <p className="text-xs text-muted-foreground">Create a category first</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {subCategories.map((subCategory) => {
                       const category = categories.find(c => c.id === subCategory.categoryId);
+                      const subTransactions = transactions.filter(t => t.subCategoryId === subCategory.id);
+                      const subTotal = subTransactions.reduce((sum, t) => sum + Math.abs(t.amount), 0);
+                      
                       return (
-                        <div key={subCategory.id} className="flex items-center justify-between p-2 border rounded">
-                          <div>
+                        <div key={subCategory.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors">
+                          <div className="flex-1 min-w-0">
                             <p className="font-medium">{subCategory.name}</p>
-                            <p className="text-sm text-muted-foreground">{category?.name}</p>
+                            <div className="flex items-center gap-2 mt-1">
+                              <Badge variant="outline" className="text-xs">{category?.name || 'Unknown'}</Badge>
+                              {subTotal > 0 && (
+                                <span className="text-xs text-muted-foreground">{formatCurrency(subTotal)}</span>
+                              )}
+                              <span className="text-xs text-muted-foreground">
+                                {subTransactions.length} {subTransactions.length === 1 ? 'transaction' : 'transactions'}
+                              </span>
+                            </div>
                           </div>
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => handleDeleteSubCategory(subCategory.id)}
+                            className="h-8 w-8 p-0 text-red-600"
+                            onClick={() => {
+                              setDeleteTarget({ type: 'subcategory', id: subCategory.id, name: subCategory.name });
+                              setDeleteDialogOpen(true);
+                            }}
                           >
-                            <Trash2 className="h-4 w-4 text-red-600" />
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
                       );
-                    })
-                  )}
-                </div>
+                    })}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
         </TabsContent>
 
+        {/* Charts Tab */}
         <TabsContent value="charts" className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Pie Chart */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <PieChart className="h-5 w-5" />
                   Spending by Category
                 </CardTitle>
-                <CardDescription>Visualize your expenses by category</CardDescription>
+                <CardDescription>Breakdown of expenses by category</CardDescription>
               </CardHeader>
               <CardContent>
                 {categorySpendingData.length === 0 ? (
-                  <div className="flex items-center justify-center h-64 text-muted-foreground">
-                    No expense data to display. Add some transactions with categories to see the chart.
+                  <div className="flex flex-col items-center justify-center h-[300px] text-center space-y-3">
+                    <PieChart className="h-12 w-12 text-muted-foreground/50" />
+                    <div>
+                      <p className="font-medium mb-1">No spending data</p>
+                      <p className="text-sm text-muted-foreground">
+                        Add transactions with categories to see spending breakdown
+                      </p>
+                    </div>
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height={300}>
@@ -951,8 +1535,10 @@ export default function BudgetPage() {
                         cx="50%"
                         cy="50%"
                         labelLine={false}
-                        label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                        outerRadius={80}
+                        label={({ name, percent }) => 
+                          isMobile ? `${(percent * 100).toFixed(0)}%` : `${name}: ${(percent * 100).toFixed(0)}%`
+                        }
+                        outerRadius={isMobile ? 60 : 80}
                         fill="#8884d8"
                         dataKey="value"
                       >
@@ -960,39 +1546,91 @@ export default function BudgetPage() {
                           <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(value: number) => `$${value.toFixed(2)}`} />
-                      <Legend />
+                      <Tooltip 
+                        formatter={(value: number) => formatCurrency(value)}
+                        contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
+                      />
+                      {!isMobile && <Legend />}
                     </RechartsPieChart>
                   </ResponsiveContainer>
                 )}
               </CardContent>
             </Card>
 
+            {/* Line Chart */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <LineChart className="h-5 w-5" />
-                  Spending Over Time
-                </CardTitle>
-                <CardDescription>Track your expenses over the last 30 days</CardDescription>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <LineChart className="h-5 w-5" />
+                      Spending Over Time
+                    </CardTitle>
+                    <CardDescription>Expense trends over the last 30 days</CardDescription>
+                  </div>
+                  <Select value={dateRange} onValueChange={(v: 'week' | 'month' | 'year' | 'all') => setDateRange(v)}>
+                    <SelectTrigger className="w-full sm:w-[140px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="week">Last Week</SelectItem>
+                      <SelectItem value="month">Last Month</SelectItem>
+                      <SelectItem value="year">Last Year</SelectItem>
+                      <SelectItem value="all">All Time</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </CardHeader>
               <CardContent>
                 {spendingOverTimeData.length === 0 ? (
-                  <div className="flex items-center justify-center h-64 text-muted-foreground">
-                    No expense data to display. Add some transactions to see the chart.
+                  <div className="flex flex-col items-center justify-center h-[300px] text-center space-y-3">
+                    <LineChart className="h-12 w-12 text-muted-foreground/50" />
+                    <div>
+                      <p className="font-medium mb-1">No expense data</p>
+                      <p className="text-sm text-muted-foreground">
+                        Add expense transactions to see spending trends
+                      </p>
+                    </div>
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height={300}>
-                    <RechartsLineChart data={spendingOverTimeData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="date" tickFormatter={(date) => new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} />
-                      <YAxis tickFormatter={(value) => `$${value}`} />
-                      <Tooltip 
-                        formatter={(value: number) => `$${value.toFixed(2)}`}
-                        labelFormatter={(date) => new Date(date).toLocaleDateString()}
+                    <RechartsLineChart data={spendingOverTimeData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted))" />
+                      <XAxis 
+                        dataKey="date" 
+                        tick={{ fontSize: 12 }}
+                        tickFormatter={(date) => {
+                          const d = new Date(date);
+                          return isMobile 
+                            ? `${d.getMonth() + 1}/${d.getDate()}`
+                            : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                        }}
                       />
-                      <Legend />
-                      <Line type="monotone" dataKey="amount" stroke="#ef4444" strokeWidth={2} name="Expenses" />
+                      <YAxis 
+                        tick={{ fontSize: 12 }}
+                        tickFormatter={(value) => `$${value}`}
+                        width={isMobile ? 40 : 60}
+                      />
+                      <Tooltip 
+                        formatter={(value: number) => formatCurrency(value)}
+                        labelFormatter={(date) => new Date(date).toLocaleDateString('en-US', { 
+                          weekday: 'short',
+                          month: 'short', 
+                          day: 'numeric',
+                          year: 'numeric'
+                        })}
+                        contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
+                      />
+                      {!isMobile && <Legend />}
+                      <Line 
+                        type="monotone" 
+                        dataKey="amount" 
+                        stroke="hsl(var(--destructive))" 
+                        strokeWidth={2} 
+                        name="Expenses"
+                        dot={{ r: 3 }}
+                        activeDot={{ r: 5 }}
+                      />
                     </RechartsLineChart>
                   </ResponsiveContainer>
                 )}
@@ -1001,6 +1639,27 @@ export default function BudgetPage() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget?.type === 'account' && "This will permanently delete this account and all associated transactions. This action cannot be undone."}
+              {deleteTarget?.type === 'category' && "This will permanently delete this category and all associated sub-categories. Transactions will remain but will be uncategorized. This action cannot be undone."}
+              {deleteTarget?.type === 'subcategory' && "This will permanently delete this sub-category. Transactions will remain but will lose their sub-category. This action cannot be undone."}
+              {deleteTarget?.type === 'transaction' && "This will permanently delete this transaction and update the account balance. This action cannot be undone."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
