@@ -18,10 +18,85 @@ function logBackend(action: string, phase: 'start' | 'success' | 'error', detail
 }
 
 /**
+ * Checks if a user should see detailed error messages.
+ * Only tester, admin roles, or username "dev" can see detailed errors.
+ */
+function canSeeDetailedErrors(user: { role: UserRole; username: string } | null): boolean {
+  if (!user) return false;
+  return user.role === 'tester' || user.role === 'admin' || user.username === 'dev';
+}
+
+/**
+ * Sanitizes error messages for non-tester/dev/admin users.
+ * Returns generic error messages for regular users.
+ * 
+ * NOTE: This only sanitizes messages sent to the client in API responses.
+ * Console logs (logBackend) and audit logs (createAuditLog) always contain
+ * detailed error information for debugging and security purposes.
+ */
+function sanitizeErrorMessage(errorMessage: string, user: { role: UserRole; username: string } | null): string {
+  if (canSeeDetailedErrors(user)) {
+    return errorMessage;
+  }
+
+  // Generic error messages for regular users
+  const lowerMessage = errorMessage.toLowerCase();
+  
+  // Authentication errors
+  if (lowerMessage.includes('not authenticated') || lowerMessage.includes('invalid username') || lowerMessage.includes('invalid password')) {
+    return 'Invalid credentials. Please check your username and password.';
+  }
+  
+  // Network/timeout errors
+  if (lowerMessage.includes('timeout') || lowerMessage.includes('network')) {
+    return 'Connection error. Please check your internet connection and try again.';
+  }
+  
+  // Rate limiting
+  if (lowerMessage.includes('too many')) {
+    return 'Too many requests. Please wait a moment and try again.';
+  }
+  
+  // Server errors
+  if (lowerMessage.includes('server error')) {
+    return 'An error occurred. Please try again later.';
+  }
+  
+  // Not found errors
+  if (lowerMessage.includes('not found')) {
+    return 'The requested resource was not found.';
+  }
+  
+  // Validation errors
+  if (lowerMessage.includes('validation')) {
+    return 'Invalid input. Please check your data and try again.';
+  }
+  
+  // Generic fallback
+  return 'An error occurred. Please try again.';
+}
+
+/**
+ * Gets the current user from the request session.
+ */
+async function getRequestUser(req: Request): Promise<{ role: UserRole; username: string } | null> {
+  if (!req.session || !req.session.userId) {
+    return null;
+  }
+  try {
+    const user = await storage.getUserById(req.session.userId);
+    if (!user) return null;
+    return { role: user.role, username: user.username };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Middleware to require authentication.
  */
 function requireAuth(req: Request, res: Response, next: NextFunction): void {
-  if (!req.session.userId) {
+  if (!req.session || !req.session.userId) {
     return res.status(401).json({ message: 'Not authenticated' });
   }
   next();
@@ -32,7 +107,7 @@ function requireAuth(req: Request, res: Response, next: NextFunction): void {
  */
 function requireRole(allowedRoles: UserRole[]) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    if (!req.session.userId) {
+    if (!req.session || !req.session.userId) {
       res.status(401).json({ message: 'Not authenticated' });
       return;
     }
@@ -40,6 +115,8 @@ function requireRole(allowedRoles: UserRole[]) {
     try {
       const user = await storage.getUserById(req.session.userId);
       if (!user) {
+        // Session has invalid userId, clear it
+        req.session.destroy(() => {});
         res.status(401).json({ message: 'User not found' });
         return;
       }
@@ -52,7 +129,9 @@ function requireRole(allowedRoles: UserRole[]) {
       (req as any).user = user; // Attach user to request
       next();
     } catch (err) {
-      res.status(500).json({ message: 'Server error' });
+      logBackend('REQUIRE_ROLE', 'error', { error: String(err) });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   };
 }
@@ -104,27 +183,59 @@ export async function registerRoutes(
       const input = api.auth.login.input.parse(req.body);
       const user = await storage.getUserByUsername(input.username);
       
-      if (!user || user.password !== input.password) {
-        logBackend('LOGIN', 'error', { reason: 'Invalid credentials' });
-        // Log failed login attempt
+      if (!user) {
+        logBackend('LOGIN', 'error', { reason: 'User not found' });
+        // Log failed login attempt (use 0 for userId when user doesn't exist)
         await createAuditLog(0, 'login_failed', 'auth', undefined, { 
           username: input.username, 
-          reason: 'Invalid credentials' 
+          reason: 'User not found' 
         }, req);
+        // Use same message to prevent username enumeration (always generic for login)
+        return res.status(401).json({ message: 'Invalid username or password' });
+      }
+      
+      if (user.password !== input.password) {
+        logBackend('LOGIN', 'error', { reason: 'Invalid password', userId: user.id });
+        // Log failed login attempt
+        await createAuditLog(user.id, 'login_failed', 'auth', undefined, { 
+          username: input.username, 
+          reason: 'Invalid password' 
+        }, req);
+        // Always use generic message for login failures
         return res.status(401).json({ message: 'Invalid username or password' });
       }
       
       req.session.userId = user.id;
+      
+      // Save session explicitly to ensure it's persisted
+      await new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          reject(new Error('Session save timeout'));
+        }, 5000);
+        
+        req.session.save((err) => {
+          clearTimeout(timeout);
+          if (err) {
+            logBackend('LOGIN', 'error', { reason: 'Session save failed', error: String(err) });
+            reject(err);
+          } else {
+            resolve();
+          }
+        });
+      });
+      
       logBackend('LOGIN', 'success', { userId: user.id, username: user.username });
       await createAuditLog(user.id, 'login', 'auth', undefined, { method: 'password' }, req);
       res.json({ id: user.id, username: user.username, role: user.role });
     } catch (err) {
       if (err instanceof z.ZodError) {
         logBackend('LOGIN', 'error', { validation: err.errors[0].message });
-        return res.status(400).json({ message: err.errors[0].message });
+        const errorMsg = err.errors[0].message;
+        // During login, user is not authenticated yet, so always show generic
+        return res.status(400).json({ message: sanitizeErrorMessage(errorMsg, null) });
       }
       logBackend('LOGIN', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', null) });
     }
   });
 
@@ -136,7 +247,8 @@ export async function registerRoutes(
       const existingUser = await storage.getUserByUsername(input.username);
       if (existingUser) {
         logBackend('SIGNUP', 'error', { reason: 'Username already exists' });
-        return res.status(400).json({ message: 'Username already taken' });
+        // During signup, user is not authenticated yet, so always show generic
+        return res.status(400).json({ message: sanitizeErrorMessage('Username already taken', null) });
       }
       
       const user = await storage.createUser({
@@ -145,31 +257,71 @@ export async function registerRoutes(
       });
       
       req.session.userId = user.id;
+      
+      // Save session explicitly to ensure it's persisted
+      await new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          reject(new Error('Session save timeout'));
+        }, 5000);
+        
+        req.session.save((err) => {
+          clearTimeout(timeout);
+          if (err) {
+            logBackend('SIGNUP', 'error', { reason: 'Session save failed', error: String(err) });
+            reject(err);
+          } else {
+            resolve();
+          }
+        });
+      });
+      
       logBackend('SIGNUP', 'success', { userId: user.id, username: user.username });
       await createAuditLog(user.id, 'signup', 'auth', undefined, { method: 'password' }, req);
       res.status(201).json({ id: user.id, username: user.username, role: user.role });
     } catch (err) {
       if (err instanceof z.ZodError) {
         logBackend('SIGNUP', 'error', { validation: err.errors[0].message });
-        return res.status(400).json({ message: err.errors[0].message });
+        const errorMsg = err.errors[0].message;
+        // During signup, user is not authenticated yet, so always show generic
+        return res.status(400).json({ message: sanitizeErrorMessage(errorMsg, null) });
       }
       logBackend('SIGNUP', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', null) });
     }
   });
 
   app.post(api.auth.logout.path, requireAuth, async (req, res) => {
     const userId = req.session.userId!;
     logBackend('LOGOUT', 'start', { userId });
-    req.session.destroy(async (err) => {
-      if (err) {
-        logBackend('LOGOUT', 'error', { error: String(err) });
-        return res.status(500).json({ message: 'Failed to logout' });
-      }
+    
+    // Create audit log before destroying session
+    try {
       await createAuditLog(userId, 'logout', 'auth', undefined, {}, req);
-      logBackend('LOGOUT', 'success', {});
-      res.json({ message: 'Logged out successfully' });
+    } catch (err) {
+      // Log but don't fail logout if audit log fails
+      console.error('Failed to create audit log on logout:', err);
+    }
+    
+    // Destroy session with timeout
+    await new Promise<void>((resolve) => {
+      const timeout = setTimeout(() => {
+        // If session destroy times out, still respond successfully
+        logBackend('LOGOUT', 'error', { error: 'Session destroy timeout' });
+        resolve();
+      }, 3000); // 3 second timeout
+      
+      req.session.destroy((err) => {
+        clearTimeout(timeout);
+        if (err) {
+          logBackend('LOGOUT', 'error', { error: String(err) });
+          // Still respond successfully even if destroy fails
+        }
+        resolve();
+      });
     });
+    
+    logBackend('LOGOUT', 'success', {});
+    res.json({ message: 'Logged out successfully' });
   });
 
   app.get(api.auth.googleUrl.path, (req, res) => {
@@ -202,7 +354,8 @@ export async function registerRoutes(
       res.json({ url: authUrl });
     } catch (err) {
       logBackend('GOOGLE_URL', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      // User not authenticated yet, so show generic error
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', null) });
     }
   });
 
@@ -241,18 +394,33 @@ export async function registerRoutes(
         return res.status(500).json({ message: 'Google OAuth not configured' });
       }
       
-      // Exchange code for token
-      const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          code: input.code,
-          client_id: clientId,
-          client_secret: clientSecret,
-          redirect_uri: redirectUri,
-          grant_type: 'authorization_code',
-        }),
-      });
+      // Exchange code for token with timeout
+      const tokenController = new AbortController();
+      const tokenTimeout = setTimeout(() => tokenController.abort(), 10000); // 10 second timeout
+      
+      let tokenResponse: Response;
+      try {
+        tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            code: input.code,
+            client_id: clientId,
+            client_secret: clientSecret,
+            redirect_uri: redirectUri,
+            grant_type: 'authorization_code',
+          }),
+          signal: tokenController.signal,
+        });
+        clearTimeout(tokenTimeout);
+      } catch (err: any) {
+        clearTimeout(tokenTimeout);
+        if (err.name === 'AbortError') {
+          logBackend('GOOGLE_LOGIN', 'error', { reason: 'Token exchange timeout' });
+          return res.status(504).json({ message: 'Request timeout. Please try again.' });
+        }
+        throw err;
+      }
       
       if (!tokenResponse.ok) {
         const errorData = await tokenResponse.text();
@@ -263,13 +431,33 @@ export async function registerRoutes(
       const tokenData = await tokenResponse.json();
       const accessToken = tokenData.access_token;
       
-      // Get user info from Google
-      const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      if (!accessToken) {
+        logBackend('GOOGLE_LOGIN', 'error', { reason: 'No access token in response' });
+        return res.status(401).json({ message: 'Failed to get access token' });
+      }
+      
+      // Get user info from Google with timeout
+      const userInfoController = new AbortController();
+      const userInfoTimeout = setTimeout(() => userInfoController.abort(), 10000); // 10 second timeout
+      
+      let userInfoResponse: Response;
+      try {
+        userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          signal: userInfoController.signal,
+        });
+        clearTimeout(userInfoTimeout);
+      } catch (err: any) {
+        clearTimeout(userInfoTimeout);
+        if (err.name === 'AbortError') {
+          logBackend('GOOGLE_LOGIN', 'error', { reason: 'User info request timeout' });
+          return res.status(504).json({ message: 'Request timeout. Please try again.' });
+        }
+        throw err;
+      }
       
       if (!userInfoResponse.ok) {
-        logBackend('GOOGLE_LOGIN', 'error', { reason: 'Failed to get user info' });
+        logBackend('GOOGLE_LOGIN', 'error', { reason: 'Failed to get user info', status: userInfoResponse.status });
         return res.status(401).json({ message: 'Failed to get user information' });
       }
       
@@ -299,11 +487,20 @@ export async function registerRoutes(
       // Set session to sign the user in (works for both new and existing users)
       req.session.userId = user.id;
       
-      // Save session explicitly to ensure it's persisted
+      // Save session explicitly to ensure it's persisted with timeout
       await new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          reject(new Error('Session save timeout'));
+        }, 5000); // 5 second timeout for session save
+        
         req.session.save((err) => {
-          if (err) reject(err);
-          else resolve();
+          clearTimeout(timeout);
+          if (err) {
+            logBackend('GOOGLE_LOGIN', 'error', { reason: 'Session save failed', error: String(err) });
+            reject(err);
+          } else {
+            resolve();
+          }
         });
       });
       
@@ -314,16 +511,18 @@ export async function registerRoutes(
     } catch (err) {
       if (err instanceof z.ZodError) {
         logBackend('GOOGLE_LOGIN', 'error', { validation: err.errors[0].message });
-        return res.status(400).json({ message: err.errors[0].message });
+        // User not authenticated yet, so show generic error
+        return res.status(400).json({ message: sanitizeErrorMessage(err.errors[0].message, null) });
       }
       logBackend('GOOGLE_LOGIN', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      // User not authenticated yet, so show generic error
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', null) });
     }
   });
 
   app.get(api.auth.me.path, async (req, res) => {
-    logBackend('GET_ME', 'start', { userId: req.session.userId });
-    if (!req.session.userId) {
+    logBackend('GET_ME', 'start', { userId: req.session?.userId });
+    if (!req.session || !req.session.userId) {
       logBackend('GET_ME', 'error', { reason: 'Not authenticated' });
       return res.status(401).json({ message: 'Not authenticated' });
     }
@@ -331,6 +530,8 @@ export async function registerRoutes(
     try {
       const user = await storage.getUserById(req.session.userId);
       if (!user) {
+        // User was deleted or doesn't exist, clear session
+        req.session.destroy(() => {});
         logBackend('GET_ME', 'error', { reason: 'User not found' });
         return res.status(401).json({ message: 'User not found' });
       }
@@ -338,7 +539,8 @@ export async function registerRoutes(
       res.json({ id: user.id, username: user.username, role: user.role });
     } catch (err) {
       logBackend('GET_ME', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      // User not authenticated yet, so show generic error
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', null) });
     }
   });
 
@@ -357,7 +559,8 @@ export async function registerRoutes(
       res.json(result);
     } catch (err) {
       logBackend('GET_PREFERENCES', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -381,10 +584,12 @@ export async function registerRoutes(
     } catch (err) {
       if (err instanceof z.ZodError) {
         logBackend('SAVE_PREFERENCES', 'error', { validation: err.errors[0].message });
-        return res.status(400).json({ message: err.errors[0].message });
+        const user = await getRequestUser(req);
+        return res.status(400).json({ message: sanitizeErrorMessage(err.errors[0].message, user) });
       }
       logBackend('SAVE_PREFERENCES', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -399,7 +604,8 @@ export async function registerRoutes(
       res.json(items);
     } catch (err) {
       logBackend('GET_ITEMS', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -421,7 +627,8 @@ export async function registerRoutes(
       res.json(item);
     } catch (err) {
       logBackend('GET_ITEM', 'error', { id, error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -437,13 +644,15 @@ export async function registerRoutes(
     } catch (err) {
       if (err instanceof z.ZodError) {
         logBackend('CREATE_ITEM', 'error', { validation: err.errors[0].message });
+        const user = await getRequestUser(req);
         return res.status(400).json({
-          message: err.errors[0].message,
+          message: sanitizeErrorMessage(err.errors[0].message, user),
           field: err.errors[0].path.join('.'),
         });
       }
       logBackend('CREATE_ITEM', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -469,13 +678,15 @@ export async function registerRoutes(
     } catch (err) {
       if (err instanceof z.ZodError) {
         logBackend('UPDATE_ITEM', 'error', { id, validation: err.errors[0].message });
+        const user = await getRequestUser(req);
         return res.status(400).json({
-          message: err.errors[0].message,
+          message: sanitizeErrorMessage(err.errors[0].message, user),
           field: err.errors[0].path.join('.'),
         });
       }
       logBackend('UPDATE_ITEM', 'error', { id, error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -499,7 +710,8 @@ export async function registerRoutes(
       res.sendStatus(204);
     } catch (err) {
       logBackend('DELETE_ITEM', 'error', { id, error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -516,7 +728,8 @@ export async function registerRoutes(
       res.json(safeUsers);
     } catch (err) {
       logBackend('GET_ALL_USERS', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -540,7 +753,8 @@ export async function registerRoutes(
       res.json({ id: updatedUser.id, username: updatedUser.username, role: updatedUser.role });
     } catch (err) {
       logBackend('UPDATE_USER_ROLE', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -563,7 +777,8 @@ export async function registerRoutes(
       res.json(logs);
     } catch (err) {
       logBackend('GET_AUDIT_LOGS', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -576,7 +791,8 @@ export async function registerRoutes(
       res.json(accounts);
     } catch (err) {
       logBackend('GET_ACCOUNTS', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -595,7 +811,8 @@ export async function registerRoutes(
         return res.status(400).json({ message: err.errors[0].message });
       }
       logBackend('CREATE_ACCOUNT', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -622,7 +839,8 @@ export async function registerRoutes(
         return res.status(400).json({ message: err.errors[0].message });
       }
       logBackend('UPDATE_ACCOUNT', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -644,7 +862,8 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (err) {
       logBackend('DELETE_ACCOUNT', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -656,7 +875,8 @@ export async function registerRoutes(
       res.json(categories);
     } catch (err) {
       logBackend('GET_CATEGORIES', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -675,7 +895,8 @@ export async function registerRoutes(
         return res.status(400).json({ message: err.errors[0].message });
       }
       logBackend('CREATE_CATEGORY', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -694,7 +915,8 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (err) {
       logBackend('DELETE_CATEGORY', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -707,7 +929,8 @@ export async function registerRoutes(
       res.json(subCategories);
     } catch (err) {
       logBackend('GET_SUB_CATEGORIES', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -730,7 +953,8 @@ export async function registerRoutes(
         return res.status(400).json({ message: err.errors[0].message });
       }
       logBackend('CREATE_SUB_CATEGORY', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -749,7 +973,8 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (err) {
       logBackend('DELETE_SUB_CATEGORY', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -767,7 +992,8 @@ export async function registerRoutes(
       res.json(transactions);
     } catch (err) {
       logBackend('GET_TRANSACTIONS', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 
@@ -842,7 +1068,8 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (err) {
       logBackend('DELETE_TRANSACTION', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      const user = await getRequestUser(req);
+      res.status(500).json({ message: sanitizeErrorMessage('Server error', user) });
     }
   });
 

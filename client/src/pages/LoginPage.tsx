@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Package, Loader2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { sanitizeErrorMessage } from "@/lib/utils";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");
@@ -54,19 +55,22 @@ export default function LoginPage() {
         
         try {
           const res = await apiRequest("POST", "/api/auth/google", { code });
-          if (!res.ok) {
-            throw new Error('Failed to authenticate with Google');
-          }
           const user = await res.json();
           
-          // Invalidate queries to clear cache
-          queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+          // Invalidate queries to clear cache and refetch
+          await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
           
-          // Wait a moment for session to be saved on server
-          await new Promise(resolve => setTimeout(resolve, 150));
+          // Small delay to ensure session cookie is set
+          await new Promise(resolve => setTimeout(resolve, 100));
           
           // Refetch user data to ensure session is recognized
-          await refetchUser();
+          try {
+            await refetchUser();
+          } catch (refetchErr) {
+            // If refetch fails, wait a bit longer and try once more
+            await new Promise(resolve => setTimeout(resolve, 200));
+            await refetchUser();
+          }
           
           toast({
             title: "Welcome!",
@@ -76,13 +80,16 @@ export default function LoginPage() {
           // Navigate - the route will handle authentication check
           setTimeout(() => {
             setLocation("/");
-          }, 200);
+          }, 100);
         } catch (err: any) {
           // Reset processed flag on error so user can retry
           setHasProcessedCode(false);
+          const rawMessage = err.message || "Could not sign in with Google. Please try again.";
+          // Sanitize error message (user is null during login, so show generic)
+          const errorMessage = sanitizeErrorMessage(rawMessage, null);
           toast({
             title: "Google Sign In Failed",
-            description: err.message || "Could not sign in with Google.",
+            description: errorMessage,
             variant: "destructive",
           });
         } finally {
@@ -140,18 +147,27 @@ export default function LoginPage() {
           title: "Account Created!",
           description: "Your account has been created and you're now logged in.",
         });
+        // Small delay to ensure state is updated
+        await new Promise(resolve => setTimeout(resolve, 100));
+        setLocation("/");
       } else {
         await login(username, password);
         toast({
           title: "Welcome!",
           description: "You have successfully logged in.",
         });
+        // Small delay to ensure state is updated
+        await new Promise(resolve => setTimeout(resolve, 100));
+        setLocation("/");
       }
-      setLocation("/");
     } catch (err: any) {
+      const rawMessage = err.message || (isSignUp ? "Could not create account." : "Invalid username or password.");
+      // Sanitize error message (user is null during login, so show generic)
+      const errorMessage = sanitizeErrorMessage(rawMessage, null);
+      
       toast({
         title: isSignUp ? "Sign Up Failed" : "Login Failed",
-        description: err.message || (isSignUp ? "Could not create account." : "Invalid username or password."),
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -196,9 +212,11 @@ export default function LoginPage() {
                   // loginWithGoogle redirects, so we won't reach here
                 } catch (err: any) {
                   setIsGoogleLoading(false);
+                  const rawMessage = err.message || "Could not sign in with Google.";
+                  const errorMessage = sanitizeErrorMessage(rawMessage, null);
                   toast({
                     title: "Google Sign In Failed",
-                    description: err.message || "Could not sign in with Google.",
+                    description: errorMessage,
                     variant: "destructive",
                   });
                 }

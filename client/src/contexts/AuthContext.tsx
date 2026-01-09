@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest, queryClient, setCurrentUserForErrorHandling } from "@/lib/queryClient";
 import type { UserResponse } from "@shared/routes";
 
 interface AuthContextType {
@@ -10,6 +10,7 @@ interface AuthContextType {
   signup: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   loginWithGoogle: () => Promise<void>;
+  refetch: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -17,47 +18,86 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserResponse | null>(null);
 
-  const { data, isLoading, refetch } = useQuery<UserResponse>({
+  const { data, isLoading, refetch } = useQuery<UserResponse | null>({
     queryKey: ["/api/auth/me"],
+    queryFn: async () => {
+      const res = await fetch("/api/auth/me", {
+        credentials: "include",
+      });
+      if (res.status === 401) {
+        return null;
+      }
+      if (!res.ok) {
+        throw new Error('Failed to fetch user');
+      }
+      return res.json();
+    },
     retry: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   useEffect(() => {
     if (data) {
       setUser(data);
+      setCurrentUserForErrorHandling(data);
     } else if (data === null) {
       // Explicitly set to null if query returns null (not authenticated)
       setUser(null);
+      setCurrentUserForErrorHandling(null);
     }
   }, [data]);
 
   const loginMutation = useMutation({
     mutationFn: async ({ username, password }: { username: string; password: string }) => {
       const res = await apiRequest("POST", "/api/auth/login", { username, password });
-      return res.json();
+      const userData = await res.json();
+      // Invalidate and refetch to ensure session is recognized
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      return userData;
     },
     onSuccess: (data: UserResponse) => {
       setUser(data);
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+    },
+    onError: (error: Error) => {
+      // Clear user on error
+      setUser(null);
+      throw error;
     },
   });
 
   const signupMutation = useMutation({
     mutationFn: async ({ username, password }: { username: string; password: string }) => {
       const res = await apiRequest("POST", "/api/auth/signup", { username, password });
-      return res.json();
+      const userData = await res.json();
+      // Invalidate and refetch to ensure session is recognized
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      return userData;
     },
     onSuccess: (data: UserResponse) => {
       setUser(data);
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+    },
+    onError: (error: Error) => {
+      // Clear user on error
+      setUser(null);
+      throw error;
     },
   });
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest("POST", "/api/auth/logout");
+      try {
+        await apiRequest("POST", "/api/auth/logout");
+      } catch (error) {
+        // Even if logout fails on server, clear local state
+        console.error('Logout request failed:', error);
+      }
     },
     onSuccess: () => {
+      setUser(null);
+      queryClient.clear();
+    },
+    onError: () => {
+      // Clear user state even if request fails
       setUser(null);
       queryClient.clear();
     },
@@ -76,21 +116,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const loginWithGoogle = async () => {
-    try {
-      const res = await apiRequest("GET", "/api/auth/google/url");
-      if (!res.ok) {
-        throw new Error("Failed to get Google OAuth URL");
-      }
-      const data = await res.json();
-      // Redirect to Google OAuth URL
-      window.location.href = data.url;
-    } catch (err) {
-      throw err;
+    const res = await apiRequest("GET", "/api/auth/google/url");
+    const data = await res.json();
+    if (!data.url) {
+      throw new Error("Failed to get Google OAuth URL");
     }
+    // Redirect to Google OAuth URL
+    window.location.href = data.url;
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, loginWithGoogle }}>
+    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, loginWithGoogle, refetch }}>
       {children}
     </AuthContext.Provider>
   );

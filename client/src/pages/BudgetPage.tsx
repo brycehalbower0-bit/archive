@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import type { ChangeEvent, KeyboardEvent, MouseEvent } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
@@ -356,11 +357,11 @@ export default function BudgetPage() {
 
   // Filtered and processed data
   const expenseTransactions = useMemo(() => {
-    return transactions.filter(t => t.amount < 0);
+    return transactions.filter((t: Transaction) => t.amount < 0);
   }, [transactions]);
 
   const incomeTransactions = useMemo(() => {
-    return transactions.filter(t => t.amount > 0);
+    return transactions.filter((t: Transaction) => t.amount > 0);
   }, [transactions]);
 
   const filteredTransactions = useMemo(() => {
@@ -404,7 +405,7 @@ export default function BudgetPage() {
 
   const categorySpendingData = useMemo(() => {
     const categoryMap = new Map<number, number>();
-    expenseTransactions.forEach(trans => {
+    expenseTransactions.forEach((trans: Transaction) => {
       if (trans.categoryId) {
         const current = categoryMap.get(trans.categoryId) || 0;
         categoryMap.set(trans.categoryId, current + Math.abs(trans.amount));
@@ -412,7 +413,7 @@ export default function BudgetPage() {
     });
     
     return Array.from(categoryMap.entries()).map(([categoryId, amount]) => {
-      const category = categories.find(c => c.id === categoryId);
+      const category = categories.find((c: Category) => c.id === categoryId);
       return {
         name: category?.name || "Uncategorized",
         value: amount,
@@ -422,7 +423,7 @@ export default function BudgetPage() {
 
   const spendingOverTimeData = useMemo(() => {
     const dateMap = new Map<string, number>();
-    expenseTransactions.forEach(trans => {
+    expenseTransactions.forEach((trans: Transaction) => {
       const date = trans.date.split('T')[0];
       const current = dateMap.get(date) || 0;
       dateMap.set(date, current + Math.abs(trans.amount));
@@ -437,21 +438,21 @@ export default function BudgetPage() {
   }, [expenseTransactions]);
 
   const totalBalance = useMemo(() => {
-    return accounts.reduce((sum, acc) => sum + acc.balance, 0);
+    return accounts.reduce((sum: number, acc: Account) => sum + acc.balance, 0);
   }, [accounts]);
 
   const totalExpenses = useMemo(() => {
-    return expenseTransactions.reduce((sum, trans) => sum + Math.abs(trans.amount), 0);
+    return expenseTransactions.reduce((sum: number, trans: Transaction) => sum + Math.abs(trans.amount), 0);
   }, [expenseTransactions]);
 
   const totalIncome = useMemo(() => {
-    return incomeTransactions.reduce((sum, trans) => sum + trans.amount, 0);
+    return incomeTransactions.reduce((sum: number, trans: Transaction) => sum + trans.amount, 0);
   }, [incomeTransactions]);
 
   const netSavings = totalIncome - totalExpenses;
 
   const getCategorySubCategories = (categoryId: number) => {
-    return subCategories.filter(s => s.categoryId === categoryId);
+    return subCategories.filter((s: SubCategory) => s.categoryId === categoryId);
   };
 
   const formatCurrency = (amount: number) => {
@@ -654,15 +655,15 @@ export default function BudgetPage() {
 
                         <div className="space-y-2">
                           <Label htmlFor="transaction-account">Account *</Label>
-                          <Select
+                            <Select
                             value={transactionForm.accountId.toString()}
-                            onValueChange={(value) => setTransactionForm({ ...transactionForm, accountId: parseInt(value) })}
+                            onValueChange={(value: string) => setTransactionForm({ ...transactionForm, accountId: parseInt(value) })}
                           >
                             <SelectTrigger id="transaction-account">
                               <SelectValue placeholder="Select account" />
                             </SelectTrigger>
                             <SelectContent>
-                              {accounts.map((account) => (
+                              {accounts.map((account: Account) => (
                                 <SelectItem key={account.id} value={account.id.toString()}>
                                   {account.name} ({formatCurrency(account.balance)})
                                 </SelectItem>
@@ -684,7 +685,7 @@ export default function BudgetPage() {
                               step="0.01"
                               min="0"
                               value={transactionForm.amount}
-                              onChange={(e) => setTransactionForm({ ...transactionForm, amount: Math.abs(parseFloat(e.target.value) || 0) })}
+                              onChange={(e: ChangeEvent<HTMLInputElement>) => setTransactionForm({ ...transactionForm, amount: Math.abs(parseFloat(e.target.value) || 0) })}
                               placeholder="0.00"
                               className="pl-9"
                             />
@@ -699,7 +700,7 @@ export default function BudgetPage() {
                           <Input
                             id="transaction-description"
                             value={transactionForm.description}
-                            onChange={(e) => setTransactionForm({ ...transactionForm, description: e.target.value })}
+                            onChange={(e: ChangeEvent<HTMLInputElement>) => setTransactionForm({ ...transactionForm, description: e.target.value })}
                             placeholder="e.g., Grocery shopping, Salary"
                           />
                         </div>
@@ -710,7 +711,7 @@ export default function BudgetPage() {
                               <Label htmlFor="transaction-category">Category</Label>
                               <Select
                                 value={transactionForm.categoryId?.toString() || ""}
-                                onValueChange={(value) => {
+                                onValueChange={(value: string) => {
                                   setTransactionForm({ 
                                     ...transactionForm, 
                                     categoryId: value ? parseInt(value) : null,
@@ -723,7 +724,7 @@ export default function BudgetPage() {
                                 </SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="">None</SelectItem>
-                                  {categories.map((category) => (
+                                  {categories.map((category: Category) => (
                                     <SelectItem key={category.id} value={category.id.toString()}>
                                       {category.name}
                                     </SelectItem>
@@ -737,7 +738,7 @@ export default function BudgetPage() {
                                 <Label htmlFor="transaction-subcategory">Sub-Category</Label>
                                 <Select
                                   value={transactionForm.subCategoryId?.toString() || ""}
-                                  onValueChange={(value) => setTransactionForm({ 
+                                  onValueChange={(value: string) => setTransactionForm({ 
                                     ...transactionForm, 
                                     subCategoryId: value ? parseInt(value) : null 
                                   })}
@@ -747,7 +748,7 @@ export default function BudgetPage() {
                                   </SelectTrigger>
                                   <SelectContent>
                                     <SelectItem value="">None</SelectItem>
-                                    {getCategorySubCategories(transactionForm.categoryId).map((subCategory) => (
+                                    {getCategorySubCategories(transactionForm.categoryId).map((subCategory: SubCategory) => (
                                       <SelectItem key={subCategory.id} value={subCategory.id.toString()}>
                                         {subCategory.name}
                                       </SelectItem>
@@ -765,7 +766,7 @@ export default function BudgetPage() {
                             id="transaction-date"
                             type="date"
                             value={transactionForm.date}
-                            onChange={(e) => setTransactionForm({ ...transactionForm, date: e.target.value })}
+                            onChange={(e: ChangeEvent<HTMLInputElement>) => setTransactionForm({ ...transactionForm, date: e.target.value })}
                           />
                         </div>
 
@@ -791,28 +792,28 @@ export default function BudgetPage() {
                     <Input
                       placeholder="Search transactions..."
                       value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
                       className="pl-9"
                     />
                   </div>
-                  <Select value={filterAccountId?.toString() || ""} onValueChange={(v) => setFilterAccountId(v ? parseInt(v) : null)}>
+                  <Select value={filterAccountId?.toString() || ""} onValueChange={(v: string) => setFilterAccountId(v ? parseInt(v) : null)}>
                     <SelectTrigger className="w-full sm:w-[180px]">
                       <SelectValue placeholder="All Accounts" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="">All Accounts</SelectItem>
-                      {accounts.map((acc) => (
+                      {accounts.map((acc: Account) => (
                         <SelectItem key={acc.id} value={acc.id.toString()}>{acc.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  <Select value={filterCategoryId?.toString() || ""} onValueChange={(v) => setFilterCategoryId(v ? parseInt(v) : null)}>
+                  <Select value={filterCategoryId?.toString() || ""} onValueChange={(v: string) => setFilterCategoryId(v ? parseInt(v) : null)}>
                     <SelectTrigger className="w-full sm:w-[180px]">
                       <SelectValue placeholder="All Categories" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="">All Categories</SelectItem>
-                      {categories.map((cat) => (
+                      {categories.map((cat: Category) => (
                         <SelectItem key={cat.id} value={cat.id.toString()}>{cat.name}</SelectItem>
                       ))}
                     </SelectContent>
@@ -850,10 +851,10 @@ export default function BudgetPage() {
               ) : isMobile ? (
                 // Mobile Card View
                 <div className="space-y-3">
-                  {filteredTransactions.map((transaction) => {
-                    const account = accounts.find(a => a.id === transaction.accountId);
-                    const category = categories.find(c => c.id === transaction.categoryId);
-                    const subCategory = subCategories.find(s => s.id === transaction.subCategoryId);
+                  {filteredTransactions.map((transaction: Transaction) => {
+                    const account = accounts.find((a: Account) => a.id === transaction.accountId);
+                    const category = categories.find((c: Category) => c.id === transaction.categoryId);
+                    const subCategory = subCategories.find((s: SubCategory) => s.id === transaction.subCategoryId);
                     const isIncome = transaction.amount > 0;
                     
                     return (
@@ -943,10 +944,10 @@ export default function BudgetPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {filteredTransactions.map((transaction) => {
-                        const account = accounts.find(a => a.id === transaction.accountId);
-                        const category = categories.find(c => c.id === transaction.categoryId);
-                        const subCategory = subCategories.find(s => s.id === transaction.subCategoryId);
+                      {filteredTransactions.map((transaction: Transaction) => {
+                        const account = accounts.find((a: Account) => a.id === transaction.accountId);
+                        const category = categories.find((c: Category) => c.id === transaction.categoryId);
+                        const subCategory = subCategories.find((s: SubCategory) => s.id === transaction.subCategoryId);
                         const isIncome = transaction.amount > 0;
                         
                         return (
@@ -1058,7 +1059,7 @@ export default function BudgetPage() {
                         <Input
                           id="account-name"
                           value={accountForm.name}
-                          onChange={(e) => setAccountForm({ ...accountForm, name: e.target.value })}
+                          onChange={(e: ChangeEvent<HTMLInputElement>) => setAccountForm({ ...accountForm, name: e.target.value })}
                           placeholder="e.g., Checking Account, Savings"
                         />
                       </div>
@@ -1073,7 +1074,7 @@ export default function BudgetPage() {
                             type="number"
                             step="0.01"
                             value={accountForm.balance}
-                            onChange={(e) => setAccountForm({ ...accountForm, balance: parseFloat(e.target.value) || 0 })}
+                            onChange={(e: ChangeEvent<HTMLInputElement>) => setAccountForm({ ...accountForm, balance: parseFloat(e.target.value) || 0 })}
                             placeholder="0.00"
                             className="pl-9"
                           />
@@ -1106,8 +1107,8 @@ export default function BudgetPage() {
               ) : isMobile ? (
                 // Mobile Card View
                 <div className="space-y-3">
-                  {accounts.map((account) => {
-                    const accountTransactions = transactions.filter(t => t.accountId === account.id);
+                  {accounts.map((account: Account) => {
+                    const accountTransactions = transactions.filter((t: Transaction) => t.accountId === account.id);
                     const accountBalance = account.balance;
                     
                     return (
@@ -1171,8 +1172,8 @@ export default function BudgetPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {accounts.map((account) => {
-                        const accountTransactions = transactions.filter(t => t.accountId === account.id);
+                      {accounts.map((account: Account) => {
+                        const accountTransactions = transactions.filter((t: Transaction) => t.accountId === account.id);
                         return (
                           <TableRow key={account.id}>
                             <TableCell className="font-medium">{account.name}</TableCell>
@@ -1249,9 +1250,9 @@ export default function BudgetPage() {
                           <Input
                             id="category-name"
                             value={categoryForm.name}
-                            onChange={(e) => setCategoryForm({ name: e.target.value })}
+                            onChange={(e: ChangeEvent<HTMLInputElement>) => setCategoryForm({ name: e.target.value })}
                             placeholder="e.g., Food, Transport, Entertainment"
-                            onKeyDown={(e) => {
+                            onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
                               if (e.key === 'Enter' && categoryForm.name.trim()) {
                                 handleCreateCategory();
                               }
@@ -1275,10 +1276,10 @@ export default function BudgetPage() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {categories.map((category) => {
+                    {categories.map((category: Category) => {
                       const categorySubs = getCategorySubCategories(category.id);
-                      const categoryTransactions = transactions.filter(t => t.categoryId === category.id);
-                      const categoryTotal = categoryTransactions.reduce((sum, t) => sum + Math.abs(t.amount), 0);
+                      const categoryTransactions = transactions.filter((t: Transaction) => t.categoryId === category.id);
+                      const categoryTotal = categoryTransactions.reduce((sum: number, t: Transaction) => sum + Math.abs(t.amount), 0);
                       const isExpanded = expandedCategory === category.id;
                       
                       return (
@@ -1310,7 +1311,7 @@ export default function BudgetPage() {
                                 </Button>
                               )}
                               <DropdownMenu>
-                                <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                                <DropdownMenuTrigger asChild onClick={(e: MouseEvent) => e.stopPropagation()}>
                                   <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
                                     <MoreVertical className="h-4 w-4" />
                                   </Button>
@@ -1342,9 +1343,9 @@ export default function BudgetPage() {
                           
                           {isExpanded && categorySubs.length > 0 && (
                             <div className="border-t bg-muted/30 p-2 space-y-1">
-                              {categorySubs.map((sub) => {
-                                const subTransactions = transactions.filter(t => t.subCategoryId === sub.id);
-                                const subTotal = subTransactions.reduce((sum, t) => sum + Math.abs(t.amount), 0);
+                              {categorySubs.map((sub: SubCategory) => {
+                                const subTransactions = transactions.filter((t: Transaction) => t.subCategoryId === sub.id);
+                                const subTotal = subTransactions.reduce((sum: number, t: Transaction) => sum + Math.abs(t.amount), 0);
                                 
                                 return (
                                   <div key={sub.id} className="flex items-center justify-between p-2 bg-background rounded text-sm">
@@ -1359,7 +1360,7 @@ export default function BudgetPage() {
                                       variant="ghost"
                                       size="sm"
                                       className="h-6 w-6 p-0 text-red-600"
-                                      onClick={(e) => {
+                                      onClick={(e: MouseEvent) => {
                                         e.stopPropagation();
                                         setDeleteTarget({ type: 'subcategory', id: sub.id, name: sub.name });
                                         setDeleteDialogOpen(true);
@@ -1412,13 +1413,13 @@ export default function BudgetPage() {
                           <Label htmlFor="subcategory-category">Parent Category *</Label>
                           <Select
                             value={subCategoryForm.categoryId.toString()}
-                            onValueChange={(value) => setSubCategoryForm({ ...subCategoryForm, categoryId: parseInt(value) })}
+                            onValueChange={(value: string) => setSubCategoryForm({ ...subCategoryForm, categoryId: parseInt(value) })}
                           >
                             <SelectTrigger id="subcategory-category">
                               <SelectValue placeholder="Select category" />
                             </SelectTrigger>
                             <SelectContent>
-                              {categories.map((category) => (
+                              {categories.map((category: Category) => (
                                 <SelectItem key={category.id} value={category.id.toString()}>
                                   {category.name}
                                 </SelectItem>
@@ -1431,9 +1432,9 @@ export default function BudgetPage() {
                           <Input
                             id="subcategory-name"
                             value={subCategoryForm.name}
-                            onChange={(e) => setSubCategoryForm({ ...subCategoryForm, name: e.target.value })}
+                            onChange={(e: ChangeEvent<HTMLInputElement>) => setSubCategoryForm({ ...subCategoryForm, name: e.target.value })}
                             placeholder="e.g., Groceries, Restaurants, Gas"
-                            onKeyDown={(e) => {
+                            onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
                               if (e.key === 'Enter' && subCategoryForm.name.trim() && subCategoryForm.categoryId) {
                                 handleCreateSubCategory();
                               }
@@ -1464,10 +1465,10 @@ export default function BudgetPage() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {subCategories.map((subCategory) => {
-                      const category = categories.find(c => c.id === subCategory.categoryId);
-                      const subTransactions = transactions.filter(t => t.subCategoryId === subCategory.id);
-                      const subTotal = subTransactions.reduce((sum, t) => sum + Math.abs(t.amount), 0);
+                    {subCategories.map((subCategory: SubCategory) => {
+                      const category = categories.find((c: Category) => c.id === subCategory.categoryId);
+                      const subTransactions = transactions.filter((t: Transaction) => t.subCategoryId === subCategory.id);
+                      const subTotal = subTransactions.reduce((sum: number, t: Transaction) => sum + Math.abs(t.amount), 0);
                       
                       return (
                         <div key={subCategory.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors">
