@@ -90,10 +90,19 @@ export default function BudgetPage() {
   useEffect(() => {
     if (user) {
       loadData();
+    } else {
+      // If user is not authenticated, stop loading
+      setIsLoading(false);
     }
-  }, [user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]); // loadData is stable, no need to include it
 
   const loadData = async () => {
+    if (!user) {
+      setIsLoading(false);
+      return;
+    }
+
     try {
       setIsLoading(true);
       const [accountsRes, categoriesRes, subCategoriesRes, transactionsRes] = await Promise.all([
@@ -103,16 +112,37 @@ export default function BudgetPage() {
         apiRequest("GET", "/api/finance/transactions"),
       ]);
 
-      if (accountsRes.ok) setAccounts(await accountsRes.json());
-      if (categoriesRes.ok) setCategories(await categoriesRes.json());
-      if (subCategoriesRes.ok) setSubCategories(await subCategoriesRes.json());
-      if (transactionsRes.ok) setTransactions(await transactionsRes.json());
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to load data",
-        variant: "destructive",
-      });
+      // apiRequest throws on non-OK responses, so if we get here, all responses are OK
+      setAccounts(await accountsRes.json());
+      setCategories(await categoriesRes.json());
+      setSubCategories(await subCategoriesRes.json());
+      setTransactions(await transactionsRes.json());
+    } catch (error: any) {
+      console.error("Failed to load budget data:", error);
+      // Clear data on error to show empty state
+      setAccounts([]);
+      setCategories([]);
+      setSubCategories([]);
+      setTransactions([]);
+      
+      const errorMessage = error?.message || "Failed to load data";
+      const isAuthError = errorMessage.includes("401") || 
+                         errorMessage.includes("Not authenticated") ||
+                         errorMessage.includes("403");
+      
+      if (isAuthError) {
+        toast({
+          title: "Authentication Error",
+          description: "Your session may have expired. Please log in again.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: errorMessage,
+          variant: "destructive",
+        });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -120,21 +150,18 @@ export default function BudgetPage() {
 
   const handleCreateAccount = async () => {
     try {
+      // apiRequest throws on non-OK responses, so if we get here, the request succeeded
       const res = await apiRequest("POST", "/api/finance/accounts", accountForm);
-      if (res.ok) {
-        const account = await res.json();
-        setAccounts([...accounts, account]);
-        setAccountForm({ name: "", balance: 0 });
-        setAccountDialogOpen(false);
-        toast({ title: "Success", description: "Account created successfully" });
-        await loadData();
-      } else {
-        throw new Error("Failed to create account");
-      }
-    } catch (error) {
+      const account = await res.json();
+      setAccounts([...accounts, account]);
+      setAccountForm({ name: "", balance: 0 });
+      setAccountDialogOpen(false);
+      toast({ title: "Success", description: "Account created successfully" });
+      await loadData();
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: "Failed to create account",
+        description: error?.message || "Failed to create account",
         variant: "destructive",
       });
     }
@@ -143,20 +170,17 @@ export default function BudgetPage() {
   const handleUpdateAccount = async () => {
     if (!editingAccount) return;
     try {
-      const res = await apiRequest("PUT", `/api/finance/accounts/${editingAccount.id}`, accountForm);
-      if (res.ok) {
-        await loadData();
-        setEditingAccount(null);
-        setAccountForm({ name: "", balance: 0 });
-        setAccountDialogOpen(false);
-        toast({ title: "Success", description: "Account updated successfully" });
-      } else {
-        throw new Error("Failed to update account");
-      }
-    } catch (error) {
+      // apiRequest throws on non-OK responses, so if we get here, the request succeeded
+      await apiRequest("PUT", `/api/finance/accounts/${editingAccount.id}`, accountForm);
+      await loadData();
+      setEditingAccount(null);
+      setAccountForm({ name: "", balance: 0 });
+      setAccountDialogOpen(false);
+      toast({ title: "Success", description: "Account updated successfully" });
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: "Failed to update account",
+        description: error?.message || "Failed to update account",
         variant: "destructive",
       });
     }
@@ -164,17 +188,14 @@ export default function BudgetPage() {
 
   const handleDeleteAccount = async (id: number) => {
     try {
-      const res = await apiRequest("DELETE", `/api/finance/accounts/${id}`);
-      if (res.ok) {
-        await loadData();
-        toast({ title: "Success", description: "Account deleted successfully" });
-      } else {
-        throw new Error("Failed to delete account");
-      }
-    } catch (error) {
+      // apiRequest throws on non-OK responses, so if we get here, the request succeeded
+      await apiRequest("DELETE", `/api/finance/accounts/${id}`);
+      await loadData();
+      toast({ title: "Success", description: "Account deleted successfully" });
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: "Failed to delete account",
+        description: error?.message || "Failed to delete account",
         variant: "destructive",
       });
     }
@@ -182,19 +203,16 @@ export default function BudgetPage() {
 
   const handleCreateCategory = async () => {
     try {
-      const res = await apiRequest("POST", "/api/finance/categories", categoryForm);
-      if (res.ok) {
-        await loadData();
-        setCategoryForm({ name: "" });
-        setCategoryDialogOpen(false);
-        toast({ title: "Success", description: "Category created successfully" });
-      } else {
-        throw new Error("Failed to create category");
-      }
-    } catch (error) {
+      // apiRequest throws on non-OK responses, so if we get here, the request succeeded
+      await apiRequest("POST", "/api/finance/categories", categoryForm);
+      await loadData();
+      setCategoryForm({ name: "" });
+      setCategoryDialogOpen(false);
+      toast({ title: "Success", description: "Category created successfully" });
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: "Failed to create category",
+        description: error?.message || "Failed to create category",
         variant: "destructive",
       });
     }
@@ -202,17 +220,14 @@ export default function BudgetPage() {
 
   const handleDeleteCategory = async (id: number) => {
     try {
-      const res = await apiRequest("DELETE", `/api/finance/categories/${id}`);
-      if (res.ok) {
-        await loadData();
-        toast({ title: "Success", description: "Category deleted successfully" });
-      } else {
-        throw new Error("Failed to delete category");
-      }
-    } catch (error) {
+      // apiRequest throws on non-OK responses, so if we get here, the request succeeded
+      await apiRequest("DELETE", `/api/finance/categories/${id}`);
+      await loadData();
+      toast({ title: "Success", description: "Category deleted successfully" });
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: "Failed to delete category",
+        description: error?.message || "Failed to delete category",
         variant: "destructive",
       });
     }
@@ -220,19 +235,16 @@ export default function BudgetPage() {
 
   const handleCreateSubCategory = async () => {
     try {
-      const res = await apiRequest("POST", "/api/finance/sub-categories", subCategoryForm);
-      if (res.ok) {
-        await loadData();
-        setSubCategoryForm({ categoryId: categories[0]?.id || 0, name: "" });
-        setSubCategoryDialogOpen(false);
-        toast({ title: "Success", description: "Sub-category created successfully" });
-      } else {
-        throw new Error("Failed to create sub-category");
-      }
-    } catch (error) {
+      // apiRequest throws on non-OK responses, so if we get here, the request succeeded
+      await apiRequest("POST", "/api/finance/sub-categories", subCategoryForm);
+      await loadData();
+      setSubCategoryForm({ categoryId: categories[0]?.id || 0, name: "" });
+      setSubCategoryDialogOpen(false);
+      toast({ title: "Success", description: "Sub-category created successfully" });
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: "Failed to create sub-category",
+        description: error?.message || "Failed to create sub-category",
         variant: "destructive",
       });
     }
@@ -240,17 +252,14 @@ export default function BudgetPage() {
 
   const handleDeleteSubCategory = async (id: number) => {
     try {
-      const res = await apiRequest("DELETE", `/api/finance/sub-categories/${id}`);
-      if (res.ok) {
-        await loadData();
-        toast({ title: "Success", description: "Sub-category deleted successfully" });
-      } else {
-        throw new Error("Failed to delete sub-category");
-      }
-    } catch (error) {
+      // apiRequest throws on non-OK responses, so if we get here, the request succeeded
+      await apiRequest("DELETE", `/api/finance/sub-categories/${id}`);
+      await loadData();
+      toast({ title: "Success", description: "Sub-category deleted successfully" });
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: "Failed to delete sub-category",
+        description: error?.message || "Failed to delete sub-category",
         variant: "destructive",
       });
     }
@@ -262,29 +271,26 @@ export default function BudgetPage() {
         ? -Math.abs(transactionForm.amount)
         : Math.abs(transactionForm.amount);
       
-      const res = await apiRequest("POST", "/api/finance/transactions", {
+      // apiRequest throws on non-OK responses, so if we get here, the request succeeded
+      await apiRequest("POST", "/api/finance/transactions", {
         ...transactionForm,
         amount,
       });
-      if (res.ok) {
-        await loadData();
-        setTransactionForm({
-          accountId: accounts[0]?.id || 0,
-          amount: 0,
-          description: "",
-          categoryId: null,
-          subCategoryId: null,
-          date: new Date().toISOString().split('T')[0],
-        });
-        setTransactionDialogOpen(false);
-        toast({ title: "Success", description: "Transaction created successfully" });
-      } else {
-        throw new Error("Failed to create transaction");
-      }
-    } catch (error) {
+      await loadData();
+      setTransactionForm({
+        accountId: accounts[0]?.id || 0,
+        amount: 0,
+        description: "",
+        categoryId: null,
+        subCategoryId: null,
+        date: new Date().toISOString().split('T')[0],
+      });
+      setTransactionDialogOpen(false);
+      toast({ title: "Success", description: "Transaction created successfully" });
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: "Failed to create transaction",
+        description: error?.message || "Failed to create transaction",
         variant: "destructive",
       });
     }
@@ -298,30 +304,27 @@ export default function BudgetPage() {
         ? -Math.abs(transactionForm.amount)
         : Math.abs(transactionForm.amount);
       
-      const res = await apiRequest("PUT", `/api/finance/transactions/${editingTransaction.id}`, {
+      // apiRequest throws on non-OK responses, so if we get here, the request succeeded
+      await apiRequest("PUT", `/api/finance/transactions/${editingTransaction.id}`, {
         ...transactionForm,
         amount,
       });
-      if (res.ok) {
-        await loadData();
-        setEditingTransaction(null);
-        setTransactionForm({
-          accountId: 0,
-          amount: 0,
-          description: "",
-          categoryId: null,
-          subCategoryId: null,
-          date: new Date().toISOString().split('T')[0],
-        });
-        setTransactionDialogOpen(false);
-        toast({ title: "Success", description: "Transaction updated successfully" });
-      } else {
-        throw new Error("Failed to update transaction");
-      }
-    } catch (error) {
+      await loadData();
+      setEditingTransaction(null);
+      setTransactionForm({
+        accountId: 0,
+        amount: 0,
+        description: "",
+        categoryId: null,
+        subCategoryId: null,
+        date: new Date().toISOString().split('T')[0],
+      });
+      setTransactionDialogOpen(false);
+      toast({ title: "Success", description: "Transaction updated successfully" });
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: "Failed to update transaction",
+        description: error?.message || "Failed to update transaction",
         variant: "destructive",
       });
     }
@@ -329,17 +332,14 @@ export default function BudgetPage() {
 
   const handleDeleteTransaction = async (id: number) => {
     try {
-      const res = await apiRequest("DELETE", `/api/finance/transactions/${id}`);
-      if (res.ok) {
-        await loadData();
-        toast({ title: "Success", description: "Transaction deleted successfully" });
-      } else {
-        throw new Error("Failed to delete transaction");
-      }
-    } catch (error) {
+      // apiRequest throws on non-OK responses, so if we get here, the request succeeded
+      await apiRequest("DELETE", `/api/finance/transactions/${id}`);
+      await loadData();
+      toast({ title: "Success", description: "Transaction deleted successfully" });
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: "Failed to delete transaction",
+        description: error?.message || "Failed to delete transaction",
         variant: "destructive",
       });
     }
@@ -404,10 +404,26 @@ export default function BudgetPage() {
         cutoffDate.setFullYear(now.getFullYear() - 1);
       }
       
-      filtered = filtered.filter(t => new Date(t.date) >= cutoffDate);
+      filtered = filtered.filter(t => {
+        try {
+          const transDate = new Date(t.date);
+          return !isNaN(transDate.getTime()) && transDate >= cutoffDate;
+        } catch {
+          return false; // Exclude transactions with invalid dates
+        }
+      });
     }
 
-    return filtered.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return filtered.sort((a, b) => {
+      try {
+        const dateA = new Date(a.date).getTime();
+        const dateB = new Date(b.date).getTime();
+        if (isNaN(dateA) || isNaN(dateB)) return 0;
+        return dateB - dateA;
+      } catch {
+        return 0;
+      }
+    });
   }, [transactions, searchQuery, filterAccountId, filterCategoryId, dateRange]);
 
   const categorySpendingData = useMemo(() => {
@@ -431,9 +447,14 @@ export default function BudgetPage() {
   const spendingOverTimeData = useMemo(() => {
     const dateMap = new Map<string, number>();
     expenseTransactions.forEach(trans => {
-      const date = trans.date.split('T')[0];
-      const current = dateMap.get(date) || 0;
-      dateMap.set(date, current + Math.abs(trans.amount));
+      try {
+        // Handle both ISO format (with time) and date-only format
+        const date = trans.date.includes('T') ? trans.date.split('T')[0] : trans.date.split(' ')[0];
+        const current = dateMap.get(date) || 0;
+        dateMap.set(date, current + Math.abs(trans.amount));
+      } catch (error) {
+        console.error("Error processing transaction date:", error, trans);
+      }
     });
     
     const sorted = Array.from(dateMap.entries())
@@ -477,7 +498,8 @@ export default function BudgetPage() {
     setDateRange('month');
   };
 
-  if (isLoading) {
+  // Show loading state only if user is authenticated and data is loading
+  if (isLoading && user) {
     return (
       <div className="container mx-auto p-4 sm:p-6 space-y-6">
         <div className="flex items-center gap-3">
@@ -496,6 +518,23 @@ export default function BudgetPage() {
             </Card>
           ))}
         </div>
+      </div>
+    );
+  }
+
+  // Show message if user is not authenticated
+  if (!user) {
+    return (
+      <div className="container mx-auto p-4 sm:p-6">
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <Wallet className="h-12 w-12 text-muted-foreground mb-4" />
+            <h2 className="text-xl font-semibold mb-2">Authentication Required</h2>
+            <p className="text-muted-foreground text-center">
+              Please log in to view and manage your budget.
+            </p>
+          </CardContent>
+        </Card>
       </div>
     );
   }

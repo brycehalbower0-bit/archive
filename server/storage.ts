@@ -683,63 +683,57 @@ export class FileStorage implements IStorage {
     
     // Create a new save promise and atomically set it
     // This must be done before any await to prevent race conditions
-    const currentSave = this.executeSave();
+    // We use a closure to capture the promise reference for cleanup tracking
+    const currentSave = (async () => {
+      try {
+        await this.save();
+        
+        // Process queued save requests one at a time
+        // We process them directly to avoid race conditions with forceSave()
+        while (this.saveQueue.length > 0) {
+          const next = this.saveQueue.shift();
+          if (next) {
+            // Atomically set the next save promise before clearing the current one
+            // This prevents race conditions where another coroutine could slip in
+            const nextSave = this.forceSave();
+            this.savePromise = nextSave;
+            
+            // Now clear our reference (but nextSave is already set)
+            // This ensures continuity - the next save is already running
+            try {
+              await nextSave;
+              next.resolve();
+            } catch (err) {
+              next.reject(err);
+              throw err; // Propagate error to stop processing queue
+            }
+          }
+        }
+      } catch (err) {
+        console.error(`[STORAGE] Critical: Failed to save data`, err);
+        
+        // Reject all queued requests
+        while (this.saveQueue.length > 0) {
+          const next = this.saveQueue.shift();
+          if (next) {
+            next.reject(err);
+          }
+        }
+        
+        throw err; // Re-throw to ensure operations know save failed
+      } finally {
+        // Clear the promise when done (only if it's still the current one)
+        // This prevents clearing a promise that was set by a queued save
+        if (this.savePromise === currentSave) {
+          this.savePromise = null;
+        }
+      }
+    })();
+    
     this.savePromise = currentSave;
     
     // Wait for our save to complete
     await currentSave;
-  }
-
-  /**
-   * Executes the actual save operation and processes the queue.
-   * This is separated to ensure the promise is created and assigned atomically.
-   */
-  private async executeSave(): Promise<void> {
-    const currentSave = this.savePromise; // Store reference to this save
-    
-    try {
-      await this.save();
-      
-      // Process queued save requests one at a time
-      // We process them directly to avoid race conditions with forceSave()
-      while (this.saveQueue.length > 0) {
-        const next = this.saveQueue.shift();
-        if (next) {
-          // Atomically set the next save promise before clearing the current one
-          // This prevents race conditions where another coroutine could slip in
-          const nextSave = this.executeSave();
-          this.savePromise = nextSave;
-          
-          // Now clear our reference (but nextSave is already set)
-          // This ensures continuity - the next save is already running
-          try {
-            await nextSave;
-            next.resolve();
-          } catch (err) {
-            next.reject(err);
-            throw err; // Propagate error to stop processing queue
-          }
-        }
-      }
-    } catch (err) {
-      console.error(`[STORAGE] Critical: Failed to save data`, err);
-      
-      // Reject all queued requests
-      while (this.saveQueue.length > 0) {
-        const next = this.saveQueue.shift();
-        if (next) {
-          next.reject(err);
-        }
-      }
-      
-      throw err; // Re-throw to ensure operations know save failed
-    } finally {
-      // Clear the promise when done (only if it's still the current one)
-      // This prevents clearing a promise that was set by a queued save
-      if (this.savePromise === currentSave) {
-        this.savePromise = null;
-      }
-    }
   }
 
   /**
