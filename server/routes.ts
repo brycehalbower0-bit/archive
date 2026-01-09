@@ -567,6 +567,285 @@ export async function registerRoutes(
     }
   });
 
+  // ==================== Finance Routes ====================
+  // Accounts
+  app.get('/api/finance/accounts', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    try {
+      const accounts = await storage.getAccounts(userId);
+      res.json(accounts);
+    } catch (err) {
+      logBackend('GET_ACCOUNTS', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.post('/api/finance/accounts', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    logBackend('CREATE_ACCOUNT', 'start', { userId, body: req.body });
+    try {
+      const input = api.finance.accounts.create.input.parse(req.body);
+      const account = await storage.createAccount(userId, input);
+      await createAuditLog(userId, 'create', 'account', account.id, { name: account.name, balance: account.balance }, req);
+      logBackend('CREATE_ACCOUNT', 'success', { accountId: account.id });
+      res.status(201).json(account);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('CREATE_ACCOUNT', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('CREATE_ACCOUNT', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.put('/api/finance/accounts/:id', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const accountId = Number(req.params.id);
+    logBackend('UPDATE_ACCOUNT', 'start', { userId, accountId, body: req.body });
+    try {
+      const account = await storage.getAccount(accountId);
+      if (!account) {
+        return res.status(404).json({ message: 'Account not found' });
+      }
+      if (account.userId !== userId) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+      const input = api.finance.accounts.update.input.parse(req.body);
+      const updated = await storage.updateAccount(accountId, input);
+      await createAuditLog(userId, 'update', 'account', accountId, input, req);
+      logBackend('UPDATE_ACCOUNT', 'success', { accountId });
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('UPDATE_ACCOUNT', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('UPDATE_ACCOUNT', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.delete('/api/finance/accounts/:id', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const accountId = Number(req.params.id);
+    logBackend('DELETE_ACCOUNT', 'start', { userId, accountId });
+    try {
+      const account = await storage.getAccount(accountId);
+      if (!account) {
+        return res.status(404).json({ message: 'Account not found' });
+      }
+      if (account.userId !== userId) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+      await storage.deleteAccount(accountId);
+      await createAuditLog(userId, 'delete', 'account', accountId, { name: account.name }, req);
+      logBackend('DELETE_ACCOUNT', 'success', { accountId });
+      res.status(204).send();
+    } catch (err) {
+      logBackend('DELETE_ACCOUNT', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  // Categories
+  app.get('/api/finance/categories', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    try {
+      const categories = await storage.getCategories(userId);
+      res.json(categories);
+    } catch (err) {
+      logBackend('GET_CATEGORIES', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.post('/api/finance/categories', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    logBackend('CREATE_CATEGORY', 'start', { userId, body: req.body });
+    try {
+      const input = api.finance.categories.create.input.parse(req.body);
+      const category = await storage.createCategory(userId, input);
+      await createAuditLog(userId, 'create', 'category', category.id, { name: category.name }, req);
+      logBackend('CREATE_CATEGORY', 'success', { categoryId: category.id });
+      res.status(201).json(category);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('CREATE_CATEGORY', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('CREATE_CATEGORY', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.delete('/api/finance/categories/:id', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const categoryId = Number(req.params.id);
+    logBackend('DELETE_CATEGORY', 'start', { userId, categoryId });
+    try {
+      const category = await storage.getCategories(userId).then(cats => cats.find(c => c.id === categoryId));
+      if (!category) {
+        return res.status(404).json({ message: 'Category not found' });
+      }
+      await storage.deleteCategory(categoryId);
+      await createAuditLog(userId, 'delete', 'category', categoryId, { name: category.name }, req);
+      logBackend('DELETE_CATEGORY', 'success', { categoryId });
+      res.status(204).send();
+    } catch (err) {
+      logBackend('DELETE_CATEGORY', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  // SubCategories
+  app.get('/api/finance/sub-categories', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    try {
+      const categoryId = req.query.categoryId ? Number(req.query.categoryId) : undefined;
+      const subCategories = await storage.getSubCategories(userId, categoryId);
+      res.json(subCategories);
+    } catch (err) {
+      logBackend('GET_SUB_CATEGORIES', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.post('/api/finance/sub-categories', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    logBackend('CREATE_SUB_CATEGORY', 'start', { userId, body: req.body });
+    try {
+      const input = api.finance.subCategories.create.input.parse(req.body);
+      const category = await storage.getCategories(userId).then(cats => cats.find(c => c.id === input.categoryId));
+      if (!category) {
+        return res.status(404).json({ message: 'Category not found' });
+      }
+      const subCategory = await storage.createSubCategory(userId, input);
+      await createAuditLog(userId, 'create', 'sub_category', subCategory.id, { name: subCategory.name, categoryId: input.categoryId }, req);
+      logBackend('CREATE_SUB_CATEGORY', 'success', { subCategoryId: subCategory.id });
+      res.status(201).json(subCategory);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('CREATE_SUB_CATEGORY', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('CREATE_SUB_CATEGORY', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.delete('/api/finance/sub-categories/:id', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const subCategoryId = Number(req.params.id);
+    logBackend('DELETE_SUB_CATEGORY', 'start', { userId, subCategoryId });
+    try {
+      const subCategory = await storage.getSubCategories(userId).then(subs => subs.find(s => s.id === subCategoryId));
+      if (!subCategory) {
+        return res.status(404).json({ message: 'SubCategory not found' });
+      }
+      await storage.deleteSubCategory(subCategoryId);
+      await createAuditLog(userId, 'delete', 'sub_category', subCategoryId, { name: subCategory.name }, req);
+      logBackend('DELETE_SUB_CATEGORY', 'success', { subCategoryId });
+      res.status(204).send();
+    } catch (err) {
+      logBackend('DELETE_SUB_CATEGORY', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  // Transactions
+  app.get('/api/finance/transactions', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    try {
+      const filters = {
+        accountId: req.query.accountId ? Number(req.query.accountId) : undefined,
+        categoryId: req.query.categoryId ? Number(req.query.categoryId) : undefined,
+        startDate: req.query.startDate as string | undefined,
+        endDate: req.query.endDate as string | undefined,
+      };
+      const transactions = await storage.getTransactions(userId, filters);
+      res.json(transactions);
+    } catch (err) {
+      logBackend('GET_TRANSACTIONS', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.post('/api/finance/transactions', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    logBackend('CREATE_TRANSACTION', 'start', { userId, body: req.body });
+    try {
+      const input = api.finance.transactions.create.input.parse(req.body);
+      const transaction = await storage.createTransaction(userId, input);
+      await createAuditLog(userId, 'create', 'transaction', transaction.id, { 
+        accountId: transaction.accountId, 
+        amount: transaction.amount, 
+        description: transaction.description 
+      }, req);
+      logBackend('CREATE_TRANSACTION', 'success', { transactionId: transaction.id });
+      res.status(201).json(transaction);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('CREATE_TRANSACTION', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('CREATE_TRANSACTION', 'error', { error: String(err) });
+      res.status(500).json({ message: err instanceof Error ? err.message : 'Server error' });
+    }
+  });
+
+  app.put('/api/finance/transactions/:id', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const transactionId = Number(req.params.id);
+    logBackend('UPDATE_TRANSACTION', 'start', { userId, transactionId, body: req.body });
+    try {
+      const transaction = await storage.getTransaction(transactionId);
+      if (!transaction) {
+        return res.status(404).json({ message: 'Transaction not found' });
+      }
+      if (transaction.userId !== userId) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+      const input = api.finance.transactions.update.input.parse(req.body);
+      const updated = await storage.updateTransaction(transactionId, input);
+      await createAuditLog(userId, 'update', 'transaction', transactionId, input, req);
+      logBackend('UPDATE_TRANSACTION', 'success', { transactionId });
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('UPDATE_TRANSACTION', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('UPDATE_TRANSACTION', 'error', { error: String(err) });
+      res.status(500).json({ message: err instanceof Error ? err.message : 'Server error' });
+    }
+  });
+
+  app.delete('/api/finance/transactions/:id', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const transactionId = Number(req.params.id);
+    logBackend('DELETE_TRANSACTION', 'start', { userId, transactionId });
+    try {
+      const transaction = await storage.getTransaction(transactionId);
+      if (!transaction) {
+        return res.status(404).json({ message: 'Transaction not found' });
+      }
+      if (transaction.userId !== userId) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+      await storage.deleteTransaction(transactionId);
+      await createAuditLog(userId, 'delete', 'transaction', transactionId, { 
+        description: transaction.description, 
+        amount: transaction.amount 
+      }, req);
+      logBackend('DELETE_TRANSACTION', 'success', { transactionId });
+      res.status(204).send();
+    } catch (err) {
+      logBackend('DELETE_TRANSACTION', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
   console.log("[STORAGE] File-based storage initialized with role-based access control");
 
   return httpServer;

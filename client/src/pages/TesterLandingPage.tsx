@@ -1,17 +1,19 @@
+import type { ReactNode } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   Package, 
   ArrowRight,
-  Boxes
+  Boxes,
+  Wallet
 } from "lucide-react";
 
 interface Tool {
   id: string;
   name: string;
   description: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   color: string;
   route: string;
   available: boolean;
@@ -25,6 +27,15 @@ const tools: Tool[] = [
     icon: <Package className="h-8 w-8" />,
     color: "from-blue-500 to-cyan-500",
     route: "/inventory",
+    available: true,
+  },
+  {
+    id: "budget",
+    name: "Budget Manager",
+    description: "Track spending with categories, sub-categories, and visual charts",
+    icon: <Wallet className="h-8 w-8" />,
+    color: "from-green-500 to-emerald-500",
+    route: "/budget",
     available: true,
   },
 ];
@@ -143,6 +154,14 @@ export default function TesterLandingPage() {
               >
                 <Boxes className="mr-2 h-4 w-4" />
                 Inventory Manager
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => navigate("/budget")}
+                className="flex-1 min-w-[200px]"
+              >
+                <Wallet className="mr-2 h-4 w-4" />
+                Budget Manager
               </Button>
             </div>
           </CardContent>
