@@ -30,6 +30,12 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    commonjsOptions: {
+      include: [/recharts/, /node_modules/],
+    },
+  },
+  optimizeDeps: {
+    include: ["recharts"],
   },
   server: {
     fs: {
