@@ -113,6 +113,7 @@ export default function BudgetPage() {
       ]);
 
       // apiRequest throws on non-OK responses, so if we get here, all responses are OK
+      // With cache: "no-store", 304 responses are prevented, so we always get fresh data
       setAccounts(await accountsRes.json());
       setCategories(await categoriesRes.json());
       setSubCategories(await subCategoriesRes.json());

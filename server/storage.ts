@@ -689,17 +689,32 @@ export class FileStorage implements IStorage {
         await this.save();
         
         // Process queued save requests one at a time
-        // We process them directly to avoid race conditions with forceSave()
+        // We process them directly by executing saves without recursion to avoid deadlock
         while (this.saveQueue.length > 0) {
           const next = this.saveQueue.shift();
           if (next) {
-            // Atomically set the next save promise before clearing the current one
-            // This prevents race conditions where another coroutine could slip in
-            const nextSave = this.forceSave();
+            // Execute the next save directly (without going through forceSave queue check)
+            // We create the promise first, then atomically set it to prevent race conditions
+            const nextSave = (async () => {
+              try {
+                await this.save();
+              } catch (err) {
+                console.error(`[STORAGE] Critical: Failed to save data`, err);
+                throw err;
+              } finally {
+                // Clear the promise when this save completes (only if it's still the current one)
+                // This ensures the last save in the chain clears the mutex
+                if (this.savePromise === nextSave) {
+                  this.savePromise = null;
+                }
+              }
+            })();
+            
+            // Atomically set the new promise (overwrites currentSave)
+            // This prevents new forceSave() calls from queuing while we process the queue
             this.savePromise = nextSave;
             
-            // Now clear our reference (but nextSave is already set)
-            // This ensures continuity - the next save is already running
+            // Wait for the next save to complete, then resolve the queued request
             try {
               await nextSave;
               next.resolve();
@@ -1217,6 +1232,9 @@ export class FileStorage implements IStorage {
       }
     }
     
+    // Determine the final categoryId (may be auto-set from subcategory)
+    let finalCategoryId = transaction.categoryId ?? null;
+    
     // Validate subcategory if provided
     if (transaction.subCategoryId !== null && transaction.subCategoryId !== undefined) {
       const subCategories = await this.getSubCategories(userId);
@@ -1226,13 +1244,13 @@ export class FileStorage implements IStorage {
       }
       
       // Ensure subcategory belongs to the specified category
-      if (transaction.categoryId !== null && transaction.categoryId !== undefined) {
-        if (subCategory.categoryId !== transaction.categoryId) {
+      if (finalCategoryId !== null && finalCategoryId !== undefined) {
+        if (subCategory.categoryId !== finalCategoryId) {
           throw new Error("Sub-category does not belong to the specified category");
         }
       } else {
         // If categoryId is not provided but subCategoryId is, use the subcategory's category
-        transaction.categoryId = subCategory.categoryId;
+        finalCategoryId = subCategory.categoryId;
       }
     }
     
@@ -1242,7 +1260,7 @@ export class FileStorage implements IStorage {
       accountId: transaction.accountId,
       amount: transaction.amount,
       description: transaction.description,
-      categoryId: transaction.categoryId ?? null,
+      categoryId: finalCategoryId,
       subCategoryId: transaction.subCategoryId ?? null,
       date: transaction.date,
       createdAt: now,
@@ -1293,6 +1311,10 @@ export class FileStorage implements IStorage {
       newAccount.updatedAt = new Date().toISOString();
     }
     
+    // Build computed updates without mutating the input parameter
+    // This ensures audit logs reflect what the user actually sent, not computed values
+    const computedUpdates: Partial<UpdateTransactionRequest> = {};
+    
     // Validate category if being updated
     if (updates.categoryId !== undefined) {
       if (updates.categoryId !== null) {
@@ -1302,9 +1324,23 @@ export class FileStorage implements IStorage {
           throw new Error("Category not found or does not belong to user");
         }
       }
+      
       // If category is being set to null, clear subcategory too
       if (updates.categoryId === null) {
-        updates.subCategoryId = null;
+        computedUpdates.subCategoryId = null;
+      } else {
+        // If category is being changed and subCategoryId is not being updated,
+        // validate that the existing subcategory (if any) still belongs to the new category
+        if (updates.subCategoryId === undefined && existing.subCategoryId !== null) {
+          const subCategories = await this.getSubCategories(existing.userId);
+          const existingSubCategory = subCategories.find(s => s.id === existing.subCategoryId);
+          if (existingSubCategory) {
+            // If the existing subcategory doesn't belong to the new category, clear it
+            if (existingSubCategory.categoryId !== updates.categoryId) {
+              computedUpdates.subCategoryId = null;
+            }
+          }
+        }
       }
     }
     
@@ -1324,13 +1360,14 @@ export class FileStorage implements IStorage {
         }
       } else {
         // If categoryId is not provided but subCategoryId is, use the subcategory's category
-        updates.categoryId = subCategory.categoryId;
+        computedUpdates.categoryId = subCategory.categoryId;
       }
     }
     
     const updated: Transaction = {
       ...existing,
       ...updates,
+      ...computedUpdates,
       id,
       userId: existing.userId,
       createdAt: existing.createdAt,

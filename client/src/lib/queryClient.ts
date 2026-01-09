@@ -17,6 +17,8 @@ export async function apiRequest(
     headers: data ? { "Content-Type": "application/json" } : {},
     body: data ? JSON.stringify(data) : undefined,
     credentials: "include",
+    // Prevent caching entirely to avoid 304 responses and ensure fresh data
+    cache: "no-store",
   });
 
   await throwIfResNotOk(res);
@@ -31,6 +33,7 @@ export const getQueryFn: <T>(options: {
   async ({ queryKey }) => {
     const res = await fetch(queryKey.join("/") as string, {
       credentials: "include",
+      cache: "no-store",
     });
 
     if (unauthorizedBehavior === "returnNull" && res.status === 401) {
