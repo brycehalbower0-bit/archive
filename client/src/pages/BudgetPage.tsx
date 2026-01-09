@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePreferences } from "@/contexts/PreferencesContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -48,6 +49,7 @@ const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'
 export default function BudgetPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = usePreferences();
   const isMobile = useIsMobile();
   
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -157,7 +159,7 @@ export default function BudgetPage() {
       setAccounts([...accounts, account]);
       setAccountForm({ name: "", balance: 0 });
       setAccountDialogOpen(false);
-      toast({ title: "Success", description: "Account created successfully" });
+      toast({ title: t("common.success"), description: t("messages.accountCreated") });
       await loadData();
     } catch (error: any) {
       toast({
@@ -177,7 +179,7 @@ export default function BudgetPage() {
       setEditingAccount(null);
       setAccountForm({ name: "", balance: 0 });
       setAccountDialogOpen(false);
-      toast({ title: "Success", description: "Account updated successfully" });
+      toast({ title: t("common.success"), description: t("messages.accountUpdated") });
     } catch (error: any) {
       toast({
         title: "Error",
@@ -192,7 +194,7 @@ export default function BudgetPage() {
       // apiRequest throws on non-OK responses, so if we get here, the request succeeded
       await apiRequest("DELETE", `/api/finance/accounts/${id}`);
       await loadData();
-      toast({ title: "Success", description: "Account deleted successfully" });
+      toast({ title: t("common.success"), description: t("messages.accountDeleted") });
     } catch (error: any) {
       toast({
         title: "Error",
@@ -209,7 +211,7 @@ export default function BudgetPage() {
       await loadData();
       setCategoryForm({ name: "" });
       setCategoryDialogOpen(false);
-      toast({ title: "Success", description: "Category created successfully" });
+      toast({ title: t("common.success"), description: t("messages.categoryCreated") });
     } catch (error: any) {
       toast({
         title: "Error",
@@ -224,7 +226,7 @@ export default function BudgetPage() {
       // apiRequest throws on non-OK responses, so if we get here, the request succeeded
       await apiRequest("DELETE", `/api/finance/categories/${id}`);
       await loadData();
-      toast({ title: "Success", description: "Category deleted successfully" });
+      toast({ title: t("common.success"), description: t("messages.categoryDeleted") });
     } catch (error: any) {
       toast({
         title: "Error",
@@ -241,7 +243,7 @@ export default function BudgetPage() {
       await loadData();
       setSubCategoryForm({ categoryId: categories[0]?.id || 0, name: "" });
       setSubCategoryDialogOpen(false);
-      toast({ title: "Success", description: "Sub-category created successfully" });
+      toast({ title: t("common.success"), description: t("messages.subCategoryCreated") });
     } catch (error: any) {
       toast({
         title: "Error",
@@ -256,7 +258,7 @@ export default function BudgetPage() {
       // apiRequest throws on non-OK responses, so if we get here, the request succeeded
       await apiRequest("DELETE", `/api/finance/sub-categories/${id}`);
       await loadData();
-      toast({ title: "Success", description: "Sub-category deleted successfully" });
+      toast({ title: t("common.success"), description: t("messages.subCategoryDeleted") });
     } catch (error: any) {
       toast({
         title: "Error",
@@ -287,7 +289,7 @@ export default function BudgetPage() {
         date: new Date().toISOString().split('T')[0],
       });
       setTransactionDialogOpen(false);
-      toast({ title: "Success", description: "Transaction created successfully" });
+      toast({ title: t("common.success"), description: t("messages.transactionCreated") });
     } catch (error: any) {
       toast({
         title: "Error",
@@ -321,7 +323,7 @@ export default function BudgetPage() {
         date: new Date().toISOString().split('T')[0],
       });
       setTransactionDialogOpen(false);
-      toast({ title: "Success", description: "Transaction updated successfully" });
+      toast({ title: t("common.success"), description: t("messages.transactionUpdated") });
     } catch (error: any) {
       toast({
         title: "Error",
@@ -336,7 +338,7 @@ export default function BudgetPage() {
       // apiRequest throws on non-OK responses, so if we get here, the request succeeded
       await apiRequest("DELETE", `/api/finance/transactions/${id}`);
       await loadData();
-      toast({ title: "Success", description: "Transaction deleted successfully" });
+      toast({ title: t("common.success"), description: t("messages.transactionDeleted") });
     } catch (error: any) {
       toast({
         title: "Error",
@@ -530,9 +532,9 @@ export default function BudgetPage() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Wallet className="h-12 w-12 text-muted-foreground mb-4" />
-            <h2 className="text-xl font-semibold mb-2">Authentication Required</h2>
+            <h2 className="text-xl font-semibold mb-2">{t("messages.authRequired")}</h2>
             <p className="text-muted-foreground text-center">
-              Please log in to view and manage your budget.
+              {t("messages.authRequired.description")}
             </p>
           </CardContent>
         </Card>
@@ -559,40 +561,40 @@ export default function BudgetPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <Card className="border-l-4 border-l-blue-500">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Balance</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("budget.totalBalance")}</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatCurrency(totalBalance)}</div>
-            <p className="text-xs text-muted-foreground mt-1">{accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}</p>
+            <p className="text-xs text-muted-foreground mt-1">{accounts.length} {accounts.length === 1 ? t("budget.accounts").slice(0, -1) : t("budget.accounts").toLowerCase()}</p>
           </CardContent>
         </Card>
         
         <Card className="border-l-4 border-l-green-500">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Income</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("budget.totalIncome")}</CardTitle>
             <TrendingUp className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-600">{formatCurrency(totalIncome)}</div>
-            <p className="text-xs text-muted-foreground mt-1">{incomeTransactions.length} transactions</p>
+            <p className="text-xs text-muted-foreground mt-1">{incomeTransactions.length} {t("budget.transactions").toLowerCase()}</p>
           </CardContent>
         </Card>
         
         <Card className="border-l-4 border-l-red-500">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("budget.totalExpenses")}</CardTitle>
             <TrendingDown className="h-4 w-4 text-red-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-red-600">{formatCurrency(totalExpenses)}</div>
-            <p className="text-xs text-muted-foreground mt-1">{expenseTransactions.length} transactions</p>
+            <p className="text-xs text-muted-foreground mt-1">{expenseTransactions.length} {t("budget.transactions").toLowerCase()}</p>
           </CardContent>
         </Card>
         
         <Card className={`border-l-4 ${netSavings >= 0 ? 'border-l-green-500' : 'border-l-orange-500'}`}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Net Savings</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("budget.netSavings")}</CardTitle>
             <Wallet className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -600,7 +602,7 @@ export default function BudgetPage() {
               {formatCurrency(netSavings)}
             </div>
             <p className={`text-xs mt-1 ${netSavings >= 0 ? 'text-green-600' : 'text-orange-600'}`}>
-              {netSavings >= 0 ? 'Positive' : 'Negative'} cash flow
+              {netSavings >= 0 ? t("budget.netSavings") : t("budget.netSavings")}
             </p>
           </CardContent>
         </Card>
@@ -771,7 +773,7 @@ export default function BudgetPage() {
                                   <SelectValue placeholder="Select category (optional)" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="none">None</SelectItem>
+                                  <SelectItem value="none">{t("budget.none")}</SelectItem>
                                   {categories.map((category) => (
                                     <SelectItem key={category.id} value={category.id.toString()}>
                                       {category.name}
@@ -795,7 +797,7 @@ export default function BudgetPage() {
                                     <SelectValue placeholder="Select sub-category (optional)" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="none">None</SelectItem>
+                                    <SelectItem value="none">{t("budget.none")}</SelectItem>
                                     {getCategorySubCategories(transactionForm.categoryId).map((subCategory) => (
                                       <SelectItem key={subCategory.id} value={subCategory.id.toString()}>
                                         {subCategory.name}
@@ -849,7 +851,7 @@ export default function BudgetPage() {
                       <SelectValue placeholder="All Accounts" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Accounts</SelectItem>
+                      <SelectItem value="all">{t("budget.filter.allAccounts")}</SelectItem>
                       {accounts.map((acc) => (
                         <SelectItem key={acc.id} value={acc.id.toString()}>{acc.name}</SelectItem>
                       ))}
@@ -857,10 +859,10 @@ export default function BudgetPage() {
                   </Select>
                   <Select value={filterCategoryId?.toString() || "all"} onValueChange={(v) => setFilterCategoryId(v === "all" ? null : parseInt(v))}>
                     <SelectTrigger className="w-full sm:w-[180px]">
-                      <SelectValue placeholder="All Categories" />
+                      <SelectValue placeholder={t("budget.filter.allCategories")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Categories</SelectItem>
+                      <SelectItem value="all">{t("budget.filter.allCategories")}</SelectItem>
                       {categories.map((cat) => (
                         <SelectItem key={cat.id} value={cat.id.toString()}>{cat.name}</SelectItem>
                       ))}
@@ -871,10 +873,10 @@ export default function BudgetPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="week">Last Week</SelectItem>
-                      <SelectItem value="month">Last Month</SelectItem>
-                      <SelectItem value="year">Last Year</SelectItem>
-                      <SelectItem value="all">All Time</SelectItem>
+                      <SelectItem value="week">{t("budget.filter.lastWeek")}</SelectItem>
+                      <SelectItem value="month">{t("budget.filter.lastMonth")}</SelectItem>
+                      <SelectItem value="year">{t("budget.filter.lastYear")}</SelectItem>
+                      <SelectItem value="all">{t("budget.filter.allTime")}</SelectItem>
                     </SelectContent>
                   </Select>
                   {(searchQuery || filterAccountId || filterCategoryId || dateRange !== 'month') && (
@@ -1622,10 +1624,10 @@ export default function BudgetPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="week">Last Week</SelectItem>
-                      <SelectItem value="month">Last Month</SelectItem>
-                      <SelectItem value="year">Last Year</SelectItem>
-                      <SelectItem value="all">All Time</SelectItem>
+                      <SelectItem value="week">{t("budget.filter.lastWeek")}</SelectItem>
+                      <SelectItem value="month">{t("budget.filter.lastMonth")}</SelectItem>
+                      <SelectItem value="year">{t("budget.filter.lastYear")}</SelectItem>
+                      <SelectItem value="all">{t("budget.filter.allTime")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

@@ -36,6 +36,7 @@ export function SettingsPanel() {
     setLanguage,
     setCustomColors,
     resetToDefaults,
+    t,
   } = usePreferences();
 
   const { user, logout } = useAuth();
@@ -293,16 +294,16 @@ export function SettingsPanel() {
       </SheetTrigger>
       <SheetContent className="w-[340px] sm:w-[400px] overflow-y-auto">
         <SheetHeader>
-          <SheetTitle className="text-xl font-display">Settings</SheetTitle>
+          <SheetTitle className="text-xl font-display">{t("settings.title")}</SheetTitle>
           <SheetDescription>
-            Customize the appearance and behavior of your inventory app.
+            {t("settings.description")}
           </SheetDescription>
         </SheetHeader>
 
         <div className="mt-6 space-y-6">
           <div className="space-y-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              Account
+              {t("settings.account")}
             </h3>
             <div className="flex items-center justify-between gap-4 p-3 bg-muted/30 rounded-lg">
               <div className="flex items-center gap-3">
@@ -311,7 +312,7 @@ export function SettingsPanel() {
                 </div>
                 <div>
                   <p className="font-medium" data-testid="text-username">{user?.username || "Unknown"}</p>
-                  <p className="text-xs text-muted-foreground">Logged in</p>
+                  <p className="text-xs text-muted-foreground">{t("settings.loggedIn")}</p>
                 </div>
               </div>
               <Button
@@ -322,7 +323,7 @@ export function SettingsPanel() {
                 data-testid="button-logout"
               >
                 <LogOut className="h-4 w-4 mr-2" />
-                {isLoggingOut ? "Signing out..." : "Sign Out"}
+                {isLoggingOut ? t("settings.signingOut") : t("settings.signOut")}
               </Button>
             </div>
           </div>
@@ -331,11 +332,11 @@ export function SettingsPanel() {
 
           <div className="space-y-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              Appearance
+              {t("settings.appearance")}
             </h3>
 
             <div className="space-y-2">
-              <Label htmlFor="theme-select">Theme</Label>
+              <Label htmlFor="theme-select">{t("settings.theme")}</Label>
               <div className="flex gap-2">
                 <Button
                   variant={themeMode === "light" ? "default" : "outline"}
@@ -345,7 +346,7 @@ export function SettingsPanel() {
                   className="flex-1"
                 >
                   <Sun className="h-4 w-4 mr-2" />
-                  Light
+                  {t("settings.theme.light")}
                 </Button>
                 <Button
                   variant={themeMode === "dark" ? "default" : "outline"}
@@ -355,7 +356,7 @@ export function SettingsPanel() {
                   className="flex-1"
                 >
                   <Moon className="h-4 w-4 mr-2" />
-                  Dark
+                  {t("settings.theme.dark")}
                 </Button>
                 <Button
                   variant={themeMode === "system" ? "default" : "outline"}
@@ -365,30 +366,30 @@ export function SettingsPanel() {
                   className="flex-1"
                 >
                   <Monitor className="h-4 w-4 mr-2" />
-                  Auto
+                  {t("settings.theme.system")}
                 </Button>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="ui-scale">UI Size</Label>
+              <Label htmlFor="ui-scale">{t("settings.uiSize")}</Label>
               <Select
                 value={uiScale}
                 onValueChange={(value) => setUIScale(value as UIScale)}
               >
                 <SelectTrigger id="ui-scale" data-testid="select-ui-scale">
-                  <SelectValue placeholder="Select size" />
+                  <SelectValue placeholder={t("settings.uiSize")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="small" data-testid="option-scale-small">Small</SelectItem>
-                  <SelectItem value="medium" data-testid="option-scale-medium">Medium</SelectItem>
-                  <SelectItem value="large" data-testid="option-scale-large">Large</SelectItem>
+                  <SelectItem value="small" data-testid="option-scale-small">{t("settings.uiSize.small")}</SelectItem>
+                  <SelectItem value="medium" data-testid="option-scale-medium">{t("settings.uiSize.medium")}</SelectItem>
+                  <SelectItem value="large" data-testid="option-scale-large">{t("settings.uiSize.large")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="language-select">Language</Label>
+              <Label htmlFor="language-select">{t("settings.language")}</Label>
               <Select
                 value={language}
                 onValueChange={(value) => setLanguage(value as "en" | "de" | "es")}
@@ -396,13 +397,13 @@ export function SettingsPanel() {
                 <SelectTrigger id="language-select">
                   <div className="flex items-center gap-2">
                     <Languages className="h-4 w-4" />
-                    <SelectValue placeholder="Select language" />
+                    <SelectValue placeholder={t("settings.language")} />
                   </div>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="en">English</SelectItem>
-                  <SelectItem value="de">Deutsch (German)</SelectItem>
-                  <SelectItem value="es">Español (Spanish)</SelectItem>
+                  <SelectItem value="en">{t("settings.language.english")}</SelectItem>
+                  <SelectItem value="de">{t("settings.language.german")}</SelectItem>
+                  <SelectItem value="es">{t("settings.language.spanish")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -412,15 +413,15 @@ export function SettingsPanel() {
 
           <div className="space-y-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              Custom Theme Colors
+              {t("settings.customColors")}
             </h3>
             <p className="text-xs text-muted-foreground">
-              Enter colors in HSL format: H S% L% (e.g., "220 90% 56%")
+              {t("settings.customColors.description")}
             </p>
 
             <div className="space-y-3">
               <div className="space-y-2">
-                <Label htmlFor="primary-color">Primary Color</Label>
+                <Label htmlFor="primary-color">{t("settings.customColors.primary")}</Label>
                 <div className="flex gap-2">
                   <Input
                     id="primary-color"
@@ -442,7 +443,7 @@ export function SettingsPanel() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="accent-color">Accent Color</Label>
+                <Label htmlFor="accent-color">{t("settings.customColors.accent")}</Label>
                 <div className="flex gap-2">
                   <Input
                     id="accent-color"
@@ -464,7 +465,7 @@ export function SettingsPanel() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="background-color">Background Color</Label>
+                <Label htmlFor="background-color">{t("settings.customColors.background")}</Label>
                 <div className="flex gap-2">
                   <Input
                     id="background-color"
@@ -492,14 +493,14 @@ export function SettingsPanel() {
                 className="flex-1"
                 data-testid="button-apply-colors"
               >
-                Apply Colors
+                {t("settings.customColors.apply")}
               </Button>
               <Button
                 variant="outline"
                 onClick={handleResetColors}
                 data-testid="button-reset-colors"
               >
-                Reset
+                {t("settings.customColors.reset")}
               </Button>
             </div>
           </div>
@@ -508,15 +509,15 @@ export function SettingsPanel() {
 
           <div className="space-y-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              Import / Export Data
+              {t("settings.importExport")}
             </h3>
             <p className="text-xs text-muted-foreground">
-              Export your inventory to a file or import items from a backup.
+              {t("settings.importExport.description")}
             </p>
 
             <div className="space-y-3">
               <div className="space-y-2">
-                <Label>Export Inventory</Label>
+                <Label>{t("settings.importExport.export")}</Label>
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
@@ -540,7 +541,7 @@ export function SettingsPanel() {
               </div>
 
               <div className="space-y-2">
-                <Label>Import Inventory</Label>
+                <Label>{t("settings.importExport.import")}</Label>
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
@@ -579,7 +580,7 @@ export function SettingsPanel() {
             <>
               <div className="space-y-4">
                 <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  Administration
+                  {t("settings.administration")}
                 </h3>
                 <Button
                   variant="outline"
@@ -587,7 +588,7 @@ export function SettingsPanel() {
                   className="w-full"
                 >
                   <Shield className="h-4 w-4 mr-2" />
-                  Admin Panel
+                  {t("settings.administration.panel")}
                 </Button>
               </div>
               <Separator />
@@ -596,7 +597,7 @@ export function SettingsPanel() {
 
           <div className="space-y-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              Help & Support
+              {t("settings.help")}
             </h3>
             <div className="p-4 bg-muted/30 rounded-lg border border-border">
               <div className="flex items-start gap-3">
@@ -604,9 +605,9 @@ export function SettingsPanel() {
                   <HelpCircle className="h-5 w-5 text-primary" />
                 </div>
                 <div className="flex-1 space-y-2">
-                  <p className="text-sm font-medium">Need Help?</p>
+                  <p className="text-sm font-medium">{t("settings.help.title")}</p>
                   <p className="text-xs text-muted-foreground">
-                    If you have any questions or need assistance, please don't hesitate to reach out to me.
+                    {t("settings.help.description")}
                   </p>
                   <a
                     href="mailto:themisfit6311@gmail.com"
@@ -630,7 +631,7 @@ export function SettingsPanel() {
               data-testid="button-reset-all"
             >
               <RotateCcw className="h-4 w-4 mr-2" />
-              Reset All Settings
+              {t("settings.resetAll")}
             </Button>
           </div>
         </div>

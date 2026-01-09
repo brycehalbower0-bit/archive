@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useTranslation as useI18nTranslation } from "@/lib/i18n";
 
 export type ThemeMode = "light" | "dark" | "system";
 export type UIScale = "small" | "medium" | "large";
@@ -23,6 +24,7 @@ interface PreferencesContextType extends Preferences {
   setLanguage: (language: Language) => void;
   setCustomColors: (colors: CustomColors | null) => void;
   resetToDefaults: () => void;
+  t: (key: import("@/lib/i18n").TranslationKey) => string;
 }
 
 const defaultPreferences: Preferences = {
@@ -154,6 +156,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setPreferences(defaultPreferences);
   };
 
+  const t = useI18nTranslation(preferences.language);
+
   return (
     <PreferencesContext.Provider
       value={{
@@ -163,6 +167,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         setLanguage,
         setCustomColors,
         resetToDefaults,
+        t,
       }}
     >
       {children}
