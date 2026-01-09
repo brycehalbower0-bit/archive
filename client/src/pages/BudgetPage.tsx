@@ -293,7 +293,15 @@ export default function BudgetPage() {
   const handleUpdateTransaction = async () => {
     if (!editingTransaction) return;
     try {
-      const res = await apiRequest("PUT", `/api/finance/transactions/${editingTransaction.id}`, transactionForm);
+      // Adjust amount based on transaction type (expense = negative, income = positive)
+      const amount = transactionType === 'expense' 
+        ? -Math.abs(transactionForm.amount)
+        : Math.abs(transactionForm.amount);
+      
+      const res = await apiRequest("PUT", `/api/finance/transactions/${editingTransaction.id}`, {
+        ...transactionForm,
+        amount,
+      });
       if (res.ok) {
         await loadData();
         setEditingTransaction(null);
@@ -655,8 +663,9 @@ export default function BudgetPage() {
                         <div className="space-y-2">
                           <Label htmlFor="transaction-account">Account *</Label>
                           <Select
-                            value={transactionForm.accountId.toString()}
+                            value={transactionForm.accountId > 0 ? transactionForm.accountId.toString() : ""}
                             onValueChange={(value) => setTransactionForm({ ...transactionForm, accountId: parseInt(value) })}
+                            disabled={accounts.length === 0}
                           >
                             <SelectTrigger id="transaction-account">
                               <SelectValue placeholder="Select account" />

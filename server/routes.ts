@@ -807,6 +807,18 @@ export async function registerRoutes(
         return res.status(403).json({ message: 'Access denied' });
       }
       const input = api.finance.transactions.update.input.parse(req.body);
+      
+      // If account is being changed, verify it belongs to the user
+      if (input.accountId !== undefined) {
+        const newAccount = await storage.getAccount(input.accountId);
+        if (!newAccount) {
+          return res.status(404).json({ message: 'Account not found' });
+        }
+        if (newAccount.userId !== userId) {
+          return res.status(403).json({ message: 'Account does not belong to user' });
+        }
+      }
+      
       const updated = await storage.updateTransaction(transactionId, input);
       await createAuditLog(userId, 'update', 'transaction', transactionId, input, req);
       logBackend('UPDATE_TRANSACTION', 'success', { transactionId });
