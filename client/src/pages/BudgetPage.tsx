@@ -99,6 +99,15 @@ export default function BudgetPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]); // loadData is stable, no need to include it
 
+  // Sync transactionType with editingTransaction when editing starts
+  // This ensures transactionType is always correct even if state updates are batched
+  useEffect(() => {
+    if (editingTransaction) {
+      const isIncome = editingTransaction.amount > 0;
+      setTransactionType(isIncome ? 'income' : 'expense');
+    }
+  }, [editingTransaction]);
+
   const loadData = async () => {
     if (!user) {
       setIsLoading(false);
@@ -314,6 +323,7 @@ export default function BudgetPage() {
       });
       await loadData();
       setEditingTransaction(null);
+      setTransactionType('expense'); // Reset transaction type after update
       setTransactionForm({
         accountId: 0,
         amount: 0,
@@ -638,7 +648,25 @@ export default function BudgetPage() {
                   <CardDescription>Track income and expenses</CardDescription>
                 </div>
                 <div className="flex gap-2">
-                  <Dialog open={transactionDialogOpen} onOpenChange={setTransactionDialogOpen}>
+                  <Dialog 
+                    open={transactionDialogOpen} 
+                    onOpenChange={(open) => {
+                      setTransactionDialogOpen(open);
+                      if (!open) {
+                        // Reset state when dialog closes
+                        setEditingTransaction(null);
+                        setTransactionType('expense');
+                        setTransactionForm({
+                          accountId: 0,
+                          amount: 0,
+                          description: "",
+                          categoryId: null,
+                          subCategoryId: null,
+                          date: new Date().toISOString().split('T')[0],
+                        });
+                      }
+                    }}
+                  >
                     <DialogTrigger asChild>
                       <Button 
                         size="sm"
@@ -945,8 +973,9 @@ export default function BudgetPage() {
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuItem
                                     onClick={() => {
-                                      setEditingTransaction(transaction);
-                                      setTransactionType(transaction.amount > 0 ? 'income' : 'expense');
+                                      // Determine transaction type based on amount BEFORE opening dialog
+                                      const isIncome = transaction.amount > 0;
+                                      setTransactionType(isIncome ? 'income' : 'expense');
                                       setTransactionForm({
                                         accountId: transaction.accountId,
                                         amount: Math.abs(transaction.amount),
@@ -955,6 +984,7 @@ export default function BudgetPage() {
                                         subCategoryId: transaction.subCategoryId,
                                         date: transaction.date.split('T')[0],
                                       });
+                                      setEditingTransaction(transaction);
                                       setTransactionDialogOpen(true);
                                     }}
                                   >
@@ -1030,8 +1060,9 @@ export default function BudgetPage() {
                                   variant="ghost"
                                   size="sm"
                                   onClick={() => {
-                                    setEditingTransaction(transaction);
-                                    setTransactionType(transaction.amount > 0 ? 'income' : 'expense');
+                                    // Determine transaction type based on amount BEFORE opening dialog
+                                    const isIncome = transaction.amount > 0;
+                                    setTransactionType(isIncome ? 'income' : 'expense');
                                     setTransactionForm({
                                       accountId: transaction.accountId,
                                       amount: Math.abs(transaction.amount),
@@ -1040,6 +1071,7 @@ export default function BudgetPage() {
                                       subCategoryId: transaction.subCategoryId,
                                       date: transaction.date.split('T')[0],
                                     });
+                                    setEditingTransaction(transaction);
                                     setTransactionDialogOpen(true);
                                   }}
                                 >

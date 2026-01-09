@@ -339,6 +339,7 @@ export class FileStorage implements IStorage {
   private initPromise: Promise<void> | null = null;
   private savePromise: Promise<void> | null = null; // Mutex for save operations
   private saveQueue: Array<{ resolve: () => void; reject: (err: any) => void }> = []; // Queue for serializing saves
+  private initializingCategories: Set<number> = new Set(); // Track users currently initializing categories to prevent TOCTOU race conditions
 
   constructor() {
     this.dataDir = DATA_DIR;
@@ -1249,20 +1250,79 @@ export class FileStorage implements IStorage {
   }
 
   async getCategories(userId: number): Promise<Category[]> {
-    const categories = this.data.categories.filter(category => category.userId === userId);
-    
-    // If user has no categories, initialize default categories in their preferred language
-    // This only happens when the user truly has zero categories
-    if (categories.length === 0) {
-      // Get user's language preference or default to 'en'
-      const prefs = await this.getUserPreferences(userId);
-      const language = (prefs?.language || "en") as "en" | "de" | "es";
-      
-      this.initializeDefaultCategories(userId, language);
-      await this.forceSave();
-      return this.data.categories.filter(category => category.userId === userId);
+    // First check: do categories already exist?
+    let categories = this.data.categories.filter(category => category.userId === userId);
+    if (categories.length > 0) {
+      return categories;
     }
     
+    // Second check: is another call already initializing for this user?
+    // If yes, wait for it to complete and then return the categories
+    if (this.initializingCategories.has(userId)) {
+      // Another call is initializing - wait for it to complete
+      while (this.initializingCategories.has(userId)) {
+        await new Promise(resolve => setTimeout(resolve, 10)); // Wait 10ms
+        categories = this.data.categories.filter(category => category.userId === userId);
+        if (categories.length > 0) {
+          // Categories were initialized by the other call
+          return categories;
+        }
+      }
+      // If we exit the loop but still have no categories, fall through to initialize
+      categories = this.data.categories.filter(category => category.userId === userId);
+      if (categories.length > 0) {
+        return categories;
+      }
+    }
+    
+    // At this point: no categories exist, and we've waited for any concurrent initialization to complete
+    // Now try to claim the initialization lock atomically
+    // Since JavaScript is single-threaded, the check and add within this synchronous block are atomic
+    if (!this.initializingCategories.has(userId)) {
+      // Re-check categories one more time before claiming the lock (double-check pattern)
+      // Another call might have just finished initializing while we waited
+      categories = this.data.categories.filter(category => category.userId === userId);
+      if (categories.length > 0) {
+        return categories;
+      }
+      
+      // Atomically claim the initialization lock BEFORE any async operations
+      // This prevents TOCTOU race conditions where concurrent calls both see zero categories
+      this.initializingCategories.add(userId);
+      
+      try {
+        // Final triple-check after acquiring lock
+        // Categories might have been created between the check above and lock acquisition
+        categories = this.data.categories.filter(category => category.userId === userId);
+        if (categories.length === 0) {
+          // Get user's language preference or default to 'en'
+          const prefs = await this.getUserPreferences(userId);
+          const language = (prefs?.language || "en") as "en" | "de" | "es";
+          
+          this.initializeDefaultCategories(userId, language);
+          await this.forceSave();
+          
+          // Return the newly created categories
+          return this.data.categories.filter(category => category.userId === userId);
+        }
+      } finally {
+        // Always remove from the set, even if an error occurred
+        this.initializingCategories.delete(userId);
+      }
+    } else {
+      // Edge case: another call started initializing between our wait and this check
+      // Wait for it to complete (should be very rare)
+      while (this.initializingCategories.has(userId)) {
+        await new Promise(resolve => setTimeout(resolve, 10));
+        categories = this.data.categories.filter(category => category.userId === userId);
+        if (categories.length > 0) {
+          return categories;
+        }
+      }
+    }
+    
+    // Final fallback: return categories (should exist by now after initialization)
+    categories = this.data.categories.filter(category => category.userId === userId);
     return categories;
   }
 
