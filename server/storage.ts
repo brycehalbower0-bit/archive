@@ -674,16 +674,18 @@ export class FileStorage implements IStorage {
    * ensuring only one save runs at a time and preventing race conditions.
    */
   private async forceSave(): Promise<void> {
-    // If a save is already in progress, queue this request
+    // Atomically check and assign to prevent TOCTOU race conditions
+    // The check and assignment must happen synchronously without any await in between
+    // If a save is already in progress, queue this request immediately
     if (this.savePromise) {
       return new Promise<void>((resolve, reject) => {
         this.saveQueue.push({ resolve, reject });
       });
     }
     
-    // Create a new save promise and atomically set it
-    // This must be done before any await to prevent race conditions
-    // We use a closure to capture the promise reference for cleanup tracking
+    // No save in progress - create promise and assign immediately in one atomic operation
+    // We create the promise first (synchronously), then immediately assign it
+    // This ensures no other call can slip between the check and assignment
     const currentSave = (async () => {
       try {
         await this.save();
@@ -745,9 +747,13 @@ export class FileStorage implements IStorage {
       }
     })();
     
+    // CRITICAL: Assign immediately after creation, before any await
+    // This must happen synchronously in the same tick as the check above
+    // Since promise creation is synchronous (just creates the promise object),
+    // and assignment is synchronous, this entire block is atomic
     this.savePromise = currentSave;
     
-    // Wait for our save to complete
+    // Now we can safely await - the mutex is already set
     await currentSave;
   }
 

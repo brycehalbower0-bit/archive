@@ -566,7 +566,7 @@ export default function BudgetPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatCurrency(totalBalance)}</div>
-            <p className="text-xs text-muted-foreground mt-1">{accounts.length} {accounts.length === 1 ? t("budget.accounts").slice(0, -1) : t("budget.accounts").toLowerCase()}</p>
+            <p className="text-xs text-muted-foreground mt-1">{accounts.length} {accounts.length === 1 ? t("budget.account") : t("budget.accounts").toLowerCase()}</p>
           </CardContent>
         </Card>
         
@@ -602,7 +602,7 @@ export default function BudgetPage() {
               {formatCurrency(netSavings)}
             </div>
             <p className={`text-xs mt-1 ${netSavings >= 0 ? 'text-green-600' : 'text-orange-600'}`}>
-              {netSavings >= 0 ? t("budget.netSavings") : t("budget.netSavings")}
+              {netSavings >= 0 ? t("budget.netSavings.positive") : t("budget.netSavings.negative")}
             </p>
           </CardContent>
         </Card>
