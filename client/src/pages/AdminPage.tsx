@@ -18,7 +18,7 @@ interface User {
   id: number;
   username: string;
   email?: string;
-  role: "admin" | "user";
+  role: "admin" | "user" | "tester";
   createdAt: string;
 }
 
@@ -103,7 +103,7 @@ export default function AdminPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [logFilterUserId, logFilterAction, logLimit]);
 
-  const updateUserRole = async (userId: number, newRole: "admin" | "user") => {
+  const updateUserRole = async (userId: number, newRole: "admin" | "user" | "tester") => {
     try {
       const res = await apiRequest("PUT", `/api/admin/users/${userId}/role`, { role: newRole });
       if (!res.ok) throw new Error("Failed to update user role");
@@ -182,7 +182,11 @@ export default function AdminPage() {
                         <TableCell className="font-medium">{u.username}</TableCell>
                         <TableCell>{u.email || "-"}</TableCell>
                         <TableCell>
-                          <Badge variant={u.role === "admin" ? "default" : "secondary"}>
+                          <Badge variant={
+                            u.role === "admin" ? "default" : 
+                            u.role === "tester" ? "outline" : 
+                            "secondary"
+                          }>
                             {u.role}
                           </Badge>
                         </TableCell>
@@ -192,7 +196,7 @@ export default function AdminPage() {
                         <TableCell>
                           <Select
                             value={u.role}
-                            onValueChange={(value) => updateUserRole(u.id, value as "admin" | "user")}
+                            onValueChange={(value) => updateUserRole(u.id, value as "admin" | "user" | "tester")}
                             disabled={u.id === user.id}
                           >
                             <SelectTrigger className="w-32">
@@ -200,6 +204,7 @@ export default function AdminPage() {
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="user">User</SelectItem>
+                              <SelectItem value="tester">Tester</SelectItem>
                               <SelectItem value="admin">Admin</SelectItem>
                             </SelectContent>
                           </Select>

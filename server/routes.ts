@@ -526,7 +526,7 @@ export async function registerRoutes(
     logBackend('UPDATE_USER_ROLE', 'start', { userId, targetUserId, body: req.body });
     try {
       const { role } = req.body;
-      if (!role || (role !== 'admin' && role !== 'user')) {
+      if (!role || (role !== 'admin' && role !== 'user' && role !== 'tester')) {
         return res.status(400).json({ message: 'Invalid role' });
       }
       

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export type UserRole = "admin" | "user";
+export type UserRole = "admin" | "user" | "tester";
 
 export interface User {
   id: number;
@@ -56,7 +56,7 @@ export interface Item {
 export const insertUserSchema = z.object({
   username: z.string().min(1),
   password: z.string().min(1),
-  role: z.enum(["admin", "user"]).default("user"),
+  role: z.enum(["admin", "user", "tester"]).default("user"),
 });
 
 export const loginSchema = z.object({

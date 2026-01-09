@@ -11,6 +11,7 @@ import LoginPage from "@/pages/LoginPage";
 import ItemDetailPage from "@/pages/ItemDetailPage";
 import AdminPage from "@/pages/AdminPage";
 import ToolsLandingPage from "@/pages/ToolsLandingPage";
+import TesterLandingPage from "@/pages/TesterLandingPage";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
 
@@ -43,14 +44,24 @@ function HomeRoute() {
     );
   }
   
-  // Check if user is dev account
-  const isDevAccount = user?.username === "dev" || user?.role === "admin";
-  
   if (!user) {
     return <LoginPage />;
   }
   
-  return isDevAccount ? <ToolsLandingPage /> : <Dashboard />;
+  // Check if user is dev account (dev username or admin role)
+  const isDevAccount = user.username === "dev" || user.role === "admin";
+  // Check if user is tester
+  const isTester = user.role === "tester";
+  
+  if (isDevAccount) {
+    return <ToolsLandingPage />;
+  }
+  
+  if (isTester) {
+    return <TesterLandingPage />;
+  }
+  
+  return <Dashboard />;
 }
 
 function AppContent() {
