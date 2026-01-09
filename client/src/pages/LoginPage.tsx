@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Package, Loader2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { usePreferences } from "@/contexts/PreferencesContext";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");
@@ -20,6 +21,7 @@ export default function LoginPage() {
   const { login, signup, loginWithGoogle, refetch: refetchUser } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+  const { t } = usePreferences();
 
   // Handle OAuth callback - use ref to prevent double execution
   const [hasProcessedCode, setHasProcessedCode] = useState(false);
@@ -40,8 +42,8 @@ export default function LoginPage() {
       
       if (error) {
         toast({
-          title: "Google Sign In Failed",
-          description: error === 'no_code' ? 'No authorization code received.' : decodeURIComponent(error),
+          title: t("auth.googleSignInFailed"),
+          description: error === 'no_code' ? t("auth.noAuthorizationCode") : decodeURIComponent(error),
           variant: "destructive",
         });
         return;
@@ -69,8 +71,8 @@ export default function LoginPage() {
           await refetchUser();
           
           toast({
-            title: "Welcome!",
-            description: `Successfully signed in as ${user.username}.`,
+            title: t("auth.welcome"),
+            description: `${t("auth.successfullySignedInAs")} ${user.username}.`,
           });
           
           // Navigate - the route will handle authentication check
@@ -81,8 +83,8 @@ export default function LoginPage() {
           // Reset processed flag on error so user can retry
           setHasProcessedCode(false);
           toast({
-            title: "Google Sign In Failed",
-            description: err.message || "Could not sign in with Google.",
+            title: t("auth.googleSignInFailed"),
+            description: err.message || t("auth.couldNotSignInWithGoogle"),
             variant: "destructive",
           });
         } finally {
@@ -98,8 +100,8 @@ export default function LoginPage() {
     e.preventDefault();
     if (!username || !password) {
       toast({
-        title: "Missing Fields",
-        description: "Please enter both username and password.",
+        title: t("auth.missingFields"),
+        description: t("auth.pleaseEnterBoth"),
         variant: "destructive",
       });
       return;
@@ -108,24 +110,24 @@ export default function LoginPage() {
     if (isSignUp) {
       if (password !== confirmPassword) {
         toast({
-          title: "Passwords Don't Match",
-          description: "Please make sure your passwords match.",
+          title: t("auth.passwordsDontMatch"),
+          description: t("auth.makeSurePasswordsMatch"),
           variant: "destructive",
         });
         return;
       }
       if (password.length < 6) {
         toast({
-          title: "Password Too Short",
-          description: "Password must be at least 6 characters.",
+          title: t("auth.passwordTooShort"),
+          description: t("auth.passwordMustBeSixChars"),
           variant: "destructive",
         });
         return;
       }
       if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
         toast({
-          title: "Weak Password",
-          description: "Password must contain at least one letter and one number.",
+          title: t("auth.weakPassword"),
+          description: t("auth.passwordMustContainLetterAndNumber"),
           variant: "destructive",
         });
         return;
@@ -137,21 +139,21 @@ export default function LoginPage() {
       if (isSignUp) {
         await signup(username, password);
         toast({
-          title: "Account Created!",
-          description: "Your account has been created and you're now logged in.",
+          title: t("auth.accountCreated"),
+          description: t("auth.accountCreatedDescription"),
         });
       } else {
         await login(username, password);
         toast({
-          title: "Welcome!",
-          description: "You have successfully logged in.",
+          title: t("auth.welcome"),
+          description: t("auth.welcomeDescription"),
         });
       }
       setLocation("/");
     } catch (err: any) {
       toast({
-        title: isSignUp ? "Sign Up Failed" : "Login Failed",
-        description: err.message || (isSignUp ? "Could not create account." : "Invalid username or password."),
+        title: isSignUp ? t("auth.signUpFailed") : t("auth.loginFailed"),
+        description: err.message || (isSignUp ? t("auth.couldNotCreateAccount") : t("auth.invalidCredentials")),
         variant: "destructive",
       });
     } finally {
@@ -173,9 +175,9 @@ export default function LoginPage() {
               <Package className="h-8 w-8 text-primary" />
             </div>
           </div>
-          <CardTitle className="text-2xl">Inventory Management</CardTitle>
+          <CardTitle className="text-2xl">{t("auth.appTitle")}</CardTitle>
           <CardDescription>
-            {isSignUp ? "Create your account to get started" : "Sign in to access your inventory"}
+            {isSignUp ? t("auth.createAccountDescription") : t("auth.signInDescription")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -226,10 +228,10 @@ export default function LoginPage() {
               {isGoogleLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Signing in...
+                  {t("auth.signingIn")}
                 </>
               ) : (
-                "Continue with Google"
+                t("auth.continueWithGoogle")
               )}
             </Button>
 
@@ -238,18 +240,18 @@ export default function LoginPage() {
                 <Separator />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
+                <span className="bg-card px-2 text-muted-foreground">{t("auth.orContinueWith")}</span>
               </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
+                <Label htmlFor="username">{t("auth.username")}</Label>
                 <Input
                   id="username"
                   data-testid="input-username"
                   type="text"
-                  placeholder="Enter your username"
+                  placeholder={t("auth.enterUsername")}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   disabled={isLoading || isGoogleLoading}
@@ -257,17 +259,17 @@ export default function LoginPage() {
                 />
                 {isSignUp && (
                   <p className="text-[10px] text-muted-foreground italic">
-                    Note: Usernames are case-sensitive.
+                    {t("auth.usernameCaseSensitive")}
                   </p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t("auth.password")}</Label>
                 <Input
                   id="password"
                   data-testid="input-password"
                   type="password"
-                  placeholder="Enter your password"
+                  placeholder={t("auth.enterPassword")}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={isLoading || isGoogleLoading}
@@ -275,18 +277,18 @@ export default function LoginPage() {
                 />
                 {isSignUp && (
                   <p className="text-[10px] text-muted-foreground italic">
-                    Must be at least 6 characters with a letter and a number.
+                    {t("auth.passwordRequirements")}
                   </p>
                 )}
               </div>
               {isSignUp && (
                 <div className="space-y-2">
-                  <Label htmlFor="confirm-password">Confirm Password</Label>
+                  <Label htmlFor="confirm-password">{t("auth.confirmPassword")}</Label>
                   <Input
                     id="confirm-password"
                     data-testid="input-confirm-password"
                     type="password"
-                    placeholder="Confirm your password"
+                    placeholder={t("auth.confirmPasswordPlaceholder")}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     disabled={isLoading || isGoogleLoading}
@@ -303,10 +305,10 @@ export default function LoginPage() {
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    {isSignUp ? "Creating account..." : "Signing in..."}
+                    {isSignUp ? t("auth.creatingAccount") : t("auth.signingIn")}
                   </>
                 ) : (
-                  isSignUp ? "Create Account" : "Sign In"
+                  isSignUp ? t("auth.createAccount") : t("auth.signIn")
                 )}
               </Button>
             </form>
@@ -320,7 +322,7 @@ export default function LoginPage() {
               data-testid="button-toggle-mode"
               className="text-sm"
             >
-              {isSignUp ? "Already have an account? Sign in" : "Don't have an account? Sign up"}
+              {isSignUp ? t("auth.alreadyHaveAccount") : t("auth.dontHaveAccount")}
             </Button>
           </div>
         </CardContent>

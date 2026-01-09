@@ -2,11 +2,14 @@ import type { ReactNode } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
 import { 
   Package, 
   ArrowRight,
   Boxes,
-  Wallet
+  Wallet,
+  Calendar,
+  CheckSquare
 } from "lucide-react";
 
 interface Tool {
@@ -38,14 +41,39 @@ const tools: Tool[] = [
     route: "/budget",
     available: true,
   },
+  {
+    id: "calendar",
+    name: "Calendar",
+    description: "Schedule events, manage appointments, and track important dates",
+    icon: <Calendar className="h-8 w-8" />,
+    color: "from-purple-500 to-pink-500",
+    route: "/calendar",
+    available: false,
+  },
+  {
+    id: "todo",
+    name: "To-Do List",
+    description: "Organize tasks, set priorities, and track your progress",
+    icon: <CheckSquare className="h-8 w-8" />,
+    color: "from-orange-500 to-red-500",
+    route: "/todo",
+    available: false,
+  },
 ];
 
 export default function TesterLandingPage() {
   const [, navigate] = useLocation();
+  const { toast } = useToast();
 
   const handleToolClick = (tool: Tool) => {
     if (tool.available) {
       navigate(tool.route);
+    } else {
+      toast({
+        title: "Not Ready Yet",
+        description: "This tool is not ready for testing yet. Please check back later.",
+        variant: "default",
+      });
     }
   };
 
@@ -64,6 +92,39 @@ export default function TesterLandingPage() {
             Available tools for testing
           </p>
         </header>
+
+        {/* Quick Access Section */}
+        <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Package className="h-5 w-5 text-primary" />
+              Quick Access
+            </CardTitle>
+            <CardDescription>
+              Jump directly to your most-used tools
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-3">
+              <Button
+                variant="outline"
+                onClick={() => navigate("/inventory")}
+                className="flex-1 min-w-[200px]"
+              >
+                <Boxes className="mr-2 h-4 w-4" />
+                Inventory Manager
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => navigate("/budget")}
+                className="flex-1 min-w-[200px]"
+              >
+                <Wallet className="mr-2 h-4 w-4" />
+                Budget Manager
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Available Tools Section */}
         <div className="space-y-4">
@@ -133,39 +194,6 @@ export default function TesterLandingPage() {
             ))}
           </div>
         </div>
-
-        {/* Quick Access Section */}
-        <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Package className="h-5 w-5 text-primary" />
-              Quick Access
-            </CardTitle>
-            <CardDescription>
-              Jump directly to your most-used tools
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-3">
-              <Button
-                variant="outline"
-                onClick={() => navigate("/inventory")}
-                className="flex-1 min-w-[200px]"
-              >
-                <Boxes className="mr-2 h-4 w-4" />
-                Inventory Manager
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => navigate("/budget")}
-                className="flex-1 min-w-[200px]"
-              >
-                <Wallet className="mr-2 h-4 w-4" />
-                Budget Manager
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { useItems, useDeleteItem, useUpdateItem } from "@/hooks/use-items";
 import { type Item } from "@shared/schema";
 import { ItemFormModal } from "@/components/ItemFormModal";
 import { StatCard } from "@/components/StatCard";
+import { usePreferences } from "@/contexts/PreferencesContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -51,7 +52,8 @@ import {
   ArrowUpDown,
   Pencil,
   X,
-  ExternalLink
+  ExternalLink,
+  ArrowLeft
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -271,9 +273,20 @@ export default function Dashboard() {
         
         {/* Header Section */}
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-4xl font-display font-bold text-foreground tracking-tight">Inventory</h1>
-            <p className="text-muted-foreground mt-1 text-lg">Manage your assets and track quantities.</p>
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate("/")}
+              className="h-9 w-9"
+              title="Back to landing page"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <div>
+              <h1 className="text-4xl font-display font-bold text-foreground tracking-tight">{t("inventory.title")}</h1>
+              <p className="text-muted-foreground mt-1 text-lg">{t("inventory.description")}</p>
+            </div>
           </div>
           <Button 
             onClick={handleCreate}
@@ -281,24 +294,24 @@ export default function Dashboard() {
             className="group px-6 py-6 rounded-2xl bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 transition-all duration-300"
           >
             <Plus className="mr-2 h-5 w-5 group-hover:rotate-90 transition-transform duration-300" />
-            <span className="font-semibold text-base">Add New Item</span>
+            <span className="font-semibold text-base">{t("inventory.addNewItem")}</span>
           </Button>
         </header>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <StatCard 
-            label="Total Items" 
+            label={t("inventory.totalItems")} 
             value={totalItems} 
             icon={<Package className="h-6 w-6" />} 
           />
           <StatCard 
-            label="Total Quantity" 
+            label={t("inventory.totalQuantity")} 
             value={totalQuantity} 
             icon={<LayoutGrid className="h-6 w-6" />} 
           />
           <StatCard 
-            label="Unique Categories" 
+            label={t("inventory.uniqueCategories")} 
             value={totalTags} 
             icon={<TagIcon className="h-6 w-6" />} 
           />
@@ -312,7 +325,7 @@ export default function Dashboard() {
             <div className="relative w-full sm:w-96 group">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
               <Input 
-                placeholder="Search by name, ID, or tags..." 
+                placeholder={t("inventory.searchPlaceholder")} 
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 data-testid="input-search"
@@ -357,29 +370,29 @@ export default function Dashboard() {
             {isLoading ? (
               <div className="h-96 flex flex-col items-center justify-center text-muted-foreground animate-pulse">
                 <Loader2 className="h-10 w-10 animate-spin mb-4 text-primary" />
-                <p>Loading inventory...</p>
+                <p>{t("inventory.loading")}</p>
               </div>
             ) : isError ? (
               <div className="h-96 flex flex-col items-center justify-center text-destructive">
-                <p>Failed to load items. Please try again.</p>
+                <p>{t("inventory.loadFailed")}</p>
               </div>
             ) : sortedItems.length === 0 ? (
               <div className="h-96 flex flex-col items-center justify-center text-muted-foreground">
                 <div className="bg-muted/30 p-6 rounded-full mb-4">
                   <Package className="h-10 w-10 opacity-50" />
                 </div>
-                <h3 className="text-lg font-semibold mb-1">No items found</h3>
-                <p>Try adjusting your search or add a new item.</p>
+                <h3 className="text-lg font-semibold mb-1">{t("inventory.noItemsFound")}</h3>
+                <p>{t("inventory.tryAdjustingSearch")}</p>
               </div>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent border-border/40">
-                    <TableHead className="w-[120px] pl-6 font-semibold">ID / SKU</TableHead>
-                    <TableHead className="font-semibold">Name</TableHead>
-                    <TableHead className="font-semibold">Tags</TableHead>
-                    <TableHead className="text-right font-semibold w-[100px]">Quantity</TableHead>
-                    <TableHead className="w-[60px] text-right pr-6 font-semibold">Delete</TableHead>
+                    <TableHead className="w-[120px] pl-6 font-semibold">{t("inventory.tableId")}</TableHead>
+                    <TableHead className="font-semibold">{t("inventory.tableName")}</TableHead>
+                    <TableHead className="font-semibold">{t("inventory.tableTags")}</TableHead>
+                    <TableHead className="text-right font-semibold w-[100px]">{t("inventory.tableQuantity")}</TableHead>
+                    <TableHead className="w-[60px] text-right pr-6 font-semibold">{t("inventory.tableDelete")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -405,13 +418,13 @@ export default function Dashboard() {
                                   value={item.name}
                                   onSave={(v) => handleInlineUpdate(item.id, "name", v)}
                                   className="font-semibold text-foreground"
-                                  placeholder="Item name"
+                                  placeholder={t("inventory.itemNamePlaceholder")}
                                 />
                                 <InlineEdit
                                   value={item.description || ""}
                                   onSave={(v) => handleInlineUpdate(item.id, "description", v)}
                                   className="text-xs text-muted-foreground"
-                                  placeholder="Add description..."
+                                  placeholder={t("inventory.addDescriptionPlaceholder")}
                                 />
                               </>
                             ) : (
@@ -487,21 +500,21 @@ export default function Dashboard() {
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent className="rounded-2xl border shadow-2xl bg-background">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-display text-xl">Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogTitle className="font-display text-xl">{t("inventory.deleteConfirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete 
-              <span className="font-semibold text-foreground mx-1">{selectedItem?.name}</span> 
-              and remove it from your inventory.
+              {t("inventory.deleteConfirmDescription")}{" "}
+              <span className="font-semibold text-foreground mx-1">{selectedItem?.name}</span>{" "}
+              {t("inventory.deleteConfirmDescriptionWithName")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-delete" className="rounded-xl hover:bg-muted/50 border-0">Cancel</AlertDialogCancel>
+            <AlertDialogCancel data-testid="button-cancel-delete" className="rounded-xl hover:bg-muted/50 border-0">{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleConfirmDelete}
               data-testid="button-confirm-delete"
               className="rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-lg shadow-destructive/20"
             >
-              {deleteItem.isPending ? "Deleting..." : "Delete Item"}
+              {deleteItem.isPending ? t("inventory.deleting") : t("common.delete") + " " + t("inventory.tableName")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -31,7 +32,8 @@ import {
   X,
   MoreVertical,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  ArrowLeft
 } from "lucide-react";
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend, LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid } from "recharts";
 import { apiRequest } from "@/lib/queryClient";
@@ -51,6 +53,7 @@ export default function BudgetPage() {
   const { toast } = useToast();
   const { t } = usePreferences();
   const isMobile = useIsMobile();
+  const [, navigate] = useLocation();
   
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -144,13 +147,13 @@ export default function BudgetPage() {
       
       if (isAuthError) {
         toast({
-          title: "Authentication Error",
-          description: "Your session may have expired. Please log in again.",
+          title: t("messages.authenticationError"),
+          description: t("messages.authRequired.description"),
           variant: "destructive",
         });
       } else {
         toast({
-          title: "Error",
+          title: t("common.error"),
           description: errorMessage,
           variant: "destructive",
         });
@@ -172,8 +175,8 @@ export default function BudgetPage() {
       await loadData();
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error?.message || "Failed to create account",
+        title: t("common.error"),
+        description: error?.message || t("messages.failedCreateAccount"),
         variant: "destructive",
       });
     }
@@ -191,8 +194,8 @@ export default function BudgetPage() {
       toast({ title: t("common.success"), description: t("messages.accountUpdated") });
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error?.message || "Failed to update account",
+        title: t("common.error"),
+        description: error?.message || t("messages.failedUpdateAccount"),
         variant: "destructive",
       });
     }
@@ -206,8 +209,8 @@ export default function BudgetPage() {
       toast({ title: t("common.success"), description: t("messages.accountDeleted") });
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error?.message || "Failed to delete account",
+        title: t("common.error"),
+        description: error?.message || t("messages.failedDeleteAccount"),
         variant: "destructive",
       });
     }
@@ -223,8 +226,8 @@ export default function BudgetPage() {
       toast({ title: t("common.success"), description: t("messages.categoryCreated") });
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error?.message || "Failed to create category",
+        title: t("common.error"),
+        description: error?.message || t("messages.failedCreateCategory"),
         variant: "destructive",
       });
     }
@@ -238,8 +241,8 @@ export default function BudgetPage() {
       toast({ title: t("common.success"), description: t("messages.categoryDeleted") });
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error?.message || "Failed to delete category",
+        title: t("common.error"),
+        description: error?.message || t("messages.failedDeleteCategory"),
         variant: "destructive",
       });
     }
@@ -255,8 +258,8 @@ export default function BudgetPage() {
       toast({ title: t("common.success"), description: t("messages.subCategoryCreated") });
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error?.message || "Failed to create sub-category",
+        title: t("common.error"),
+        description: error?.message || t("messages.failedCreateSubCategory"),
         variant: "destructive",
       });
     }
@@ -270,8 +273,8 @@ export default function BudgetPage() {
       toast({ title: t("common.success"), description: t("messages.subCategoryDeleted") });
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error?.message || "Failed to delete sub-category",
+        title: t("common.error"),
+        description: error?.message || t("messages.failedDeleteSubCategory"),
         variant: "destructive",
       });
     }
@@ -301,8 +304,8 @@ export default function BudgetPage() {
       toast({ title: t("common.success"), description: t("messages.transactionCreated") });
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error?.message || "Failed to create transaction",
+        title: t("common.error"),
+        description: error?.message || t("messages.failedCreateTransaction"),
         variant: "destructive",
       });
     }
@@ -336,8 +339,8 @@ export default function BudgetPage() {
       toast({ title: t("common.success"), description: t("messages.transactionUpdated") });
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error?.message || "Failed to update transaction",
+        title: t("common.error"),
+        description: error?.message || t("messages.failedUpdateTransaction"),
         variant: "destructive",
       });
     }
@@ -351,8 +354,8 @@ export default function BudgetPage() {
       toast({ title: t("common.success"), description: t("messages.transactionDeleted") });
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error?.message || "Failed to delete transaction",
+        title: t("common.error"),
+        description: error?.message || t("messages.failedDeleteTransaction"),
         variant: "destructive",
       });
     }
@@ -557,12 +560,21 @@ export default function BudgetPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate("/")}
+            className="h-9 w-9"
+            title="Back to landing page"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
           <div className="p-2 rounded-lg bg-primary/10">
             <Wallet className="h-6 w-6 sm:h-7 sm:w-7 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">Budget Manager</h1>
-            <p className="text-sm text-muted-foreground hidden sm:block">Track your finances and manage spending</p>
+            <h1 className="text-2xl sm:text-3xl font-bold">{t("budget.title")}</h1>
+            <p className="text-sm text-muted-foreground hidden sm:block">{t("budget.description")}</p>
           </div>
         </div>
       </div>
@@ -685,15 +697,15 @@ export default function BudgetPage() {
                         className="w-full sm:w-auto"
                       >
                         <Plus className="h-4 w-4 mr-2" />
-                        <span className="hidden sm:inline">Add Transaction</span>
-                        <span className="sm:hidden">Add</span>
+                        <span className="hidden sm:inline">{t("budget.addTransaction")}</span>
+                        <span className="sm:hidden">{t("budget.add")}</span>
                       </Button>
                     </DialogTrigger>
                     <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
                       <DialogHeader>
-                        <DialogTitle>{editingTransaction ? "Edit Transaction" : "Create Transaction"}</DialogTitle>
+                        <DialogTitle>{editingTransaction ? t("budget.editTransaction") : t("budget.createTransaction")}</DialogTitle>
                         <DialogDescription>
-                          {editingTransaction ? "Update transaction details" : "Record a new transaction"}
+                          {editingTransaction ? t("budget.updateTransactionDetails") : t("budget.recordNewTransaction")}
                         </DialogDescription>
                       </DialogHeader>
                       <div className="space-y-4 py-4">
@@ -738,7 +750,7 @@ export default function BudgetPage() {
                             disabled={accounts.length === 0}
                           >
                             <SelectTrigger id="transaction-account">
-                              <SelectValue placeholder="Select account" />
+                              <SelectValue placeholder={t("budget.selectAccount")} />
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="none">{t("budget.none")}</SelectItem>
@@ -750,7 +762,7 @@ export default function BudgetPage() {
                             </SelectContent>
                           </Select>
                           {accounts.length === 0 && (
-                            <p className="text-xs text-muted-foreground">Create an account first</p>
+                            <p className="text-xs text-muted-foreground">{t("budget.createAccountFirst")}</p>
                           )}
                         </div>
 
@@ -765,7 +777,7 @@ export default function BudgetPage() {
                               min="0"
                               value={transactionForm.amount}
                               onChange={(e) => setTransactionForm({ ...transactionForm, amount: Math.abs(parseFloat(e.target.value) || 0) })}
-                              placeholder="0.00"
+                              placeholder={t("budget.amountPlaceholder")}
                               className="pl-9"
                             />
                           </div>
@@ -780,7 +792,7 @@ export default function BudgetPage() {
                             id="transaction-description"
                             value={transactionForm.description}
                             onChange={(e) => setTransactionForm({ ...transactionForm, description: e.target.value })}
-                            placeholder="e.g., Grocery shopping, Salary"
+                            placeholder={t("budget.descriptionPlaceholder")}
                           />
                         </div>
 
@@ -799,7 +811,7 @@ export default function BudgetPage() {
                                 }}
                               >
                                 <SelectTrigger id="transaction-category">
-                                  <SelectValue placeholder="Select category (optional)" />
+                                  <SelectValue placeholder={t("budget.selectCategoryOptional")} />
                                 </SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="none">{t("budget.none")}</SelectItem>
@@ -823,7 +835,7 @@ export default function BudgetPage() {
                                   })}
                                 >
                                   <SelectTrigger id="transaction-subcategory">
-                                    <SelectValue placeholder="Select sub-category (optional)" />
+                                    <SelectValue placeholder={t("budget.selectSubCategoryOptional")} />
                                   </SelectTrigger>
                                   <SelectContent>
                                     <SelectItem value="none">{t("budget.none")}</SelectItem>
@@ -854,7 +866,7 @@ export default function BudgetPage() {
                           className="w-full"
                           disabled={!transactionForm.description || !transactionForm.accountId || transactionForm.amount <= 0}
                         >
-                          {editingTransaction ? "Update" : "Create"} Transaction
+                          {editingTransaction ? t("budget.updateTransaction") + " " + t("budget.transactions") : t("budget.createTransaction")}
                         </Button>
                       </div>
                     </DialogContent>
@@ -869,7 +881,7 @@ export default function BudgetPage() {
                   <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
-                      placeholder="Search transactions..."
+                      placeholder={t("budget.searchTransactions")}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="pl-9"
@@ -877,7 +889,7 @@ export default function BudgetPage() {
                   </div>
                   <Select value={filterAccountId?.toString() || "all"} onValueChange={(v) => setFilterAccountId(v === "all" ? null : parseInt(v))}>
                     <SelectTrigger className="w-full sm:w-[180px]">
-                      <SelectValue placeholder="All Accounts" />
+                      <SelectValue placeholder={t("budget.allAccounts")} />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">{t("budget.filter.allAccounts")}</SelectItem>
@@ -923,7 +935,7 @@ export default function BudgetPage() {
                   <Wallet className="h-12 w-12 mx-auto text-muted-foreground/50" />
                   <p className="text-muted-foreground">
                     {transactions.length === 0 
-                      ? "No transactions yet. Create your first transaction to get started." 
+                      ? t("budget.noTransactionsYet") 
                       : "No transactions match your filters."}
                   </p>
                 </div>
@@ -1131,9 +1143,9 @@ export default function BudgetPage() {
                   </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
-                      <DialogTitle>{editingAccount ? "Edit Account" : "Create Account"}</DialogTitle>
+                      <DialogTitle>{editingAccount ? t("budget.editAccount") : t("budget.createAccount")}</DialogTitle>
                       <DialogDescription>
-                        {editingAccount ? "Update account information" : "Add a new financial account to track balances"}
+                        {editingAccount ? t("budget.updateAccountInfo") : t("budget.addNewAccountDescription")}
                       </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
@@ -1143,7 +1155,7 @@ export default function BudgetPage() {
                           id="account-name"
                           value={accountForm.name}
                           onChange={(e) => setAccountForm({ ...accountForm, name: e.target.value })}
-                          placeholder="e.g., Checking Account, Savings"
+                          placeholder={t("budget.accountNamePlaceholder")}
                         />
                       </div>
                       <div className="space-y-2">
@@ -1163,7 +1175,7 @@ export default function BudgetPage() {
                           />
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          {editingAccount ? "Update the current balance. Transactions will adjust this automatically." : "Starting balance for this account"}
+                          {editingAccount ? t("budget.updateBalanceDescription") : t("budget.startingBalanceDescription")}
                         </p>
                       </div>
                       <Button
@@ -1171,7 +1183,7 @@ export default function BudgetPage() {
                         className="w-full"
                         disabled={!accountForm.name.trim()}
                       >
-                        {editingAccount ? "Update" : "Create"} Account
+                        {editingAccount ? t("common.update") + " " + t("budget.account") : t("budget.createAccount")}
                       </Button>
                     </div>
                   </DialogContent>
@@ -1184,7 +1196,7 @@ export default function BudgetPage() {
                   <Wallet className="h-12 w-12 mx-auto text-muted-foreground/50" />
                   <div>
                     <p className="font-medium mb-1">No accounts yet</p>
-                    <p className="text-sm text-muted-foreground">Create your first account to start tracking finances</p>
+                    <p className="text-sm text-muted-foreground">{t("budget.createFirstAccount")}</p>
                   </div>
                 </div>
               ) : isMobile ? (
@@ -1324,7 +1336,7 @@ export default function BudgetPage() {
                     </DialogTrigger>
                     <DialogContent>
                       <DialogHeader>
-                        <DialogTitle>Create Category</DialogTitle>
+                        <DialogTitle>{t("budget.createCategory")}</DialogTitle>
                         <DialogDescription>Add a new spending category</DialogDescription>
                       </DialogHeader>
                       <div className="space-y-4 py-4">
@@ -1334,17 +1346,17 @@ export default function BudgetPage() {
                             id="category-name"
                             value={categoryForm.name}
                             onChange={(e) => setCategoryForm({ name: e.target.value })}
-                            placeholder="e.g., Food, Transport, Entertainment"
+                            placeholder={t("budget.categoryNamePlaceholder")}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter' && categoryForm.name.trim()) {
                                 handleCreateCategory();
                               }
                             }}
                           />
-                          <p className="text-xs text-muted-foreground">Press Enter to create quickly</p>
+                          <p className="text-xs text-muted-foreground">{t("budget.pressEnterToCreate")}</p>
                         </div>
                         <Button onClick={handleCreateCategory} className="w-full" disabled={!categoryForm.name.trim()}>
-                          Create Category
+                          {t("budget.createCategory")}
                         </Button>
                       </div>
                     </DialogContent>
@@ -1488,7 +1500,7 @@ export default function BudgetPage() {
                     </DialogTrigger>
                     <DialogContent>
                       <DialogHeader>
-                        <DialogTitle>Create Sub-Category</DialogTitle>
+                        <DialogTitle>{t("budget.createSubCategory")}</DialogTitle>
                         <DialogDescription>Add a sub-category under a category</DialogDescription>
                       </DialogHeader>
                       <div className="space-y-4 py-4">
@@ -1499,7 +1511,7 @@ export default function BudgetPage() {
                             onValueChange={(value) => setSubCategoryForm({ ...subCategoryForm, categoryId: parseInt(value) })}
                           >
                             <SelectTrigger id="subcategory-category">
-                              <SelectValue placeholder="Select category" />
+                              <SelectValue placeholder={t("budget.selectCategory")} />
                             </SelectTrigger>
                             <SelectContent>
                               {categories.map((category) => (
@@ -1516,7 +1528,7 @@ export default function BudgetPage() {
                             id="subcategory-name"
                             value={subCategoryForm.name}
                             onChange={(e) => setSubCategoryForm({ ...subCategoryForm, name: e.target.value })}
-                            placeholder="e.g., Groceries, Restaurants, Gas"
+                            placeholder={t("budget.subCategoryNamePlaceholder")}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter' && subCategoryForm.name.trim() && subCategoryForm.categoryId) {
                                 handleCreateSubCategory();
@@ -1530,7 +1542,7 @@ export default function BudgetPage() {
                           className="w-full" 
                           disabled={!subCategoryForm.name.trim() || !subCategoryForm.categoryId}
                         >
-                          Create Sub-Category
+                          {t("budget.createSubCategory")}
                         </Button>
                       </div>
                     </DialogContent>
@@ -1543,7 +1555,7 @@ export default function BudgetPage() {
                     <Filter className="h-10 w-10 mx-auto text-muted-foreground/50" />
                     <p className="text-sm text-muted-foreground">No sub-categories yet</p>
                     {categories.length === 0 && (
-                      <p className="text-xs text-muted-foreground">Create a category first</p>
+                      <p className="text-xs text-muted-foreground">{t("budget.createCategoryFirst")}</p>
                     )}
                   </div>
                 ) : (
@@ -1728,18 +1740,18 @@ export default function BudgetPage() {
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>{t("budget.deleteConfirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {deleteTarget?.type === 'account' && "This will permanently delete this account and all associated transactions. This action cannot be undone."}
-              {deleteTarget?.type === 'category' && "This will permanently delete this category and all associated sub-categories. Transactions will remain but will be uncategorized. This action cannot be undone."}
-              {deleteTarget?.type === 'subcategory' && "This will permanently delete this sub-category. Transactions will remain but will lose their sub-category. This action cannot be undone."}
-              {deleteTarget?.type === 'transaction' && "This will permanently delete this transaction and update the account balance. This action cannot be undone."}
+              {deleteTarget?.type === 'account' && t("budget.deleteAccountConfirm")}
+              {deleteTarget?.type === 'category' && t("budget.deleteCategoryConfirm")}
+              {deleteTarget?.type === 'subcategory' && t("budget.deleteSubCategoryConfirm")}
+              {deleteTarget?.type === 'transaction' && t("budget.deleteTransactionConfirm")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700">
-              Delete
+              {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

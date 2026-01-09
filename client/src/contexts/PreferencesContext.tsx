@@ -104,17 +104,40 @@ function applyLanguage(language: Language) {
   }
 }
 
+function getBrowserLanguage(): Language {
+  if (typeof window !== "undefined" && navigator.language) {
+    const browserLang = navigator.language.toLowerCase();
+    // Check for German (de, de-AT, de-CH, etc.)
+    if (browserLang.startsWith("de")) {
+      return "de";
+    }
+    // Check for Spanish (es, es-ES, es-MX, etc.)
+    if (browserLang.startsWith("es")) {
+      return "es";
+    }
+  }
+  return "en";
+}
+
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState<Preferences>(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         try {
-          return { ...defaultPreferences, ...JSON.parse(stored) };
+          const parsed = JSON.parse(stored);
+          // If language preference exists, use it; otherwise detect from browser
+          return { 
+            ...defaultPreferences, 
+            ...parsed,
+            language: parsed.language || getBrowserLanguage()
+          };
         } catch {
-          return defaultPreferences;
+          return { ...defaultPreferences, language: getBrowserLanguage() };
         }
       }
+      // No stored preferences - detect from browser
+      return { ...defaultPreferences, language: getBrowserLanguage() };
     }
     return defaultPreferences;
   });
