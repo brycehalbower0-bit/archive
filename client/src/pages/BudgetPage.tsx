@@ -78,6 +78,7 @@ export default function BudgetPage() {
   const [filterAccountId, setFilterAccountId] = useState<number | null>(null);
   const [filterCategoryId, setFilterCategoryId] = useState<number | null>(null);
   const [dateRange, setDateRange] = useState<'week' | 'month' | 'year' | 'all'>('month');
+  const [chartDateRange, setChartDateRange] = useState<'week' | 'month' | 'year' | 'all'>('month');
 
   // Form states
   const [accountForm, setAccountForm] = useState({ name: "", balance: 0 });
@@ -410,19 +411,23 @@ export default function BudgetPage() {
     // Apply date range filter
     if (dateRange !== 'all') {
       const now = new Date();
-      const cutoffDate = new Date();
+      now.setHours(0, 0, 0, 0); // Reset to start of day for accurate comparison
+      const cutoffDate = new Date(now);
       
       if (dateRange === 'week') {
         cutoffDate.setDate(now.getDate() - 7);
       } else if (dateRange === 'month') {
-        cutoffDate.setMonth(now.getMonth() - 1);
+        cutoffDate.setDate(now.getDate() - 30); // Use 30 days for consistency with chart
       } else if (dateRange === 'year') {
-        cutoffDate.setFullYear(now.getFullYear() - 1);
+        cutoffDate.setFullYear(now.getFullYear() - 1); // Subtracts 1 year, preserving month/day
       }
+      
+      cutoffDate.setHours(0, 0, 0, 0); // Reset to start of day
       
       filtered = filtered.filter(t => {
         try {
           const transDate = new Date(t.date);
+          transDate.setHours(0, 0, 0, 0); // Normalize to start of day
           return !isNaN(transDate.getTime()) && transDate >= cutoffDate;
         } catch {
           return false; // Exclude transactions with invalid dates
@@ -461,8 +466,38 @@ export default function BudgetPage() {
   }, [expenseTransactions, categories]);
 
   const spendingOverTimeData = useMemo(() => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0); // Reset to start of day for accurate comparison
+    
+    // Filter transactions based on chart date range
+    let filteredExpenses = [...expenseTransactions];
+    
+    if (chartDateRange !== 'all') {
+      const cutoffDate = new Date(now);
+      
+      if (chartDateRange === 'week') {
+        cutoffDate.setDate(now.getDate() - 7);
+      } else if (chartDateRange === 'month') {
+        cutoffDate.setDate(now.getDate() - 30); // Use 30 days for consistency
+      } else if (chartDateRange === 'year') {
+        cutoffDate.setFullYear(now.getFullYear() - 1); // Subtracts 1 year, preserving month/day
+      }
+      
+      cutoffDate.setHours(0, 0, 0, 0); // Reset to start of day
+      
+      filteredExpenses = filteredExpenses.filter(t => {
+        try {
+          const transDate = new Date(t.date);
+          transDate.setHours(0, 0, 0, 0); // Normalize to start of day
+          return !isNaN(transDate.getTime()) && transDate >= cutoffDate;
+        } catch {
+          return false;
+        }
+      });
+    }
+    
     const dateMap = new Map<string, number>();
-    expenseTransactions.forEach(trans => {
+    filteredExpenses.forEach(trans => {
       try {
         // Handle both ISO format (with time) and date-only format
         const date = trans.date.includes('T') ? trans.date.split('T')[0] : trans.date.split(' ')[0];
@@ -477,9 +512,8 @@ export default function BudgetPage() {
       .map(([date, amount]) => ({ date, amount }))
       .sort((a, b) => a.date.localeCompare(b.date));
     
-    // Return last 30 days or all if less than 30
-    return sorted.slice(-30);
-  }, [expenseTransactions]);
+    return sorted;
+  }, [expenseTransactions, chartDateRange]);
 
   const totalBalance = useMemo(() => {
     return accounts.reduce((sum, acc) => sum + acc.balance, 0);
@@ -512,6 +546,21 @@ export default function BudgetPage() {
     setFilterAccountId(null);
     setFilterCategoryId(null);
     setDateRange('month');
+  };
+
+  const getChartDescription = () => {
+    switch (chartDateRange) {
+      case 'week':
+        return 'Expense trends over the last 7 days';
+      case 'month':
+        return 'Expense trends over the last 30 days';
+      case 'year':
+        return 'Expense trends over the last 12 months';
+      case 'all':
+        return 'Expense trends over all time';
+      default:
+        return 'Expense trends over the last 30 days';
+    }
   };
 
   // Show loading state only if user is authenticated and data is loading
@@ -1662,9 +1711,9 @@ export default function BudgetPage() {
                       <LineChart className="h-5 w-5" />
                       Spending Over Time
                     </CardTitle>
-                    <CardDescription>Expense trends over the last 30 days</CardDescription>
+                    <CardDescription>{getChartDescription()}</CardDescription>
                   </div>
-                  <Select value={dateRange} onValueChange={(v: 'week' | 'month' | 'year' | 'all') => setDateRange(v)}>
+                  <Select value={chartDateRange} onValueChange={(v: 'week' | 'month' | 'year' | 'all') => setChartDateRange(v)}>
                     <SelectTrigger className="w-full sm:w-[140px]">
                       <SelectValue />
                     </SelectTrigger>

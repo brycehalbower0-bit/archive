@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertItemSchema, updateItemSchema, loginSchema, insertAccountSchema, updateAccountSchema, insertCategorySchema, insertSubCategorySchema, insertTransactionSchema, updateTransactionSchema } from './schema';
+import { insertItemSchema, updateItemSchema, loginSchema, insertAccountSchema, updateAccountSchema, insertCategorySchema, insertSubCategorySchema, insertTransactionSchema, updateTransactionSchema, insertRecurringTransactionSchema, updateRecurringTransactionSchema } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -391,6 +391,145 @@ export const api = {
           204: z.void(),
           404: errorSchemas.notFound,
         },
+      },
+    },
+    recurringTransactions: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/finance/recurring-transactions',
+        responses: {
+          200: z.array(z.object({
+            id: z.number(),
+            userId: z.number(),
+            accountId: z.number(),
+            amount: z.number(),
+            description: z.string(),
+            categoryId: z.number().nullable(),
+            subCategoryId: z.number().nullable(),
+            frequency: z.enum(['daily', 'weekly', 'monthly', 'yearly']),
+            startDate: z.string(),
+            endDate: z.string().nullable(),
+            nextDueDate: z.string(),
+            isActive: z.boolean(),
+            createdAt: z.string(),
+            updatedAt: z.string(),
+          })),
+        },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/finance/recurring-transactions',
+        input: insertRecurringTransactionSchema,
+        responses: {
+          201: z.object({
+            id: z.number(),
+            userId: z.number(),
+            accountId: z.number(),
+            amount: z.number(),
+            description: z.string(),
+            categoryId: z.number().nullable(),
+            subCategoryId: z.number().nullable(),
+            frequency: z.enum(['daily', 'weekly', 'monthly', 'yearly']),
+            startDate: z.string(),
+            endDate: z.string().nullable(),
+            nextDueDate: z.string(),
+            isActive: z.boolean(),
+            createdAt: z.string(),
+            updatedAt: z.string(),
+          }),
+          400: errorSchemas.validation,
+        },
+      },
+      update: {
+        method: 'PUT' as const,
+        path: '/api/finance/recurring-transactions/:id',
+        input: updateRecurringTransactionSchema,
+        responses: {
+          200: z.object({
+            id: z.number(),
+            userId: z.number(),
+            accountId: z.number(),
+            amount: z.number(),
+            description: z.string(),
+            categoryId: z.number().nullable(),
+            subCategoryId: z.number().nullable(),
+            frequency: z.enum(['daily', 'weekly', 'monthly', 'yearly']),
+            startDate: z.string(),
+            endDate: z.string().nullable(),
+            nextDueDate: z.string(),
+            isActive: z.boolean(),
+            createdAt: z.string(),
+            updatedAt: z.string(),
+          }),
+          404: errorSchemas.notFound,
+        },
+      },
+      delete: {
+        method: 'DELETE' as const,
+        path: '/api/finance/recurring-transactions/:id',
+        responses: {
+          204: z.void(),
+          404: errorSchemas.notFound,
+        },
+      },
+      generate: {
+        method: 'POST' as const,
+        path: '/api/finance/recurring-transactions/generate',
+        responses: {
+          200: z.object({
+            generated: z.number(),
+            transactions: z.array(z.object({
+              id: z.number(),
+              userId: z.number(),
+              accountId: z.number(),
+              amount: z.number(),
+              description: z.string(),
+              categoryId: z.number().nullable(),
+              subCategoryId: z.number().nullable(),
+              date: z.string(),
+              createdAt: z.string(),
+              updatedAt: z.string(),
+            })),
+          }),
+        },
+      },
+    },
+    export: {
+      method: 'GET' as const,
+      path: '/api/finance/export',
+      responses: {
+        200: z.object({
+          accounts: z.array(z.any()),
+          categories: z.array(z.any()),
+          subCategories: z.array(z.any()),
+          transactions: z.array(z.any()),
+          recurringTransactions: z.array(z.any()),
+          exportDate: z.string(),
+        }),
+      },
+    },
+    import: {
+      method: 'POST' as const,
+      path: '/api/finance/import',
+      input: z.object({
+        accounts: z.array(z.any()).optional(),
+        categories: z.array(z.any()).optional(),
+        subCategories: z.array(z.any()).optional(),
+        transactions: z.array(z.any()).optional(),
+        recurringTransactions: z.array(z.any()).optional(),
+        merge: z.boolean().default(false),
+      }),
+      responses: {
+        200: z.object({
+          imported: z.object({
+            accounts: z.number(),
+            categories: z.number(),
+            subCategories: z.number(),
+            transactions: z.number(),
+            recurringTransactions: z.number(),
+          }),
+        }),
+        400: errorSchemas.validation,
       },
     },
   },

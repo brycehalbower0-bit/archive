@@ -13,6 +13,8 @@ import AdminPage from "@/pages/AdminPage";
 import ToolsLandingPage from "@/pages/ToolsLandingPage";
 import TesterLandingPage from "@/pages/TesterLandingPage";
 import BudgetPage from "@/pages/BudgetPage";
+import TodoListPage from "@/pages/TodoListPage";
+import CalendarPage from "@/pages/CalendarPage";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
 
@@ -81,6 +83,8 @@ function AppContent() {
             <Route path="/" component={HomeRoute} />
             <Route path="/inventory" component={() => <ProtectedRoute component={Dashboard} />} />
             <Route path="/budget" component={() => <ProtectedRoute component={BudgetPage} />} />
+            <Route path="/todo" component={() => <ProtectedRoute component={TodoListPage} />} />
+            <Route path="/calendar" component={() => <ProtectedRoute component={CalendarPage} />} />
             <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
             <Route path="/admin" component={() => <ProtectedRoute component={AdminPage} />} />
             <Route path="/login" component={LoginPage} />

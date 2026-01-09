@@ -9,7 +9,8 @@ import {
   Boxes,
   Wallet,
   Calendar,
-  CheckSquare
+  CheckSquare,
+  Gamepad2
 } from "lucide-react";
 
 interface Tool {
@@ -48,7 +49,7 @@ const tools: Tool[] = [
     icon: <Calendar className="h-8 w-8" />,
     color: "from-purple-500 to-pink-500",
     route: "/calendar",
-    available: false,
+    available: true,
   },
   {
     id: "todo",
@@ -57,6 +58,15 @@ const tools: Tool[] = [
     icon: <CheckSquare className="h-8 w-8" />,
     color: "from-orange-500 to-red-500",
     route: "/todo",
+    available: true,
+  },
+  {
+    id: "games",
+    name: "Daily Games",
+    description: "Play fun games and challenges to pass the time",
+    icon: <Gamepad2 className="h-8 w-8" />,
+    color: "from-indigo-500 to-purple-500",
+    route: "/games",
     available: false,
   },
 ];

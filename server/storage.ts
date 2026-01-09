@@ -15,7 +15,16 @@ import {
   type CreateCategoryRequest,
   type CreateSubCategoryRequest,
   type CreateTransactionRequest,
-  type UpdateTransactionRequest
+  type UpdateTransactionRequest,
+  type RecurringTransaction,
+  type CreateRecurringTransactionRequest,
+  type UpdateRecurringTransactionRequest,
+  type Todo,
+  type CreateTodoRequest,
+  type UpdateTodoRequest,
+  type CalendarEvent,
+  type CreateCalendarEventRequest,
+  type UpdateCalendarEventRequest
 } from "@shared/schema";
 import { promises as fs } from "fs";
 import { join } from "path";
@@ -71,6 +80,28 @@ export interface IStorage {
   createTransaction(userId: number, transaction: CreateTransactionRequest): Promise<Transaction>;
   updateTransaction(id: number, updates: UpdateTransactionRequest): Promise<Transaction>;
   deleteTransaction(id: number): Promise<void>;
+  
+  // Recurring Transactions
+  getRecurringTransactions(userId: number): Promise<RecurringTransaction[]>;
+  getRecurringTransaction(id: number): Promise<RecurringTransaction | undefined>;
+  createRecurringTransaction(userId: number, recurringTransaction: CreateRecurringTransactionRequest): Promise<RecurringTransaction>;
+  updateRecurringTransaction(id: number, updates: UpdateRecurringTransactionRequest): Promise<RecurringTransaction>;
+  deleteRecurringTransaction(id: number): Promise<void>;
+  generateTransactionsFromRecurring(userId: number): Promise<Transaction[]>;
+  
+  // Todos
+  getTodos(userId: number): Promise<Todo[]>;
+  getTodo(id: number): Promise<Todo | undefined>;
+  createTodo(userId: number, todo: CreateTodoRequest): Promise<Todo>;
+  updateTodo(id: number, updates: UpdateTodoRequest): Promise<Todo>;
+  deleteTodo(id: number): Promise<void>;
+  
+  // Calendar Events
+  getCalendarEvents(userId: number, filters?: { startDate?: string; endDate?: string }): Promise<CalendarEvent[]>;
+  getCalendarEvent(id: number): Promise<CalendarEvent | undefined>;
+  createCalendarEvent(userId: number, event: CreateCalendarEventRequest): Promise<CalendarEvent>;
+  updateCalendarEvent(id: number, updates: UpdateCalendarEventRequest): Promise<CalendarEvent>;
+  deleteCalendarEvent(id: number): Promise<void>;
   
   // Data integrity
   performIntegrityCheck(): Promise<void>;
@@ -322,6 +353,9 @@ interface StorageData {
   categories: Category[];
   subCategories: SubCategory[];
   transactions: Transaction[];
+  recurringTransactions: RecurringTransaction[];
+  todos: Todo[];
+  calendarEvents: CalendarEvent[];
   nextUserId: number;
   nextItemId: number;
   nextAuditLogId: number;
@@ -329,6 +363,9 @@ interface StorageData {
   nextCategoryId: number;
   nextSubCategoryId: number;
   nextTransactionId: number;
+  nextRecurringTransactionId: number;
+  nextTodoId: number;
+  nextCalendarEventId: number;
 }
 
 export class FileStorage implements IStorage {
@@ -354,6 +391,9 @@ export class FileStorage implements IStorage {
       categories: [],
       subCategories: [],
       transactions: [],
+      recurringTransactions: [],
+      todos: [],
+      calendarEvents: [],
       nextUserId: 1,
       nextItemId: 1,
       nextAuditLogId: 1,
@@ -361,6 +401,9 @@ export class FileStorage implements IStorage {
       nextCategoryId: 1,
       nextSubCategoryId: 1,
       nextTransactionId: 1,
+      nextRecurringTransactionId: 1,
+      nextTodoId: 1,
+      nextCalendarEventId: 1,
     };
     // Start initialization immediately
     this.initPromise = this.initialize();
@@ -504,6 +547,30 @@ export class FileStorage implements IStorage {
           parsed.nextTransactionId = 1;
           needsMigration = true;
         }
+        if (!parsed.recurringTransactions) {
+          parsed.recurringTransactions = [];
+          needsMigration = true;
+        }
+        if (!parsed.nextRecurringTransactionId) {
+          parsed.nextRecurringTransactionId = 1;
+          needsMigration = true;
+        }
+        if (!parsed.todos) {
+          parsed.todos = [];
+          needsMigration = true;
+        }
+        if (!parsed.calendarEvents) {
+          parsed.calendarEvents = [];
+          needsMigration = true;
+        }
+        if (!parsed.nextTodoId) {
+          parsed.nextTodoId = 1;
+          needsMigration = true;
+        }
+        if (!parsed.nextCalendarEventId) {
+          parsed.nextCalendarEventId = 1;
+          needsMigration = true;
+        }
 
         this.data = parsed;
         console.log(`[STORAGE] ✓ Loaded data from ${this.dataFile}`);
@@ -515,6 +582,9 @@ export class FileStorage implements IStorage {
         console.log(`[STORAGE]   - Categories: ${parsed.categories?.length || 0}`);
         console.log(`[STORAGE]   - SubCategories: ${parsed.subCategories?.length || 0}`);
         console.log(`[STORAGE]   - Transactions: ${parsed.transactions?.length || 0}`);
+        console.log(`[STORAGE]   - RecurringTransactions: ${parsed.recurringTransactions?.length || 0}`);
+        console.log(`[STORAGE]   - Todos: ${parsed.todos?.length || 0}`);
+        console.log(`[STORAGE]   - CalendarEvents: ${parsed.calendarEvents?.length || 0}`);
         
         // If we migrated, save the updated structure
         if (needsMigration) {
@@ -1610,6 +1680,344 @@ export class FileStorage implements IStorage {
     }
     
     this.data.transactions.splice(index, 1);
+    await this.forceSave();
+  }
+
+  // Recurring Transactions
+  async getRecurringTransactions(userId: number): Promise<RecurringTransaction[]> {
+    return this.data.recurringTransactions.filter(rt => rt.userId === userId);
+  }
+
+  async getRecurringTransaction(id: number): Promise<RecurringTransaction | undefined> {
+    return this.data.recurringTransactions.find(rt => rt.id === id);
+  }
+
+  async createRecurringTransaction(userId: number, recurringTransaction: CreateRecurringTransactionRequest): Promise<RecurringTransaction> {
+    const now = new Date().toISOString();
+    
+    // Validate account
+    const account = await this.getAccount(recurringTransaction.accountId);
+    if (!account) {
+      throw new Error(`Account with id ${recurringTransaction.accountId} not found`);
+    }
+    
+    if (account.userId !== userId) {
+      throw new Error("Account does not belong to user");
+    }
+    
+    // Validate category if provided
+    if (recurringTransaction.categoryId !== null && recurringTransaction.categoryId !== undefined) {
+      const categories = await this.getCategories(userId);
+      const category = categories.find(c => c.id === recurringTransaction.categoryId);
+      if (!category) {
+        throw new Error("Category not found or does not belong to user");
+      }
+    }
+    
+    // Validate subcategory if provided
+    let finalCategoryId = recurringTransaction.categoryId ?? null;
+    if (recurringTransaction.subCategoryId !== null && recurringTransaction.subCategoryId !== undefined) {
+      const subCategories = await this.getSubCategories(userId);
+      const subCategory = subCategories.find(s => s.id === recurringTransaction.subCategoryId);
+      if (!subCategory) {
+        throw new Error("Sub-category not found or does not belong to user");
+      }
+      
+      if (finalCategoryId !== null && finalCategoryId !== undefined) {
+        if (subCategory.categoryId !== finalCategoryId) {
+          throw new Error("Sub-category does not belong to the specified category");
+        }
+      } else {
+        finalCategoryId = subCategory.categoryId;
+      }
+    }
+    
+    const newRecurringTransaction: RecurringTransaction = {
+      id: this.data.nextRecurringTransactionId++,
+      userId,
+      accountId: recurringTransaction.accountId,
+      amount: recurringTransaction.amount,
+      description: recurringTransaction.description,
+      categoryId: finalCategoryId,
+      subCategoryId: recurringTransaction.subCategoryId ?? null,
+      frequency: recurringTransaction.frequency,
+      startDate: recurringTransaction.startDate,
+      endDate: recurringTransaction.endDate ?? null,
+      nextDueDate: recurringTransaction.nextDueDate,
+      isActive: recurringTransaction.isActive !== undefined ? recurringTransaction.isActive : true,
+      createdAt: now,
+      updatedAt: now,
+    };
+    
+    this.data.recurringTransactions.push(newRecurringTransaction);
+    await this.forceSave();
+    return newRecurringTransaction;
+  }
+
+  async updateRecurringTransaction(id: number, updates: UpdateRecurringTransactionRequest): Promise<RecurringTransaction> {
+    const index = this.data.recurringTransactions.findIndex(rt => rt.id === id);
+    if (index === -1) {
+      throw new Error(`Recurring transaction with id ${id} not found`);
+    }
+    
+    const existing = this.data.recurringTransactions[index];
+    
+    // Validate account if being updated
+    if (updates.accountId !== undefined) {
+      const account = await this.getAccount(updates.accountId);
+      if (!account) {
+        throw new Error(`Account with id ${updates.accountId} not found`);
+      }
+      if (account.userId !== existing.userId) {
+        throw new Error("Account does not belong to user");
+      }
+    }
+    
+    // Validate category if being updated
+    if (updates.categoryId !== undefined && updates.categoryId !== null) {
+      const categories = await this.getCategories(existing.userId);
+      const category = categories.find(c => c.id === updates.categoryId);
+      if (!category) {
+        throw new Error("Category not found or does not belong to user");
+      }
+    }
+    
+    // Validate subcategory if being updated
+    let finalCategoryId = updates.categoryId ?? existing.categoryId;
+    if (updates.subCategoryId !== undefined && updates.subCategoryId !== null) {
+      const subCategories = await this.getSubCategories(existing.userId);
+      const subCategory = subCategories.find(s => s.id === updates.subCategoryId);
+      if (!subCategory) {
+        throw new Error("Sub-category not found or does not belong to user");
+      }
+      
+      if (finalCategoryId !== null && finalCategoryId !== undefined) {
+        if (subCategory.categoryId !== finalCategoryId) {
+          throw new Error("Sub-category does not belong to the specified category");
+        }
+      } else {
+        finalCategoryId = subCategory.categoryId;
+      }
+    }
+    
+    const updated: RecurringTransaction = {
+      ...existing,
+      ...updates,
+      categoryId: finalCategoryId,
+      id,
+      userId: existing.userId,
+      createdAt: existing.createdAt,
+      updatedAt: new Date().toISOString(),
+    };
+    
+    this.data.recurringTransactions[index] = updated;
+    await this.forceSave();
+    return updated;
+  }
+
+  async deleteRecurringTransaction(id: number): Promise<void> {
+    const index = this.data.recurringTransactions.findIndex(rt => rt.id === id);
+    if (index === -1) {
+      throw new Error(`Recurring transaction with id ${id} not found`);
+    }
+    
+    this.data.recurringTransactions.splice(index, 1);
+    await this.forceSave();
+  }
+
+  async generateTransactionsFromRecurring(userId: number): Promise<Transaction[]> {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0, 0);
+    const today = now.toISOString().split('T')[0];
+    
+    const activeRecurring = this.data.recurringTransactions.filter(
+      rt => rt.userId === userId && 
+      rt.isActive && 
+      rt.nextDueDate <= today &&
+      (rt.endDate === null || rt.endDate >= today)
+    );
+    
+    const generatedTransactions: Transaction[] = [];
+    
+    for (const recurring of activeRecurring) {
+      const nextDue = new Date(recurring.nextDueDate);
+      nextDue.setHours(0, 0, 0, 0, 0);
+      const nextDueStr = nextDue.toISOString().split('T')[0];
+      
+      // Only generate if due date is today or in the past
+      if (nextDueStr <= today) {
+        // Create transaction
+        const transaction = await this.createTransaction(userId, {
+          accountId: recurring.accountId,
+          amount: recurring.amount,
+          description: recurring.description,
+          categoryId: recurring.categoryId,
+          subCategoryId: recurring.subCategoryId,
+          date: nextDueStr,
+        });
+        
+        generatedTransactions.push(transaction);
+        
+        // Calculate next due date
+        const nextDueDate = new Date(nextDue);
+        let newNextDueDate: Date;
+        
+        switch (recurring.frequency) {
+          case 'daily':
+            newNextDueDate = new Date(nextDueDate);
+            newNextDueDate.setDate(nextDueDate.getDate() + 1);
+            break;
+          case 'weekly':
+            newNextDueDate = new Date(nextDueDate);
+            newNextDueDate.setDate(nextDueDate.getDate() + 7);
+            break;
+          case 'monthly':
+            newNextDueDate = new Date(nextDueDate);
+            newNextDueDate.setMonth(nextDueDate.getMonth() + 1);
+            break;
+          case 'yearly':
+            newNextDueDate = new Date(nextDueDate);
+            newNextDueDate.setFullYear(nextDueDate.getFullYear() + 1);
+            break;
+        }
+        
+        // Update next due date if not past end date
+        const endDate = recurring.endDate ? new Date(recurring.endDate) : null;
+        if (!endDate || newNextDueDate <= endDate) {
+          await this.updateRecurringTransaction(recurring.id, {
+            nextDueDate: newNextDueDate.toISOString().split('T')[0],
+          });
+        } else {
+          // Deactivate if past end date
+          await this.updateRecurringTransaction(recurring.id, {
+            isActive: false,
+          });
+        }
+      }
+    }
+    
+    return generatedTransactions;
+  }
+
+  // Todos
+  async getTodos(userId: number): Promise<Todo[]> {
+    return this.data.todos.filter(todo => todo.userId === userId);
+  }
+
+  async getTodo(id: number): Promise<Todo | undefined> {
+    return this.data.todos.find(todo => todo.id === id);
+  }
+
+  async createTodo(userId: number, todo: CreateTodoRequest): Promise<Todo> {
+    const now = new Date().toISOString();
+    const newTodo: Todo = {
+      id: this.data.nextTodoId++,
+      userId,
+      title: todo.title,
+      description: todo.description ?? null,
+      completed: todo.completed ?? false,
+      priority: todo.priority ?? 'medium',
+      dueDate: todo.dueDate ?? null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.data.todos.push(newTodo);
+    await this.forceSave();
+    return newTodo;
+  }
+
+  async updateTodo(id: number, updates: UpdateTodoRequest): Promise<Todo> {
+    const index = this.data.todos.findIndex(todo => todo.id === id);
+    if (index === -1) {
+      throw new Error(`Todo with id ${id} not found`);
+    }
+    const existing = this.data.todos[index];
+    const updated: Todo = {
+      ...existing,
+      ...updates,
+      id,
+      userId: existing.userId,
+      createdAt: existing.createdAt,
+      updatedAt: new Date().toISOString(),
+    };
+    this.data.todos[index] = updated;
+    await this.forceSave();
+    return updated;
+  }
+
+  async deleteTodo(id: number): Promise<void> {
+    const index = this.data.todos.findIndex(todo => todo.id === id);
+    if (index === -1) {
+      throw new Error(`Todo with id ${id} not found`);
+    }
+    this.data.todos.splice(index, 1);
+    await this.forceSave();
+  }
+
+  // Calendar Events
+  async getCalendarEvents(userId: number, filters?: { startDate?: string; endDate?: string }): Promise<CalendarEvent[]> {
+    let events = this.data.calendarEvents.filter(event => event.userId === userId);
+    
+    if (filters?.startDate) {
+      events = events.filter(event => event.date >= filters.startDate!);
+    }
+    
+    if (filters?.endDate) {
+      events = events.filter(event => event.date <= filters.endDate!);
+    }
+    
+    // Sort by date ascending
+    events.sort((a, b) => a.date.localeCompare(b.date));
+    
+    return events;
+  }
+
+  async getCalendarEvent(id: number): Promise<CalendarEvent | undefined> {
+    return this.data.calendarEvents.find(event => event.id === id);
+  }
+
+  async createCalendarEvent(userId: number, event: CreateCalendarEventRequest): Promise<CalendarEvent> {
+    const now = new Date().toISOString();
+    const newEvent: CalendarEvent = {
+      id: this.data.nextCalendarEventId++,
+      userId,
+      title: event.title,
+      description: event.description ?? null,
+      date: event.date,
+      time: event.time ?? null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.data.calendarEvents.push(newEvent);
+    await this.forceSave();
+    return newEvent;
+  }
+
+  async updateCalendarEvent(id: number, updates: UpdateCalendarEventRequest): Promise<CalendarEvent> {
+    const index = this.data.calendarEvents.findIndex(event => event.id === id);
+    if (index === -1) {
+      throw new Error(`Calendar event with id ${id} not found`);
+    }
+    const existing = this.data.calendarEvents[index];
+    const updated: CalendarEvent = {
+      ...existing,
+      ...updates,
+      id,
+      userId: existing.userId,
+      createdAt: existing.createdAt,
+      updatedAt: new Date().toISOString(),
+    };
+    this.data.calendarEvents[index] = updated;
+    await this.forceSave();
+    return updated;
+  }
+
+  async deleteCalendarEvent(id: number): Promise<void> {
+    const index = this.data.calendarEvents.findIndex(event => event.id === id);
+    if (index === -1) {
+      throw new Error(`Calendar event with id ${id} not found`);
+    }
+    this.data.calendarEvents.splice(index, 1);
     await this.forceSave();
   }
 }

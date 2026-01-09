@@ -862,6 +862,547 @@ export async function registerRoutes(
     }
   });
 
+  // Recurring Transactions Routes
+  app.get('/api/finance/recurring-transactions', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    try {
+      const recurringTransactions = await storage.getRecurringTransactions(userId);
+      res.json(recurringTransactions);
+    } catch (err) {
+      logBackend('GET_RECURRING_TRANSACTIONS', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.post('/api/finance/recurring-transactions', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    logBackend('CREATE_RECURRING_TRANSACTION', 'start', { userId, body: req.body });
+    try {
+      const input = api.finance.recurringTransactions.create.input.parse(req.body);
+      const recurringTransaction = await storage.createRecurringTransaction(userId, input);
+      await createAuditLog(userId, 'create', 'recurringTransaction', recurringTransaction.id, { 
+        accountId: recurringTransaction.accountId, 
+        amount: recurringTransaction.amount, 
+        description: recurringTransaction.description 
+      }, req);
+      logBackend('CREATE_RECURRING_TRANSACTION', 'success', { recurringTransactionId: recurringTransaction.id });
+      res.status(201).json(recurringTransaction);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('CREATE_RECURRING_TRANSACTION', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('CREATE_RECURRING_TRANSACTION', 'error', { error: String(err) });
+      res.status(500).json({ message: err instanceof Error ? err.message : 'Server error' });
+    }
+  });
+
+  app.put('/api/finance/recurring-transactions/:id', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const recurringTransactionId = Number(req.params.id);
+    logBackend('UPDATE_RECURRING_TRANSACTION', 'start', { userId, recurringTransactionId, body: req.body });
+    try {
+      const recurringTransaction = await storage.getRecurringTransaction(recurringTransactionId);
+      if (!recurringTransaction) {
+        return res.status(404).json({ message: 'Recurring transaction not found' });
+      }
+      if (recurringTransaction.userId !== userId) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+      const input = api.finance.recurringTransactions.update.input.parse(req.body);
+      
+      if (input.accountId !== undefined) {
+        const newAccount = await storage.getAccount(input.accountId);
+        if (!newAccount) {
+          return res.status(404).json({ message: 'Account not found' });
+        }
+        if (newAccount.userId !== userId) {
+          return res.status(403).json({ message: 'Account does not belong to user' });
+        }
+      }
+      
+      const updated = await storage.updateRecurringTransaction(recurringTransactionId, input);
+      await createAuditLog(userId, 'update', 'recurringTransaction', recurringTransactionId, input, req);
+      logBackend('UPDATE_RECURRING_TRANSACTION', 'success', { recurringTransactionId });
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('UPDATE_RECURRING_TRANSACTION', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('UPDATE_RECURRING_TRANSACTION', 'error', { error: String(err) });
+      res.status(500).json({ message: err instanceof Error ? err.message : 'Server error' });
+    }
+  });
+
+  app.delete('/api/finance/recurring-transactions/:id', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const recurringTransactionId = Number(req.params.id);
+    logBackend('DELETE_RECURRING_TRANSACTION', 'start', { userId, recurringTransactionId });
+    try {
+      const recurringTransaction = await storage.getRecurringTransaction(recurringTransactionId);
+      if (!recurringTransaction) {
+        return res.status(404).json({ message: 'Recurring transaction not found' });
+      }
+      if (recurringTransaction.userId !== userId) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+      await storage.deleteRecurringTransaction(recurringTransactionId);
+      await createAuditLog(userId, 'delete', 'recurringTransaction', recurringTransactionId, { 
+        description: recurringTransaction.description, 
+        amount: recurringTransaction.amount 
+      }, req);
+      logBackend('DELETE_RECURRING_TRANSACTION', 'success', { recurringTransactionId });
+      res.status(204).send();
+    } catch (err) {
+      logBackend('DELETE_RECURRING_TRANSACTION', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.post('/api/finance/recurring-transactions/generate', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    logBackend('GENERATE_RECURRING_TRANSACTIONS', 'start', { userId });
+    try {
+      const transactions = await storage.generateTransactionsFromRecurring(userId);
+      await createAuditLog(userId, 'generate', 'recurringTransaction', undefined, { 
+        count: transactions.length 
+      }, req);
+      logBackend('GENERATE_RECURRING_TRANSACTIONS', 'success', { count: transactions.length });
+      res.json({ generated: transactions.length, transactions });
+    } catch (err) {
+      logBackend('GENERATE_RECURRING_TRANSACTIONS', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  // Import/Export Routes
+  app.get('/api/finance/export', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    logBackend('EXPORT_BUDGET', 'start', { userId });
+    try {
+      const [accounts, categories, subCategories, transactions, recurringTransactions] = await Promise.all([
+        storage.getAccounts(userId),
+        storage.getCategories(userId),
+        storage.getSubCategories(userId),
+        storage.getTransactions(userId),
+        storage.getRecurringTransactions(userId),
+      ]);
+
+      const exportData = {
+        accounts: accounts.map(a => ({ ...a, userId: undefined })),
+        categories: categories.map(c => ({ ...c, userId: undefined })),
+        subCategories: subCategories.map(s => ({ ...s, userId: undefined })),
+        transactions: transactions.map(t => ({ ...t, userId: undefined })),
+        recurringTransactions: recurringTransactions.map(rt => ({ ...rt, userId: undefined })),
+        exportDate: new Date().toISOString(),
+      };
+
+      await createAuditLog(userId, 'export', 'budget', undefined, { 
+        accounts: accounts.length,
+        categories: categories.length,
+        transactions: transactions.length,
+      }, req);
+      logBackend('EXPORT_BUDGET', 'success', { exportDate: exportData.exportDate });
+      res.json(exportData);
+    } catch (err) {
+      logBackend('EXPORT_BUDGET', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.post('/api/finance/import', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    logBackend('IMPORT_BUDGET', 'start', { userId });
+    try {
+      const input = api.finance.import.input.parse(req.body);
+      const { accounts = [], categories = [], subCategories = [], transactions = [], recurringTransactions = [], merge = false } = input;
+
+      if (!merge) {
+        // Delete existing data before import (except accounts - we'll update balances)
+        const existingCategories = await storage.getCategories(userId);
+        const existingSubCategories = await storage.getSubCategories(userId);
+        const existingTransactions = await storage.getTransactions(userId);
+        const existingRecurringTransactions = await storage.getRecurringTransactions(userId);
+
+        for (const cat of existingCategories) {
+          await storage.deleteCategory(cat.id);
+        }
+        for (const sub of existingSubCategories) {
+          await storage.deleteSubCategory(sub.id);
+        }
+        for (const trans of existingTransactions) {
+          await storage.deleteTransaction(trans.id);
+        }
+        for (const rec of existingRecurringTransactions) {
+          await storage.deleteRecurringTransaction(rec.id);
+        }
+      }
+
+      let importedAccounts = 0;
+      let importedCategories = 0;
+      let importedSubCategories = 0;
+      let importedTransactions = 0;
+      let importedRecurringTransactions = 0;
+
+      // Import accounts (merge mode: update existing, create new)
+      for (const account of accounts) {
+        try {
+          const existing = await storage.getAccounts(userId);
+          const found = existing.find(a => a.name === account.name);
+          if (found && merge) {
+            await storage.updateAccount(found.id, { balance: account.balance });
+            importedAccounts++;
+          } else if (!found) {
+            await storage.createAccount(userId, { name: account.name, balance: account.balance });
+            importedAccounts++;
+          }
+        } catch (err) {
+          console.error('Error importing account:', err);
+        }
+      }
+
+      // Import categories
+      const categoryMap = new Map<string, number>();
+      for (const category of categories) {
+        try {
+          const existing = await storage.getCategories(userId);
+          const found = existing.find(c => c.name === category.name);
+          if (!found) {
+            const created = await storage.createCategory(userId, { name: category.name });
+            categoryMap.set(category.name, created.id);
+            importedCategories++;
+          } else if (merge) {
+            categoryMap.set(category.name, found.id);
+          }
+        } catch (err) {
+          console.error('Error importing category:', err);
+        }
+      }
+
+      // Import subcategories
+      const subCategoryMap = new Map<string, number>();
+      for (const subCategory of subCategories) {
+        try {
+          const categoryName = categories.find(c => c.id === subCategory.categoryId)?.name;
+          if (categoryName) {
+            const newCategoryId = categoryMap.get(categoryName);
+            if (newCategoryId) {
+              const existing = await storage.getSubCategories(userId);
+              const found = existing.find(s => s.name === subCategory.name && s.categoryId === newCategoryId);
+              if (!found) {
+                const created = await storage.createSubCategory(userId, { categoryId: newCategoryId, name: subCategory.name });
+                subCategoryMap.set(`${categoryName}:${subCategory.name}`, created.id);
+                importedSubCategories++;
+              } else if (merge) {
+                subCategoryMap.set(`${categoryName}:${subCategory.name}`, found.id);
+              }
+            }
+          }
+        } catch (err) {
+          console.error('Error importing subcategory:', err);
+        }
+      }
+
+      // Import transactions
+      const userAccounts = await storage.getAccounts(userId);
+      for (const transaction of transactions) {
+        try {
+          const account = userAccounts.find(a => a.name === (accounts.find(acc => acc.id === transaction.accountId)?.name));
+          if (account) {
+            let categoryId = null;
+            let subCategoryId = null;
+
+            if (transaction.categoryId) {
+              const categoryName = categories.find(c => c.id === transaction.categoryId)?.name;
+              if (categoryName) {
+                categoryId = categoryMap.get(categoryName) || null;
+              }
+            }
+
+            if (transaction.subCategoryId && categoryId) {
+              const subCategoryName = subCategories.find(s => s.id === transaction.subCategoryId)?.name;
+              const categoryName = categories.find(c => c.id === transaction.categoryId)?.name;
+              if (subCategoryName && categoryName) {
+                subCategoryId = subCategoryMap.get(`${categoryName}:${subCategoryName}`) || null;
+              }
+            }
+
+            await storage.createTransaction(userId, {
+              accountId: account.id,
+              amount: transaction.amount,
+              description: transaction.description,
+              categoryId,
+              subCategoryId,
+              date: transaction.date,
+            });
+            importedTransactions++;
+          }
+        } catch (err) {
+          console.error('Error importing transaction:', err);
+        }
+      }
+
+      // Import recurring transactions
+      for (const recurringTransaction of recurringTransactions) {
+        try {
+          const account = userAccounts.find(a => a.name === (accounts.find(acc => acc.id === recurringTransaction.accountId)?.name));
+          if (account) {
+            let categoryId = null;
+            let subCategoryId = null;
+
+            if (recurringTransaction.categoryId) {
+              const categoryName = categories.find(c => c.id === recurringTransaction.categoryId)?.name;
+              if (categoryName) {
+                categoryId = categoryMap.get(categoryName) || null;
+              }
+            }
+
+            if (recurringTransaction.subCategoryId && categoryId) {
+              const subCategoryName = subCategories.find(s => s.id === recurringTransaction.subCategoryId)?.name;
+              const categoryName = categories.find(c => c.id === recurringTransaction.categoryId)?.name;
+              if (subCategoryName && categoryName) {
+                subCategoryId = subCategoryMap.get(`${categoryName}:${subCategoryName}`) || null;
+              }
+            }
+
+            await storage.createRecurringTransaction(userId, {
+              accountId: account.id,
+              amount: recurringTransaction.amount,
+              description: recurringTransaction.description,
+              categoryId,
+              subCategoryId,
+              frequency: recurringTransaction.frequency,
+              startDate: recurringTransaction.startDate,
+              endDate: recurringTransaction.endDate || null,
+              nextDueDate: recurringTransaction.nextDueDate,
+              isActive: recurringTransaction.isActive !== undefined ? recurringTransaction.isActive : true,
+            });
+            importedRecurringTransactions++;
+          }
+        } catch (err) {
+          console.error('Error importing recurring transaction:', err);
+        }
+      }
+
+      await createAuditLog(userId, 'import', 'budget', undefined, { 
+        accounts: importedAccounts,
+        categories: importedCategories,
+        transactions: importedTransactions,
+        merge,
+      }, req);
+      logBackend('IMPORT_BUDGET', 'success', { 
+        accounts: importedAccounts,
+        categories: importedCategories,
+        subCategories: importedSubCategories,
+        transactions: importedTransactions,
+        recurringTransactions: importedRecurringTransactions,
+      });
+      res.json({
+        imported: {
+          accounts: importedAccounts,
+          categories: importedCategories,
+          subCategories: importedSubCategories,
+          transactions: importedTransactions,
+          recurringTransactions: importedRecurringTransactions,
+        },
+      });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('IMPORT_BUDGET', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('IMPORT_BUDGET', 'error', { error: String(err) });
+      res.status(500).json({ message: err instanceof Error ? err.message : 'Server error' });
+    }
+  });
+
+  // Todo List Routes
+  app.get('/api/todos', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    try {
+      const todos = await storage.getTodos(userId);
+      res.json(todos);
+    } catch (err) {
+      logBackend('GET_TODOS', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.post('/api/todos', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    logBackend('CREATE_TODO', 'start', { userId, body: req.body });
+    try {
+      const input = z.object({
+        title: z.string().min(1),
+        description: z.string().nullable().optional(),
+        priority: z.enum(['low', 'medium', 'high']).optional(),
+        dueDate: z.string().nullable().optional(),
+        completed: z.boolean().optional(),
+      }).parse(req.body);
+      const todo = await storage.createTodo(userId, input);
+      await createAuditLog(userId, 'create', 'todo', todo.id, { title: todo.title }, req);
+      logBackend('CREATE_TODO', 'success', { todoId: todo.id });
+      res.status(201).json(todo);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('CREATE_TODO', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('CREATE_TODO', 'error', { error: String(err) });
+      res.status(500).json({ message: err instanceof Error ? err.message : 'Server error' });
+    }
+  });
+
+  app.put('/api/todos/:id', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const todoId = Number(req.params.id);
+    logBackend('UPDATE_TODO', 'start', { userId, todoId, body: req.body });
+    try {
+      const todo = await storage.getTodo(todoId);
+      if (!todo) {
+        return res.status(404).json({ message: 'Todo not found' });
+      }
+      if (todo.userId !== userId) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+      const input = z.object({
+        title: z.string().min(1).optional(),
+        description: z.string().nullable().optional(),
+        priority: z.enum(['low', 'medium', 'high']).optional(),
+        dueDate: z.string().nullable().optional(),
+        completed: z.boolean().optional(),
+      }).parse(req.body);
+      const updated = await storage.updateTodo(todoId, input);
+      await createAuditLog(userId, 'update', 'todo', todoId, input, req);
+      logBackend('UPDATE_TODO', 'success', { todoId });
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('UPDATE_TODO', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('UPDATE_TODO', 'error', { error: String(err) });
+      res.status(500).json({ message: err instanceof Error ? err.message : 'Server error' });
+    }
+  });
+
+  app.delete('/api/todos/:id', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const todoId = Number(req.params.id);
+    logBackend('DELETE_TODO', 'start', { userId, todoId });
+    try {
+      const todo = await storage.getTodo(todoId);
+      if (!todo) {
+        return res.status(404).json({ message: 'Todo not found' });
+      }
+      if (todo.userId !== userId) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+      await storage.deleteTodo(todoId);
+      await createAuditLog(userId, 'delete', 'todo', todoId, { title: todo.title }, req);
+      logBackend('DELETE_TODO', 'success', { todoId });
+      res.status(204).send();
+    } catch (err) {
+      logBackend('DELETE_TODO', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  // Calendar Events Routes
+  app.get('/api/calendar/events', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    try {
+      const filters = {
+        startDate: req.query.startDate as string | undefined,
+        endDate: req.query.endDate as string | undefined,
+      };
+      const events = await storage.getCalendarEvents(userId, filters);
+      res.json(events);
+    } catch (err) {
+      logBackend('GET_CALENDAR_EVENTS', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.post('/api/calendar/events', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    logBackend('CREATE_CALENDAR_EVENT', 'start', { userId, body: req.body });
+    try {
+      const input = z.object({
+        title: z.string().min(1),
+        description: z.string().nullable().optional(),
+        date: z.string(),
+        time: z.string().nullable().optional(),
+      }).parse(req.body);
+      const event = await storage.createCalendarEvent(userId, input);
+      await createAuditLog(userId, 'create', 'calendarEvent', event.id, { title: event.title }, req);
+      logBackend('CREATE_CALENDAR_EVENT', 'success', { eventId: event.id });
+      res.status(201).json(event);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('CREATE_CALENDAR_EVENT', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('CREATE_CALENDAR_EVENT', 'error', { error: String(err) });
+      res.status(500).json({ message: err instanceof Error ? err.message : 'Server error' });
+    }
+  });
+
+  app.put('/api/calendar/events/:id', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const eventId = Number(req.params.id);
+    logBackend('UPDATE_CALENDAR_EVENT', 'start', { userId, eventId, body: req.body });
+    try {
+      const event = await storage.getCalendarEvent(eventId);
+      if (!event) {
+        return res.status(404).json({ message: 'Calendar event not found' });
+      }
+      if (event.userId !== userId) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+      const input = z.object({
+        title: z.string().min(1).optional(),
+        description: z.string().nullable().optional(),
+        date: z.string().optional(),
+        time: z.string().nullable().optional(),
+      }).parse(req.body);
+      const updated = await storage.updateCalendarEvent(eventId, input);
+      await createAuditLog(userId, 'update', 'calendarEvent', eventId, input, req);
+      logBackend('UPDATE_CALENDAR_EVENT', 'success', { eventId });
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('UPDATE_CALENDAR_EVENT', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('UPDATE_CALENDAR_EVENT', 'error', { error: String(err) });
+      res.status(500).json({ message: err instanceof Error ? err.message : 'Server error' });
+    }
+  });
+
+  app.delete('/api/calendar/events/:id', requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const eventId = Number(req.params.id);
+    logBackend('DELETE_CALENDAR_EVENT', 'start', { userId, eventId });
+    try {
+      const event = await storage.getCalendarEvent(eventId);
+      if (!event) {
+        return res.status(404).json({ message: 'Calendar event not found' });
+      }
+      if (event.userId !== userId) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+      await storage.deleteCalendarEvent(eventId);
+      await createAuditLog(userId, 'delete', 'calendarEvent', eventId, { title: event.title }, req);
+      logBackend('DELETE_CALENDAR_EVENT', 'success', { eventId });
+      res.status(204).send();
+    } catch (err) {
+      logBackend('DELETE_CALENDAR_EVENT', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
   console.log("[STORAGE] File-based storage initialized with role-based access control");
 
   return httpServer;
