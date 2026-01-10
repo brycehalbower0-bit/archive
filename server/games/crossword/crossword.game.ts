@@ -1,7 +1,7 @@
 import type { GameType, Difficulty } from "@shared/schema";
 import type { IGame, GameState, GamePuzzle, MoveValidationResult, MoveResult, DifficultyConfig } from "../game.interface";
 import { getDifficultyConfig } from "../difficulty";
-import { getWordList } from "../word-api";
+import { getDeterministicWordList } from "../word-api";
 import type { CrosswordState, CrosswordMove } from "./crossword.types";
 
 /**
@@ -24,51 +24,102 @@ export class CrosswordGame implements IGame {
       grid.push(new Array(gridSize).fill(null));
     }
     
-    // Place a few simple words
-    const words = await getWordList(5, wordCount);
+    // Use deterministic word selection for daily puzzles
+    const words = await getDeterministicWordList(5, wordCount, puzzleId);
     const clues = {
       across: [],
       down: [],
     };
     
-    // Place first word horizontally
+    // Generate seed from puzzleId for deterministic grid placement
+    const seed = puzzleId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    let seedValue = seed;
+    const seededRandom = () => {
+      seedValue = (seedValue * 9301 + 49297) % 233280;
+      return seedValue / 233280;
+    };
+    
+    // Place a few simple words deterministically
+    // For daily puzzles, ensure consistent placement
     if (words.length > 0) {
       const firstWord = words[0].toUpperCase();
-      for (let i = 0; i < firstWord.length && i < gridSize; i++) {
-        grid[2][i] = firstWord[i];
+      // Ensure word fits in grid
+      if (firstWord.length <= gridSize) {
+        const startRow = Math.floor(seededRandom() * Math.max(1, gridSize - firstWord.length + 1));
+        const startCol = Math.floor(seededRandom() * Math.max(1, gridSize - firstWord.length + 1));
+        
+        for (let i = 0; i < firstWord.length && (startCol + i) < gridSize; i++) {
+          grid[startRow][startCol + i] = firstWord[i];
+        }
+        clues.across.push({
+          number: 1,
+          clue: `A ${firstWord.length}-letter word`,
+          answer: firstWord,
+          positions: Array.from({ length: firstWord.length }, (_, i) => ({ row: startRow, col: startCol + i })),
+        });
       }
-      clues.across.push({
-        number: 1,
-        clue: `A ${firstWord.length}-letter word`,
-        answer: firstWord,
-        positions: Array.from({ length: firstWord.length }, (_, i) => ({ row: 2, col: i })),
-      });
     }
     
-    // Place second word vertically
-    if (words.length > 1) {
+    // Place second word vertically (try to intersect with first)
+    if (words.length > 1 && clues.across.length > 0) {
       const secondWord = words[1].toUpperCase();
-      for (let i = 0; i < secondWord.length && i < gridSize; i++) {
-        if (i === 0 && grid[2][0]) {
-          // Intersection
-          grid[2 + i][0] = grid[2][0];
-        } else {
-          grid[2 + i][0] = secondWord[i];
+      if (secondWord.length <= gridSize) {
+        const firstClue = clues.across[0];
+        // Try to intersect at first word's first letter
+        const intersectRow = firstClue.positions[0].row;
+        const intersectCol = firstClue.positions[0].col;
+        
+        // Place vertically starting from or before the intersection
+        const startRow = Math.max(0, intersectRow - Math.floor(seededRandom() * Math.min(secondWord.length - 1, intersectRow + 1)));
+        const endRow = startRow + secondWord.length;
+        
+        if (endRow <= gridSize) {
+          for (let i = 0; i < secondWord.length; i++) {
+            const row = startRow + i;
+            if (row === intersectRow && intersectCol < gridSize) {
+              // Intersection - letter should match
+              if (grid[row][intersectCol] === secondWord[i]) {
+                grid[row][intersectCol] = secondWord[i]; // Keep existing
+              } else {
+                // If letters don't match, place word starting from intersection
+                grid[row][intersectCol] = secondWord[i];
+              }
+            } else if (row < gridSize && intersectCol < gridSize) {
+              grid[row][intersectCol] = secondWord[i];
+            }
+          }
+          clues.down.push({
+            number: 2,
+            clue: `A ${secondWord.length}-letter word`,
+            answer: secondWord,
+            positions: Array.from({ length: secondWord.length }, (_, i) => ({ row: startRow + i, col: intersectCol })),
+          });
         }
       }
-      clues.down.push({
-        number: 2,
-        clue: `A ${secondWord.length}-letter word`,
-        answer: secondWord,
-        positions: Array.from({ length: secondWord.length }, (_, i) => ({ row: 2 + i, col: 0 })),
-      });
+    } else if (words.length > 1) {
+      // If no first word was placed, place second word vertically
+      const secondWord = words[1].toUpperCase();
+      if (secondWord.length <= gridSize) {
+        const startRow = Math.floor(seededRandom() * Math.max(1, gridSize - secondWord.length + 1));
+        const startCol = Math.floor(seededRandom() * gridSize);
+        
+        for (let i = 0; i < secondWord.length && (startRow + i) < gridSize; i++) {
+          grid[startRow + i][startCol] = secondWord[i];
+        }
+        clues.down.push({
+          number: 1,
+          clue: `A ${secondWord.length}-letter word`,
+          answer: secondWord,
+          positions: Array.from({ length: secondWord.length }, (_, i) => ({ row: startRow + i, col: startCol })),
+        });
+      }
     }
     
-    // Fill remaining cells with random letters for visual purposes
+    // Fill remaining cells with deterministic random letters
     for (let i = 0; i < gridSize; i++) {
       for (let j = 0; j < gridSize; j++) {
         if (grid[i][j] === null) {
-          grid[i][j] = String.fromCharCode(65 + Math.floor(Math.random() * 26));
+          grid[i][j] = String.fromCharCode(65 + Math.floor(seededRandom() * 26));
         }
       }
     }
@@ -80,7 +131,7 @@ export class CrosswordGame implements IGame {
       config: config.params,
       metadata: {
         gridSize,
-        wordCount,
+        wordCount: clues.across.length + clues.down.length, // Actual placed word count
       },
     };
   }
@@ -107,8 +158,38 @@ export class CrosswordGame implements IGame {
     let newState = { ...crosswordState };
     const newAnswers = new Map(crosswordState.userAnswers);
     
-    if (crosswordMove.type === 'fill' && crosswordMove.clueId && crosswordMove.answer) {
-      newAnswers.set(crosswordMove.clueId, crosswordMove.answer.toUpperCase());
+    // Helper function to generate consistent clue ID
+    const getClueId = (clue: { number: number; positions: Array<{ row: number; col: number }> }): string => {
+      return `${clue.number}-${clue.positions[0].row}-${clue.positions[0].col}`;
+    };
+    
+    if (crosswordMove.type === 'fill' && crosswordMove.answer) {
+      // Try to find the clue by clueId if provided, otherwise use the first unanswered clue
+      let clueId: string;
+      
+      if (crosswordMove.clueId) {
+        clueId = crosswordMove.clueId;
+      } else {
+        // Find clue by matching answer format or use first unanswered
+        const allClues = [...crosswordState.clues.across, ...crosswordState.clues.down];
+        const matchingClue = allClues.find(clue => {
+          const id = getClueId(clue);
+          const existingAnswer = newAnswers.get(id);
+          return !existingAnswer || existingAnswer !== clue.answer;
+        });
+        
+        if (matchingClue) {
+          clueId = getClueId(matchingClue);
+        } else {
+          // Fallback: use first clue if none found
+          const firstClue = [...crosswordState.clues.across, ...crosswordState.clues.down][0];
+          clueId = firstClue ? getClueId(firstClue) : '';
+        }
+      }
+      
+      if (clueId) {
+        newAnswers.set(clueId, crosswordMove.answer.toUpperCase().trim());
+      }
     } else if (crosswordMove.type === 'clear' && crosswordMove.clueId) {
       newAnswers.delete(crosswordMove.clueId);
     }
@@ -118,14 +199,16 @@ export class CrosswordGame implements IGame {
     // Check if all clues are answered correctly
     const allClues = [...crosswordState.clues.across, ...crosswordState.clues.down];
     const allCorrect = allClues.every(clue => {
-      const userAnswer = newAnswers.get(`${clue.number}-${clue.positions[0].row}-${clue.positions[0].col}`);
+      const clueId = getClueId(clue);
+      const userAnswer = newAnswers.get(clueId);
       return userAnswer === clue.answer;
     });
     
     return {
       newState,
       feedback: { correctClues: allClues.filter(clue => {
-        const userAnswer = newAnswers.get(`${clue.number}-${clue.positions[0].row}-${clue.positions[0].col}`);
+        const clueId = getClueId(clue);
+        const userAnswer = newAnswers.get(clueId);
         return userAnswer === clue.answer;
       }).length },
       won: allCorrect,
@@ -137,8 +220,14 @@ export class CrosswordGame implements IGame {
     const crosswordState = state as CrosswordState;
     const allClues = [...crosswordState.clues.across, ...crosswordState.clues.down];
     
+    // Helper function to generate consistent clue ID
+    const getClueId = (clue: { number: number; positions: Array<{ row: number; col: number }> }): string => {
+      return `${clue.number}-${clue.positions[0].row}-${clue.positions[0].col}`;
+    };
+    
     return allClues.every(clue => {
-      const userAnswer = crosswordState.userAnswers.get(`${clue.number}-${clue.positions[0].row}-${clue.positions[0].col}`);
+      const clueId = getClueId(clue);
+      const userAnswer = crosswordState.userAnswers.get(clueId);
       return userAnswer === clue.answer;
     });
   }
@@ -150,8 +239,15 @@ export class CrosswordGame implements IGame {
   getHint(state: GameState): unknown | null {
     const crosswordState = state as CrosswordState;
     const allClues = [...crosswordState.clues.across, ...crosswordState.clues.down];
+    
+    // Helper function to generate consistent clue ID
+    const getClueId = (clue: { number: number; positions: Array<{ row: number; col: number }> }): string => {
+      return `${clue.number}-${clue.positions[0].row}-${clue.positions[0].col}`;
+    };
+    
     const unansweredClue = allClues.find(clue => {
-      const userAnswer = crosswordState.userAnswers.get(`${clue.number}-${clue.positions[0].row}-${clue.positions[0].col}`);
+      const clueId = getClueId(clue);
+      const userAnswer = crosswordState.userAnswers.get(clueId);
       return !userAnswer || userAnswer !== clue.answer;
     });
     

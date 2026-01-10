@@ -43,9 +43,33 @@ export default function GameContainer({
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [showHintDialog, setShowHintDialog] = useState(false);
   const [hint, setHint] = useState<unknown>(null);
-  const [practiceScore, setPracticeScore] = useState({ wins: 0, losses: 0, currentDifficulty: difficulty });
+  
+  // Initialize practice score lazily using a function (loaded from localStorage)
+  const [practiceScore, setPracticeScore] = useState(() => {
+    if (mode === 'practice' && typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem(`practiceScore_${gameType}`);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          const validDifficulties: Difficulty[] = ['easy', 'medium', 'hard', 'expert'];
+          const validDifficulty = validDifficulties.includes(parsed.currentDifficulty) 
+            ? parsed.currentDifficulty 
+            : difficulty;
+          return { 
+            wins: typeof parsed.wins === 'number' ? parsed.wins : 0,
+            losses: typeof parsed.losses === 'number' ? parsed.losses : 0,
+            currentDifficulty: validDifficulty
+          };
+        }
+      } catch (e) {
+        console.error('Failed to load practice score:', e);
+      }
+    }
+    return { wins: 0, losses: 0, currentDifficulty: difficulty };
+  });
   const [showCompletionDialog, setShowCompletionDialog] = useState(false);
   const [lastGameResult, setLastGameResult] = useState<{ won: boolean; attempts: number } | null>(null);
+  const [isTransitioning, setIsTransitioning] = useState(false);
   
   const queryClient = useQueryClient();
   const startGame = useStartGameSession();
@@ -74,13 +98,39 @@ export default function GameContainer({
     ? gauntlet.games.find(g => g.order === gameOrder)?.puzzleId
     : undefined;
 
-  // Initialize practice score from URL difficulty (only on mount or when difficulty changes externally)
+  // Reload practice score when mode/gameType changes (but not on initial mount)
   useEffect(() => {
-    if (mode === 'practice') {
-      setPracticeScore(prev => ({ ...prev, currentDifficulty: difficulty }));
+    if (mode === 'practice' && typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem(`practiceScore_${gameType}`);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          const validDifficulties: Difficulty[] = ['easy', 'medium', 'hard', 'expert'];
+          const validDifficulty = validDifficulties.includes(parsed.currentDifficulty) 
+            ? parsed.currentDifficulty 
+            : difficulty;
+          setPracticeScore(prev => ({
+            wins: typeof parsed.wins === 'number' ? parsed.wins : prev.wins,
+            losses: typeof parsed.losses === 'number' ? parsed.losses : prev.losses,
+            currentDifficulty: validDifficulty
+          }));
+        }
+      } catch (e) {
+        console.error('Failed to load practice score:', e);
+      }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, difficulty]); // Only depend on mode and difficulty, not practiceScore to avoid infinite loop
+  }, [mode, gameType, difficulty]); // Reload when switching game type or mode
+  
+  // Save practice score to localStorage whenever it changes
+  useEffect(() => {
+    if (mode === 'practice' && typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(`practiceScore_${gameType}`, JSON.stringify(practiceScore));
+      } catch (e) {
+        console.error('Failed to save practice score:', e);
+      }
+    }
+  }, [practiceScore, mode, gameType]);
 
   // Start game session on mount
   useEffect(() => {
@@ -89,8 +139,8 @@ export default function GameContainer({
       return;
     }
 
-    // Don't start new game if completion dialog is showing (user might click "Next Game")
-    if (showCompletionDialog) {
+    // Don't start new game if completion dialog is showing or transitioning
+    if (showCompletionDialog || isTransitioning) {
       return;
     }
 
@@ -108,12 +158,18 @@ export default function GameContainer({
         puzzleDate: date,
         puzzleId,
       }, {
-        onSuccess: (data) => {
-          setSessionId(data.id);
-        },
+      onSuccess: (data) => {
+        setSessionId(data.id);
+        setIsTransitioning(false);
+        // Close completion dialog when new game successfully starts
+        if (mode === 'practice' && showCompletionDialog) {
+          setShowCompletionDialog(false);
+          setLastGameResult(null);
+        }
+      },
       });
     }
-  }, [user, gameType, mode, difficulty, puzzleDate, gauntletPuzzleId, gauntletLoading, practiceScore.currentDifficulty, sessionId, startGame.isPending, startGame.isSuccess, showCompletionDialog]);
+  }, [user, gameType, mode, difficulty, puzzleDate, gauntletPuzzleId, gauntletLoading, practiceScore.currentDifficulty, sessionId, startGame.isPending, startGame.isSuccess, showCompletionDialog, isTransitioning]);
 
   // Adaptive difficulty calculation for practice mode
   const calculateNextDifficulty = (currentDifficulty: Difficulty, won: boolean, recentWins: number, recentLosses: number): Difficulty => {
@@ -204,20 +260,15 @@ export default function GameContainer({
   };
 
   const handleNextPracticeGame = () => {
-    setShowCompletionDialog(false);
-    setLastGameResult(null);
-    setSessionId(null); // Reset session ID to trigger new game generation
+    // Keep dialog open during transition, just show loading state
+    setIsTransitioning(true);
     
-    // Update URL with new difficulty and trigger re-render
-    const nextDifficulty = practiceScore.currentDifficulty;
-    const newUrl = `/games/${gameType}?mode=practice&difficulty=${nextDifficulty}`;
-    navigate(newUrl, { replace: true });
+    // Reset session ID and clear query cache to trigger new game generation
+    setSessionId(null);
+    queryClient.removeQueries({ queryKey: [api.games.sessions.get.path] });
     
-    // Small delay to ensure state is reset before starting new game
-    setTimeout(() => {
-      // The useEffect will pick up the change and start a new game
-      queryClient.invalidateQueries({ queryKey: [api.games.sessions.get.path] });
-    }, 100);
+    // Don't close dialog immediately - wait for new game to start
+    // The dialog will close automatically when the new game is ready
   };
 
   const handleExitPractice = () => {
@@ -264,10 +315,15 @@ export default function GameContainer({
     }
   };
 
-  if (sessionLoading || startGame.isPending || !session || (mode === 'gauntlet' && gauntletLoading)) {
+  if (sessionLoading || startGame.isPending || !session || (mode === 'gauntlet' && gauntletLoading) || isTransitioning) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="text-center space-y-4">
+          <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
+          {isTransitioning && mode === 'practice' && (
+            <p className="text-muted-foreground">Starting next practice game...</p>
+          )}
+        </div>
       </div>
     );
   }
@@ -326,11 +382,21 @@ export default function GameContainer({
 
         {/* Practice Mode Completion Dialog */}
         {mode === 'practice' && (
-          <Dialog open={showCompletionDialog} onOpenChange={setShowCompletionDialog}>
-            <DialogContent>
+          <Dialog open={showCompletionDialog} onOpenChange={(open) => {
+            // Prevent closing during transition
+            if (!isTransitioning) {
+              setShowCompletionDialog(open);
+            }
+          }}>
+            <DialogContent className="sm:max-w-md">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
-                  {lastGameResult?.won ? (
+                  {isTransitioning ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                      Starting Next Game...
+                    </>
+                  ) : lastGameResult?.won ? (
                     <>
                       <TrendingUp className="h-5 w-5 text-green-500" />
                       Practice Game Completed!
@@ -343,62 +409,96 @@ export default function GameContainer({
                   )}
                 </DialogTitle>
                 <DialogDescription>
-                  {lastGameResult?.won 
-                    ? `Great job! You completed this practice game in ${lastGameResult.attempts} attempt${lastGameResult.attempts !== 1 ? 's' : ''}.`
-                    : 'Keep practicing! You\'ll get it next time.'}
+                  {isTransitioning ? (
+                    `Preparing ${gameType.charAt(0).toUpperCase() + gameType.slice(1)} at ${practiceScore.currentDifficulty} difficulty...`
+                  ) : lastGameResult?.won ? (
+                    `Great job! You completed this practice game in ${lastGameResult.attempts} attempt${lastGameResult.attempts !== 1 ? 's' : ''}.`
+                  ) : (
+                    'Keep practicing! You\'ll get it next time.'
+                  )}
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-4 py-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="p-3 rounded-lg border bg-muted/30">
-                    <div className="text-sm text-muted-foreground">Practice Score</div>
-                    <div className="text-2xl font-bold">{practiceScore.wins}W / {practiceScore.losses}L</div>
-                  </div>
-                  <div className="p-3 rounded-lg border bg-muted/30">
-                    <div className="text-sm text-muted-foreground">Next Difficulty</div>
-                    <div className="text-2xl font-bold capitalize flex items-center gap-2">
-                      {practiceScore.currentDifficulty}
-                      {(() => {
-                        const difficultyOrder: Difficulty[] = ['easy', 'medium', 'hard', 'expert'];
-                        const currentIdx = difficultyOrder.indexOf(difficulty);
-                        const nextIdx = difficultyOrder.indexOf(practiceScore.currentDifficulty);
-                        if (nextIdx > currentIdx) {
-                          return <TrendingUp className="h-4 w-4 text-green-500" />;
-                        } else if (nextIdx < currentIdx) {
-                          return <TrendingDown className="h-4 w-4 text-orange-500" />;
-                        }
-                        return null;
-                      })()}
+              {!isTransitioning && (
+                <div className="space-y-4 py-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-3 rounded-lg border bg-muted/30">
+                      <div className="text-sm text-muted-foreground">Practice Score</div>
+                      <div className="text-2xl font-bold">{practiceScore.wins}W / {practiceScore.losses}L</div>
+                    </div>
+                    <div className="p-3 rounded-lg border bg-muted/30">
+                      <div className="text-sm text-muted-foreground">Next Difficulty</div>
+                      <div className="text-2xl font-bold capitalize flex items-center gap-2">
+                        {practiceScore.currentDifficulty}
+                        {(() => {
+                          const difficultyOrder: Difficulty[] = ['easy', 'medium', 'hard', 'expert'];
+                          const currentIdx = difficultyOrder.indexOf(difficulty);
+                          const nextIdx = difficultyOrder.indexOf(practiceScore.currentDifficulty);
+                          if (nextIdx > currentIdx) {
+                            return <TrendingUp className="h-4 w-4 text-green-500" />;
+                          } else if (nextIdx < currentIdx) {
+                            return <TrendingDown className="h-4 w-4 text-orange-500" />;
+                          }
+                          return null;
+                        })()}
+                      </div>
                     </div>
                   </div>
+                  {(() => {
+                    const difficultyOrder: Difficulty[] = ['easy', 'medium', 'hard', 'expert'];
+                    const currentIdx = difficultyOrder.indexOf(difficulty);
+                    const nextIdx = difficultyOrder.indexOf(practiceScore.currentDifficulty);
+                    if (nextIdx > currentIdx) {
+                      return (
+                        <div className="text-sm text-muted-foreground p-2 rounded bg-green-500/10 border border-green-500/20">
+                          Difficulty increased based on your performance!
+                        </div>
+                      );
+                    } else if (nextIdx < currentIdx) {
+                      return (
+                        <div className="text-sm text-muted-foreground p-2 rounded bg-orange-500/10 border border-orange-500/20">
+                          Difficulty adjusted to help you improve.
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
                 </div>
-                {(() => {
-                  const difficultyOrder: Difficulty[] = ['easy', 'medium', 'hard', 'expert'];
-                  const currentIdx = difficultyOrder.indexOf(difficulty);
-                  const nextIdx = difficultyOrder.indexOf(practiceScore.currentDifficulty);
-                  if (nextIdx > currentIdx) {
-                    return (
-                      <div className="text-sm text-muted-foreground p-2 rounded bg-green-500/10 border border-green-500/20">
-                        Difficulty increased based on your performance!
-                      </div>
-                    );
-                  } else if (nextIdx < currentIdx) {
-                    return (
-                      <div className="text-sm text-muted-foreground p-2 rounded bg-orange-500/10 border border-orange-500/20">
-                        Difficulty adjusted to help you improve.
-                      </div>
-                    );
-                  }
-                  return null;
-                })()}
-              </div>
+              )}
+              {isTransitioning && (
+                <div className="py-8 flex flex-col items-center justify-center space-y-4">
+                  <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                  <div className="text-center space-y-2">
+                    <p className="font-medium">Loading next game...</p>
+                    <p className="text-sm text-muted-foreground capitalize">
+                      {gameType} • {practiceScore.currentDifficulty} difficulty
+                    </p>
+                  </div>
+                </div>
+              )}
               <DialogFooter className="flex gap-2">
-                <Button variant="outline" onClick={handleExitPractice}>
+                <Button 
+                  variant="outline" 
+                  onClick={handleExitPractice}
+                  disabled={isTransitioning}
+                >
                   Exit Practice
                 </Button>
-                <Button onClick={handleNextPracticeGame} className="flex items-center gap-2">
-                  <RefreshCw className="h-4 w-4" />
-                  Next Game
+                <Button 
+                  onClick={handleNextPracticeGame} 
+                  className="flex items-center gap-2"
+                  disabled={isTransitioning || startGame.isPending}
+                >
+                  {isTransitioning ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Starting...
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw className="h-4 w-4" />
+                      Next Game
+                    </>
+                  )}
                 </Button>
               </DialogFooter>
             </DialogContent>

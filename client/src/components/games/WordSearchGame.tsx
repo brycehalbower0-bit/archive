@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { GameSession } from "@shared/schema";
+import { CompletionIndicator } from "./CompletionIndicator";
 
 interface WordSearchState {
   grid: string[][];
@@ -302,12 +303,12 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
         </Card>
       </div>
 
-      {session.completed && session.won && (
-        <Card className="bg-gradient-to-r from-green-500 to-emerald-500 border-green-600 text-white">
-          <div className="text-center text-lg font-semibold p-4">
-            🎉 Congratulations! You found all {state.words.length} words! 🎉
-          </div>
-        </Card>
+      {session.completed && (
+        <CompletionIndicator
+          won={session.won || false}
+          message={session.won ? `Congratulations! You found all ${state.words.length} words!` : undefined}
+          showAnimation={true}
+        />
       )}
     </div>
   );

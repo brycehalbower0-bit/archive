@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { GameSession } from "@shared/schema";
 import { CheckCircle2, XCircle, BookOpen } from "lucide-react";
+import { CompletionIndicator } from "./CompletionIndicator";
 import { apiRequest } from "@/lib/queryClient";
 import { api } from "@shared/routes";
 
@@ -188,28 +189,19 @@ export default function WordleGame({ session, onMove, onHint, disabled }: Wordle
         })}
       </div>
 
-      {/* Status Message */}
+      {/* Completion Indicator */}
       {session.completed && (
-        <Card className="p-4">
-          <div className="flex flex-col items-center gap-4">
-            <div className="flex items-center justify-center gap-2">
-              {session.won ? (
-                <>
-                  <CheckCircle2 className="h-5 w-5 text-green-500" />
-                  <p className="text-lg font-semibold text-green-500">
-                    Congratulations! You won in {session.attempts} attempt{session.attempts !== 1 ? 's' : ''}!
-                  </p>
-                </>
-              ) : (
-                <>
-                  <XCircle className="h-5 w-5 text-red-500" />
-                  <p className="text-lg font-semibold text-red-500">
-                    Game Over! The word was: <span className="font-mono">{state.word}</span>
-                  </p>
-                </>
-              )}
-            </div>
-            {wordDefinition ? (
+        <div className="space-y-4">
+          <CompletionIndicator
+            won={session.won || false}
+            attempts={session.attempts}
+            message={session.won 
+              ? `Congratulations! You won!` 
+              : `Game Over! The word was: ${state.word}`}
+            showAnimation={true}
+          />
+          {wordDefinition ? (
+            <div className="flex justify-center">
               <Button
                 variant="outline"
                 onClick={() => setShowDefinition(true)}
@@ -218,11 +210,11 @@ export default function WordleGame({ session, onMove, onHint, disabled }: Wordle
                 <BookOpen className="h-4 w-4" />
                 View Definition
               </Button>
-            ) : loadingDefinition ? (
-              <p className="text-sm text-muted-foreground">Loading definition...</p>
-            ) : null}
-          </div>
-        </Card>
+            </div>
+          ) : loadingDefinition ? (
+            <p className="text-center text-sm text-muted-foreground">Loading definition...</p>
+          ) : null}
+        </div>
       )}
 
       {/* Word Definition Dialog */}

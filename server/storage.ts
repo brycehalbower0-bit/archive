@@ -29,6 +29,8 @@ import {
   type GameStats,
   type DailyGauntlet,
   type GameLog,
+  type LeaderboardEntry,
+  type LeaderboardPeriod,
   type GameType,
   type GameMode,
   type CreateGameSessionRequest,
@@ -156,6 +158,25 @@ export interface IStorage {
   // Game Logs
   createGameLog(log: Omit<GameLog, "id" | "timestamp">): Promise<GameLog>;
   getGameLogs(filters?: { userId?: number; sessionId?: number; gameType?: GameType; limit?: number }): Promise<GameLog[]>;
+  
+  // Leaderboards
+  createLeaderboardEntry(entry: Omit<LeaderboardEntry, "id" | "createdAt" | "rank">): Promise<LeaderboardEntry>;
+  getLeaderboardEntries(filters?: { 
+    gameType?: GameType; 
+    mode?: GameMode; 
+    difficulty?: Difficulty; 
+    period?: LeaderboardPeriod;
+    puzzleDate?: string;
+    limit?: number;
+  }): Promise<{ entries: LeaderboardEntry[]; totalEntries: number }>;
+  getUserLeaderboardRank(userId: number, filters?: {
+    gameType?: GameType;
+    mode?: GameMode;
+    difficulty?: Difficulty;
+    period?: LeaderboardPeriod;
+  }): Promise<{ rank: number | null; entry: LeaderboardEntry | null; totalEntries: number }>;
+  deleteLeaderboardEntry(id: number): Promise<void>;
+  deleteLeaderboardEntries(filters?: { userId?: number; gameType?: GameType; period?: LeaderboardPeriod }): Promise<void>;
   
   // Data integrity
   performIntegrityCheck(): Promise<void>;
@@ -414,6 +435,7 @@ interface StorageData {
   gameStats: GameStats[];
   dailyGauntlets: DailyGauntlet[];
   gameLogs: GameLog[];
+  leaderboardEntries: LeaderboardEntry[];
   toolSettings: ToolSettings[];
   dashboardLayouts: DashboardLayout[];
   nextUserId: number;
@@ -430,6 +452,7 @@ interface StorageData {
   nextGameStatsId: number;
   nextDailyGauntletId: number;
   nextGameLogId: number;
+  nextLeaderboardEntryId: number;
   nextToolSettingsId: number;
   nextDashboardLayoutId: number;
 }
@@ -464,6 +487,7 @@ export class FileStorage implements IStorage {
       gameStats: [],
       dailyGauntlets: [],
       gameLogs: [],
+      leaderboardEntries: [],
       toolSettings: [],
       dashboardLayouts: [],
       nextUserId: 1,
@@ -480,6 +504,7 @@ export class FileStorage implements IStorage {
       nextGameStatsId: 1,
       nextDailyGauntletId: 1,
       nextGameLogId: 1,
+      nextLeaderboardEntryId: 1,
       nextToolSettingsId: 1,
       nextDashboardLayoutId: 1,
     };
@@ -681,6 +706,14 @@ export class FileStorage implements IStorage {
           parsed.nextGameLogId = 1;
           needsMigration = true;
         }
+        if (!parsed.leaderboardEntries) {
+          parsed.leaderboardEntries = [];
+          needsMigration = true;
+        }
+        if (!parsed.nextLeaderboardEntryId) {
+          parsed.nextLeaderboardEntryId = 1;
+          needsMigration = true;
+        }
         if (!parsed.toolSettings) {
           parsed.toolSettings = [];
           needsMigration = true;
@@ -714,6 +747,10 @@ export class FileStorage implements IStorage {
         if (parsed.gameLogs && parsed.gameLogs.length > 0) {
           const maxLogId = Math.max(...parsed.gameLogs.map((l: any) => l.id || 0));
           parsed.nextGameLogId = Math.max(parsed.nextGameLogId || 1, maxLogId + 1);
+        }
+        if (parsed.leaderboardEntries && parsed.leaderboardEntries.length > 0) {
+          const maxEntryId = Math.max(...parsed.leaderboardEntries.map((e: any) => e.id || 0));
+          parsed.nextLeaderboardEntryId = Math.max(parsed.nextLeaderboardEntryId || 1, maxEntryId + 1);
         }
         // Migrate GameStats to include timing fields
         if (parsed.gameStats && parsed.gameStats.length > 0) {
@@ -2748,6 +2785,208 @@ export class FileStorage implements IStorage {
     }
     
     return logs;
+  }
+
+  // Leaderboards
+  async createLeaderboardEntry(entryData: Omit<LeaderboardEntry, "id" | "createdAt" | "rank">): Promise<LeaderboardEntry> {
+    await this.ensureInitialized();
+    
+    // Get user for username
+    const user = this.data.users.find(u => u.id === entryData.userId);
+    if (!user) {
+      throw new Error(`User ${entryData.userId} not found`);
+    }
+    
+    const entry: LeaderboardEntry = {
+      id: this.data.nextLeaderboardEntryId++,
+      ...entryData,
+      username: user.username,
+      rank: 0, // Will be calculated when retrieved
+      createdAt: new Date().toISOString(),
+    };
+    
+    this.data.leaderboardEntries.push(entry);
+    await this.forceSave();
+    return entry;
+  }
+
+  async getLeaderboardEntries(filters?: { 
+    gameType?: GameType; 
+    mode?: GameMode; 
+    difficulty?: Difficulty; 
+    period?: LeaderboardPeriod;
+    puzzleDate?: string;
+    limit?: number;
+  }): Promise<{ entries: LeaderboardEntry[]; totalEntries: number }> {
+    await this.ensureInitialized();
+    
+    let entries = [...this.data.leaderboardEntries];
+    
+    // Filter by period
+    if (filters?.period) {
+      const now = new Date();
+      let startDate: Date;
+      
+      switch (filters.period) {
+        case 'daily':
+          startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          break;
+        case 'weekly':
+          const dayOfWeek = now.getDay();
+          startDate = new Date(now);
+          startDate.setDate(now.getDate() - dayOfWeek);
+          startDate.setHours(0, 0, 0, 0);
+          break;
+        case 'monthly':
+          startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+          break;
+        case 'all-time':
+          startDate = new Date(0); // Beginning of time
+          break;
+        default:
+          startDate = new Date(0);
+      }
+      
+      entries = entries.filter(entry => {
+        const entryDate = new Date(entry.submittedAt);
+        return entryDate >= startDate;
+      });
+    }
+    
+    // Apply other filters
+    if (filters?.gameType) {
+      entries = entries.filter(e => e.gameType === filters.gameType);
+    }
+    if (filters?.mode) {
+      entries = entries.filter(e => e.mode === filters.mode);
+    }
+    if (filters?.difficulty) {
+      entries = entries.filter(e => e.difficulty === filters.difficulty);
+    }
+    if (filters?.puzzleDate) {
+      entries = entries.filter(e => e.puzzleDate === filters.puzzleDate);
+    }
+    
+    // Only include won games for leaderboard
+    entries = entries.filter(e => e.won);
+    
+    // Sort by score (higher is better), then by duration (faster is better), then by attempts (fewer is better)
+    entries.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      if (a.duration !== null && b.duration !== null) {
+        if (a.duration !== b.duration) return a.duration - b.duration;
+      } else if (a.duration === null && b.duration !== null) return 1;
+      else if (a.duration !== null && b.duration === null) return -1;
+      if (a.attempts !== b.attempts) return a.attempts - b.attempts;
+      return new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime(); // Earlier submission wins ties
+    });
+    
+    const totalEntries = entries.length;
+    
+    // Assign ranks (1-based)
+    entries = entries.map((entry, index) => ({
+      ...entry,
+      rank: index + 1,
+    }));
+    
+    // Apply limit
+    if (filters?.limit !== undefined && filters.limit > 0) {
+      entries = entries.slice(0, filters.limit);
+    }
+    
+    return { entries, totalEntries };
+  }
+
+  async getUserLeaderboardRank(userId: number, filters?: {
+    gameType?: GameType;
+    mode?: GameMode;
+    difficulty?: Difficulty;
+    period?: LeaderboardPeriod;
+  }): Promise<{ rank: number | null; entry: LeaderboardEntry | null; totalEntries: number }> {
+    await this.ensureInitialized();
+    
+    const { entries, totalEntries } = await this.getLeaderboardEntries({ ...filters, limit: undefined });
+    
+    // Find user's best entry in the filtered list
+    const userEntries = entries.filter(e => e.userId === userId);
+    if (userEntries.length === 0) {
+      return { rank: null, entry: null, totalEntries };
+    }
+    
+    // Get the best entry (first one after sorting, which is highest rank)
+    const bestEntry = userEntries[0];
+    
+    return {
+      rank: bestEntry.rank || null,
+      entry: bestEntry,
+      totalEntries,
+    };
+  }
+
+  async deleteLeaderboardEntry(id: number): Promise<void> {
+    await this.ensureInitialized();
+    
+    const index = this.data.leaderboardEntries.findIndex(e => e.id === id);
+    if (index === -1) {
+      throw new Error(`Leaderboard entry ${id} not found`);
+    }
+    
+    this.data.leaderboardEntries.splice(index, 1);
+    await this.forceSave();
+  }
+
+  async deleteLeaderboardEntries(filters?: { userId?: number; gameType?: GameType; period?: LeaderboardPeriod }): Promise<void> {
+    await this.ensureInitialized();
+    
+    let entries = [...this.data.leaderboardEntries];
+    
+    if (filters?.userId !== undefined) {
+      entries = entries.filter(e => e.userId === filters.userId);
+    }
+    if (filters?.gameType) {
+      entries = entries.filter(e => e.gameType === filters.gameType);
+    }
+    if (filters?.period) {
+      const now = new Date();
+      let startDate: Date;
+      
+      switch (filters.period) {
+        case 'daily':
+          startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          break;
+        case 'weekly':
+          const dayOfWeek = now.getDay();
+          startDate = new Date(now);
+          startDate.setDate(now.getDate() - dayOfWeek);
+          startDate.setHours(0, 0, 0, 0);
+          break;
+        case 'monthly':
+          startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+          break;
+        case 'all-time':
+          // Delete all entries
+          this.data.leaderboardEntries = this.data.leaderboardEntries.filter(e => {
+            if (filters.userId !== undefined && e.userId !== filters.userId) return true;
+            if (filters.gameType && e.gameType !== filters.gameType) return true;
+            return false;
+          });
+          await this.forceSave();
+          return;
+        default:
+          await this.forceSave();
+          return;
+      }
+      
+      entries = entries.filter(entry => {
+        const entryDate = new Date(entry.submittedAt);
+        return entryDate >= startDate;
+      });
+    }
+    
+    // Remove filtered entries
+    const entryIds = new Set(entries.map(e => e.id));
+    this.data.leaderboardEntries = this.data.leaderboardEntries.filter(e => !entryIds.has(e.id));
+    await this.forceSave();
   }
 }
 

@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { GameSession } from "@shared/schema";
+import { CompletionIndicator } from "./CompletionIndicator";
 
 interface CrosswordState {
   grid: (string | null)[][];
@@ -180,10 +181,12 @@ export default function CrosswordGame({ session, onMove, disabled }: CrosswordGa
         </div>
       )}
 
-      {session.completed && session.won && (
-        <div className="text-center text-lg font-semibold text-green-500">
-          Congratulations! You completed the crossword!
-        </div>
+      {session.completed && (
+        <CompletionIndicator
+          won={session.won || false}
+          message={session.won ? "Congratulations! You completed the crossword!" : undefined}
+          showAnimation={true}
+        />
       )}
     </div>
   );

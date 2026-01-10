@@ -1,7 +1,7 @@
 import type { GameType, Difficulty } from "@shared/schema";
 import type { IGame, GameState, GamePuzzle, MoveValidationResult, MoveResult, DifficultyConfig } from "../game.interface";
 import { getDifficultyConfig } from "../difficulty";
-import { getWordList } from "../word-api";
+import { getDeterministicWordList } from "../word-api";
 import type { WordSearchState, WordSearchMove } from "./wordsearch.types";
 
 /**
@@ -21,30 +21,119 @@ export class WordSearchGame implements IGame {
     const maxWordLength = config.params.maxWordLength as number || 6;
     const allowDiagonal = config.params.allowDiagonal as boolean || false;
     
-    // Generate word list
+    // Generate deterministic word list for daily puzzles
     const avgLength = Math.floor((minWordLength + maxWordLength) / 2);
-    const words = await getWordList(avgLength, wordCount * 2);
-    const selectedWords = words.slice(0, wordCount).map(w => w.toUpperCase());
+    // Use deterministic word selection for consistent daily puzzles
+    const allWords = await getDeterministicWordList(avgLength, wordCount * 3, puzzleId);
+    // Filter words to fit within grid size and filter by length constraints
+    const selectedWords = allWords
+      .filter(w => w.length >= minWordLength && w.length <= maxWordLength && w.length <= gridSize)
+      .slice(0, wordCount)
+      .map(w => w.toUpperCase());
     
-    // Generate grid (simplified - just fill with random letters for now)
-    // In a full implementation, we'd place words in the grid first
-    const grid: string[][] = [];
+    // Generate grid and place words
+    const grid: (string | null)[][] = [];
     for (let i = 0; i < gridSize; i++) {
-      const row: string[] = [];
-      for (let j = 0; j < gridSize; j++) {
-        row.push(String.fromCharCode(65 + Math.floor(Math.random() * 26)));
-      }
-      grid.push(row);
+      grid.push(new Array(gridSize).fill(null));
     }
     
+    // Place words in the grid
+    const successfullyPlacedWords: string[] = [];
+    const seed = puzzleId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    let seedValue = seed;
+    
+    // Seeded random for deterministic generation
+    const seededRandom = () => {
+      seedValue = (seedValue * 9301 + 49297) % 233280;
+      return seedValue / 233280;
+    };
+    
+    for (const word of selectedWords) {
+      let placed = false;
+      const maxAttempts = 100; // Limit attempts to avoid infinite loop
+      let attempts = 0;
+      
+      while (!placed && attempts < maxAttempts) {
+        attempts++;
+        
+        // Try different directions: horizontal, vertical, diagonal
+        const directions = allowDiagonal 
+          ? [
+              { dr: 0, dc: 1 },  // horizontal
+              { dr: 1, dc: 0 },  // vertical
+              { dr: 1, dc: 1 },  // diagonal down-right
+              { dr: 1, dc: -1 }, // diagonal down-left
+            ]
+          : [
+              { dr: 0, dc: 1 },  // horizontal
+              { dr: 1, dc: 0 },  // vertical
+            ];
+        
+        const direction = directions[Math.floor(seededRandom() * directions.length)];
+        
+        // Try random starting position
+        const startRow = Math.floor(seededRandom() * gridSize);
+        const startCol = Math.floor(seededRandom() * gridSize);
+        
+        // Check if word fits
+        const endRow = startRow + (direction.dr * (word.length - 1));
+        const endCol = startCol + (direction.dc * (word.length - 1));
+        
+        if (endRow < 0 || endRow >= gridSize || endCol < 0 || endCol >= gridSize) {
+          continue; // Doesn't fit
+        }
+        
+        // Check if position conflicts with existing words (allow overlaps if letters match)
+        let canPlace = true;
+        for (let i = 0; i < word.length; i++) {
+          const row = startRow + direction.dr * i;
+          const col = startCol + direction.dc * i;
+          
+          if (grid[row][col] !== null && grid[row][col] !== word[i]) {
+            canPlace = false;
+            break;
+          }
+        }
+        
+        if (canPlace) {
+          // Place the word
+          for (let i = 0; i < word.length; i++) {
+            const row = startRow + direction.dr * i;
+            const col = startCol + direction.dc * i;
+            grid[row][col] = word[i];
+          }
+          successfullyPlacedWords.push(word);
+          placed = true;
+        }
+      }
+      
+      // If word couldn't be placed after max attempts, skip it
+      if (!placed) {
+        console.warn(`Could not place word "${word}" in word search grid after ${maxAttempts} attempts`);
+      }
+    }
+    
+    // Fill remaining empty cells with random letters (using seeded random for determinism)
+    for (let i = 0; i < gridSize; i++) {
+      for (let j = 0; j < gridSize; j++) {
+        if (grid[i][j] === null) {
+          grid[i][j] = String.fromCharCode(65 + Math.floor(seededRandom() * 26));
+        }
+      }
+    }
+    
+    // Convert to string[][] for type compatibility
+    const finalGrid: string[][] = grid.map(row => row.map(cell => cell!));
+    
+    // Only return words that were successfully placed
     return {
       puzzleId,
-      solution: { grid, words: selectedWords },
+      solution: { grid: finalGrid, words: successfullyPlacedWords },
       difficulty,
       config: config.params,
       metadata: {
         gridSize,
-        wordCount,
+        wordCount: successfullyPlacedWords.length,
         allowDiagonal,
       },
     };

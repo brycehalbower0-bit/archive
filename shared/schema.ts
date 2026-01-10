@@ -378,6 +378,30 @@ export interface GameLog {
   timestamp: string;
 }
 
+export interface LeaderboardEntry {
+  id: number;
+  userId: number;
+  username: string;
+  gameType: GameType;
+  mode: GameMode;
+  difficulty: Difficulty;
+  puzzleDate?: string; // For daily/weekly/monthly leaderboards
+  score: number; // Calculated score (attempts + time based)
+  attempts: number;
+  duration: number | null; // Duration in seconds
+  won: boolean;
+  rank?: number; // Calculated rank (1-based)
+  submittedAt: string;
+  createdAt: string;
+}
+
+export interface LeaderboardSubmission {
+  sessionId: number;
+  optIn: boolean; // User choice to submit to leaderboard
+}
+
+export type LeaderboardPeriod = 'daily' | 'weekly' | 'monthly' | 'all-time';
+
 export const insertGameSessionSchema = z.object({
   gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
   mode: z.enum(['daily', 'practice', 'gauntlet']),

@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Trophy, Flame, Target, Play, Settings, BarChart3 } from "lucide-react";
+import { ArrowLeft, Trophy, Flame, Target, Play, Settings, BarChart3, Crown } from "lucide-react";
 import StatsDashboard from "@/components/games/StatsDashboard";
 import { useToast } from "@/hooks/use-toast";
 import type { GameType, Difficulty } from "@shared/schema";

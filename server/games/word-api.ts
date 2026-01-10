@@ -63,7 +63,58 @@ const FALLBACK_WORDS_7 = [
 ];
 
 /**
+ * Get a deterministic word list based on seed.
+ * For daily puzzles, this ensures the same puzzleId always gets the same words.
+ * 
+ * @param length - Word length (5, 6, or 7)
+ * @param count - Number of words needed
+ * @param seed - Optional seed for deterministic selection (for daily puzzles)
+ * @returns Array of words
+ */
+export async function getDeterministicWordList(length: number = 5, count: number = 100, seed?: string): Promise<string[]> {
+  // Get base word list (may be non-deterministic from API)
+  const allWords = await getWordList(length, Math.max(count * 2, 100));
+  
+  if (!seed) {
+    // No seed provided - return random selection
+    const shuffled = [...allWords];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled.slice(0, count);
+  }
+  
+  // Deterministic selection based on seed
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    const char = seed.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash; // Convert to 32bit integer
+  }
+  
+  // Use seeded shuffle to select words deterministically
+  const selected: string[] = [];
+  const available = [...allWords];
+  let seedValue = Math.abs(hash);
+  
+  const seededRandom = () => {
+    seedValue = (seedValue * 9301 + 49297) % 233280;
+    return seedValue / 233280;
+  };
+  
+  for (let i = 0; i < count && available.length > 0; i++) {
+    const index = Math.floor(seededRandom() * available.length);
+    selected.push(available[index]);
+    available.splice(index, 1);
+  }
+  
+  return selected;
+}
+
+/**
  * Get word list from cache or fetch from API.
+ * Note: This is NOT deterministic - use getDeterministicWordList for daily puzzles.
  * 
  * @param length - Word length (5, 6, or 7)
  * @param count - Number of words needed

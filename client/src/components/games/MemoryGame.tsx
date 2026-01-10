@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { GameSession } from "@shared/schema";
+import { CompletionIndicator } from "./CompletionIndicator";
 
 interface MemoryGameState {
   sequence: number[];
@@ -115,16 +116,12 @@ export default function MemoryGame({ session, onMove, disabled }: MemoryGameProp
         </p>
       </div>
 
-      {session.completed && session.won && (
-        <div className="text-center text-lg font-semibold text-green-500">
-          Congratulations! You remembered the sequence!
-        </div>
-      )}
-
-      {session.completed && !session.won && (
-        <div className="text-center text-lg font-semibold text-red-500">
-          Game Over! Try again next time.
-        </div>
+      {session.completed && (
+        <CompletionIndicator
+          won={session.won || false}
+          message={session.won ? "Congratulations! You remembered the sequence!" : "Game Over! Try again next time."}
+          showAnimation={true}
+        />
       )}
     </div>
   );

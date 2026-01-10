@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertItemSchema, updateItemSchema, loginSchema, insertAccountSchema, updateAccountSchema, insertCategorySchema, insertSubCategorySchema, insertTransactionSchema, updateTransactionSchema, insertRecurringTransactionSchema, updateRecurringTransactionSchema, insertGameSessionSchema, updateGameSessionSchema, createGameMoveSchema, updateDailyGauntletSchema, insertToolSettingsSchema, updateToolSettingsSchema, insertDashboardLayoutSchema, updateDashboardLayoutSchema } from './schema';
+import { insertItemSchema, updateItemSchema, loginSchema, insertAccountSchema, updateAccountSchema, insertCategorySchema, insertSubCategorySchema, insertTransactionSchema, updateTransactionSchema, insertRecurringTransactionSchema, updateRecurringTransactionSchema, insertGameSessionSchema, updateGameSessionSchema, createGameMoveSchema, updateDailyGauntletSchema, insertToolSettingsSchema, updateToolSettingsSchema, insertDashboardLayoutSchema, updateDashboardLayoutSchema, type LeaderboardPeriod } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -1138,6 +1138,90 @@ export const api = {
             details: z.record(z.unknown()),
             timestamp: z.string(),
           })),
+        },
+      },
+    },
+    leaderboard: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/games/leaderboard',
+        input: z.object({
+          gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']).optional(),
+          mode: z.enum(['daily', 'practice', 'gauntlet']).optional(),
+          difficulty: z.enum(['easy', 'medium', 'hard', 'expert']).optional(),
+          period: z.enum(['daily', 'weekly', 'monthly', 'all-time']).default('all-time'),
+          limit: z.number().int().min(1).max(100).default(100),
+        }).optional(),
+        responses: {
+          200: z.object({
+            entries: z.array(z.object({
+              id: z.number(),
+              userId: z.number(),
+              username: z.string(),
+              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+              mode: z.enum(['daily', 'practice', 'gauntlet']),
+              difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
+              puzzleDate: z.string().optional(),
+              score: z.number(),
+              attempts: z.number(),
+              duration: z.number().nullable(),
+              won: z.boolean(),
+              rank: z.number(),
+              submittedAt: z.string(),
+              createdAt: z.string(),
+            })),
+            userRank: z.number().nullable(),
+            totalEntries: z.number(),
+          }),
+        },
+      },
+      submit: {
+        method: 'POST' as const,
+        path: '/api/games/leaderboard/submit',
+        input: z.object({
+          sessionId: z.number(),
+          optIn: z.boolean().default(true),
+        }),
+        responses: {
+          201: z.object({
+            id: z.number(),
+            rank: z.number(),
+            message: z.string(),
+          }),
+          400: errorSchemas.validation,
+          404: errorSchemas.notFound,
+        },
+      },
+      userRank: {
+        method: 'GET' as const,
+        path: '/api/games/leaderboard/rank',
+        input: z.object({
+          gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']).optional(),
+          mode: z.enum(['daily', 'practice', 'gauntlet']).optional(),
+          difficulty: z.enum(['easy', 'medium', 'hard', 'expert']).optional(),
+          period: z.enum(['daily', 'weekly', 'monthly', 'all-time']).default('all-time'),
+        }).optional(),
+        responses: {
+          200: z.object({
+            rank: z.number().nullable(),
+            entry: z.object({
+              id: z.number(),
+              userId: z.number(),
+              username: z.string(),
+              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+              mode: z.enum(['daily', 'practice', 'gauntlet']),
+              difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
+              puzzleDate: z.string().optional(),
+              score: z.number(),
+              attempts: z.number(),
+              duration: z.number().nullable(),
+              won: z.boolean(),
+              rank: z.number().nullable(),
+              submittedAt: z.string(),
+              createdAt: z.string(),
+            }).nullable(),
+            totalEntries: z.number(),
+          }),
         },
       },
     },

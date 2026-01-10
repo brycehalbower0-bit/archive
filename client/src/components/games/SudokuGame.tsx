@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import type { GameSession } from "@shared/schema";
+import { CompletionIndicator } from "./CompletionIndicator";
 
 interface SudokuState {
   grid: (number | null)[][];
@@ -293,10 +294,12 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
         </div>
       )}
 
-      {session.completed && session.won && (
-        <div className="text-center text-lg font-semibold text-green-500">
-          Congratulations! You completed the Sudoku puzzle!
-        </div>
+      {session.completed && (
+        <CompletionIndicator
+          won={session.won || false}
+          message={session.won ? "Congratulations! You completed the Sudoku puzzle!" : undefined}
+          showAnimation={true}
+        />
       )}
     </div>
   );

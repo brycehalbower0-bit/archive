@@ -17,6 +17,7 @@ import TodoListPage from "@/pages/TodoListPage";
 import CalendarPage from "@/pages/CalendarPage";
 import GamesPage from "@/pages/GamesPage";
 import GameStatsPage from "@/pages/GameStatsPage";
+import LeaderboardPage from "@/pages/LeaderboardPage";
 import DailyGauntlet from "@/components/games/DailyGauntlet";
 import GameContainer from "@/components/games/GameContainer";
 import NotFound from "@/pages/not-found";
@@ -140,6 +141,7 @@ function AppContent() {
             <Route path="/calendar" component={() => <ProtectedRoute component={CalendarPage} />} />
             <Route path="/games/gauntlet" component={() => <ProtectedRoute component={DailyGauntlet} />} />
             <Route path="/games/stats" component={() => <ProtectedRoute component={GameStatsPage} />} />
+            <Route path="/games/leaderboard" component={() => <ProtectedRoute component={LeaderboardPage} />} />
             <Route path="/games/:gameType" component={GameRoute} />
             <Route path="/games" component={() => <ProtectedRoute component={GamesPage} />} />
             <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />

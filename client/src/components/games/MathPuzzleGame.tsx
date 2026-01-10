@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import type { GameSession } from "@shared/schema";
+import { CompletionIndicator } from "./CompletionIndicator";
 
 interface MathPuzzleState {
   equations: Array<{
@@ -107,10 +108,12 @@ export default function MathPuzzleGame({ session, onMove, disabled }: MathPuzzle
         })}
       </div>
 
-      {session.completed && session.won && (
-        <div className="text-center text-lg font-semibold text-green-500">
-          Congratulations! You solved all equations!
-        </div>
+      {session.completed && (
+        <CompletionIndicator
+          won={session.won || false}
+          message={session.won ? "Congratulations! You solved all equations!" : undefined}
+          showAnimation={true}
+        />
       )}
     </div>
   );
