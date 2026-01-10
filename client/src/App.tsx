@@ -15,8 +15,13 @@ import TesterLandingPage from "@/pages/TesterLandingPage";
 import BudgetPage from "@/pages/BudgetPage";
 import TodoListPage from "@/pages/TodoListPage";
 import CalendarPage from "@/pages/CalendarPage";
+import GamesPage from "@/pages/GamesPage";
+import GameStatsPage from "@/pages/GameStatsPage";
+import DailyGauntlet from "@/components/games/DailyGauntlet";
+import GameContainer from "@/components/games/GameContainer";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
+import { useRoute, useLocation } from "wouter";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
   const { user, isLoading } = useAuth();
@@ -34,6 +39,64 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
   }
 
   return <Component />;
+}
+
+function GameRoute() {
+  const { user, isLoading } = useAuth();
+  const [, params] = useRoute<{ gameType: string }>("/games/:gameType");
+  const [, navigate] = useLocation();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginPage />;
+  }
+
+  if (!params?.gameType) {
+    return <GamesPage />;
+  }
+
+  const validGameTypes = ['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame'];
+  if (!validGameTypes.includes(params.gameType)) {
+    return <GamesPage />;
+  }
+
+  const searchParams = new URLSearchParams(window.location.search);
+  
+  // Validate mode parameter
+  const modeParam = searchParams.get('mode');
+  const validModes = ['daily', 'practice', 'gauntlet'];
+  const mode = (modeParam && validModes.includes(modeParam)) 
+    ? (modeParam as 'daily' | 'practice' | 'gauntlet') 
+    : 'daily';
+  
+  // Validate difficulty parameter
+  const difficultyParam = searchParams.get('difficulty');
+  const validDifficulties = ['easy', 'medium', 'hard', 'expert'];
+  const difficulty = (difficultyParam && validDifficulties.includes(difficultyParam))
+    ? (difficultyParam as 'easy' | 'medium' | 'hard' | 'expert')
+    : 'medium';
+  
+  const puzzleDate = searchParams.get('puzzleDate') || undefined;
+  const gauntletId = searchParams.get('gauntletId') ? Number(searchParams.get('gauntletId')) : undefined;
+  const gameOrder = searchParams.get('gameOrder') ? Number(searchParams.get('gameOrder')) : undefined;
+
+  return (
+    <GameContainer
+      gameType={params.gameType as any}
+      mode={mode}
+      difficulty={difficulty}
+      puzzleDate={puzzleDate}
+      gauntletId={gauntletId}
+      gameOrder={gameOrder}
+    />
+  );
 }
 
 function HomeRoute() {
@@ -85,6 +148,10 @@ function AppContent() {
             <Route path="/budget" component={() => <ProtectedRoute component={BudgetPage} />} />
             <Route path="/todo" component={() => <ProtectedRoute component={TodoListPage} />} />
             <Route path="/calendar" component={() => <ProtectedRoute component={CalendarPage} />} />
+            <Route path="/games/gauntlet" component={() => <ProtectedRoute component={DailyGauntlet} />} />
+            <Route path="/games/stats" component={() => <ProtectedRoute component={GameStatsPage} />} />
+            <Route path="/games/:gameType" component={GameRoute} />
+            <Route path="/games" component={() => <ProtectedRoute component={GamesPage} />} />
             <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
             <Route path="/admin" component={() => <ProtectedRoute component={AdminPage} />} />
             <Route path="/login" component={LoginPage} />

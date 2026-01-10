@@ -24,7 +24,16 @@ import {
   type UpdateTodoRequest,
   type CalendarEvent,
   type CreateCalendarEventRequest,
-  type UpdateCalendarEventRequest
+  type UpdateCalendarEventRequest,
+  type GameSession,
+  type GameStats,
+  type DailyGauntlet,
+  type GameLog,
+  type GameType,
+  type GameMode,
+  type CreateGameSessionRequest,
+  type UpdateGameSessionRequest,
+  type UpdateDailyGauntletRequest
 } from "@shared/schema";
 import { promises as fs } from "fs";
 import { join } from "path";
@@ -102,6 +111,28 @@ export interface IStorage {
   createCalendarEvent(userId: number, event: CreateCalendarEventRequest): Promise<CalendarEvent>;
   updateCalendarEvent(id: number, updates: UpdateCalendarEventRequest): Promise<CalendarEvent>;
   deleteCalendarEvent(id: number): Promise<void>;
+  
+  // Game Sessions
+  getGameSession(id: number): Promise<GameSession | undefined>;
+  getUserGameSessions(userId: number, filters?: { gameType?: GameType; mode?: GameMode; puzzleDate?: string }): Promise<GameSession[]>;
+  createGameSession(userId: number, session: CreateGameSessionRequest): Promise<GameSession>;
+  updateGameSession(id: number, updates: UpdateGameSessionRequest): Promise<GameSession>;
+  
+  // Game Statistics
+  getUserGameStats(userId: number): Promise<GameStats[]>;
+  getGameStats(userId: number, gameType: GameType): Promise<GameStats | undefined>;
+  getOrCreateGameStats(userId: number, gameType: GameType): Promise<GameStats>;
+  updateGameStats(userId: number, gameType: GameType, updates: Partial<GameStats>): Promise<GameStats>;
+  
+  // Daily Gauntlets
+  getDailyGauntlet(id: number): Promise<DailyGauntlet | undefined>;
+  getUserDailyGauntlets(userId: number, filters?: { date?: string }): Promise<DailyGauntlet[]>;
+  getOrCreateDailyGauntlet(userId: number, date: string): Promise<DailyGauntlet>;
+  updateDailyGauntlet(id: number, updates: UpdateDailyGauntletRequest): Promise<DailyGauntlet>;
+  
+  // Game Logs
+  createGameLog(log: Omit<GameLog, "id" | "timestamp">): Promise<GameLog>;
+  getGameLogs(filters?: { userId?: number; sessionId?: number; gameType?: GameType; limit?: number }): Promise<GameLog[]>;
   
   // Data integrity
   performIntegrityCheck(): Promise<void>;
@@ -356,6 +387,10 @@ interface StorageData {
   recurringTransactions: RecurringTransaction[];
   todos: Todo[];
   calendarEvents: CalendarEvent[];
+  gameSessions: GameSession[];
+  gameStats: GameStats[];
+  dailyGauntlets: DailyGauntlet[];
+  gameLogs: GameLog[];
   nextUserId: number;
   nextItemId: number;
   nextAuditLogId: number;
@@ -366,6 +401,10 @@ interface StorageData {
   nextRecurringTransactionId: number;
   nextTodoId: number;
   nextCalendarEventId: number;
+  nextGameSessionId: number;
+  nextGameStatsId: number;
+  nextDailyGauntletId: number;
+  nextGameLogId: number;
 }
 
 export class FileStorage implements IStorage {
@@ -394,6 +433,10 @@ export class FileStorage implements IStorage {
       recurringTransactions: [],
       todos: [],
       calendarEvents: [],
+      gameSessions: [],
+      gameStats: [],
+      dailyGauntlets: [],
+      gameLogs: [],
       nextUserId: 1,
       nextItemId: 1,
       nextAuditLogId: 1,
@@ -404,6 +447,10 @@ export class FileStorage implements IStorage {
       nextRecurringTransactionId: 1,
       nextTodoId: 1,
       nextCalendarEventId: 1,
+      nextGameSessionId: 1,
+      nextGameStatsId: 1,
+      nextDailyGauntletId: 1,
+      nextGameLogId: 1,
     };
     // Start initialization immediately
     this.initPromise = this.initialize();
@@ -571,6 +618,56 @@ export class FileStorage implements IStorage {
           parsed.nextCalendarEventId = 1;
           needsMigration = true;
         }
+        if (!parsed.gameSessions) {
+          parsed.gameSessions = [];
+          needsMigration = true;
+        }
+        if (!parsed.gameStats) {
+          parsed.gameStats = [];
+          needsMigration = true;
+        }
+        if (!parsed.dailyGauntlets) {
+          parsed.dailyGauntlets = [];
+          needsMigration = true;
+        }
+        if (!parsed.gameLogs) {
+          parsed.gameLogs = [];
+          needsMigration = true;
+        }
+        if (!parsed.nextGameSessionId) {
+          parsed.nextGameSessionId = 1;
+          needsMigration = true;
+        }
+        if (!parsed.nextGameStatsId) {
+          parsed.nextGameStatsId = 1;
+          needsMigration = true;
+        }
+        if (!parsed.nextDailyGauntletId) {
+          parsed.nextDailyGauntletId = 1;
+          needsMigration = true;
+        }
+        if (!parsed.nextGameLogId) {
+          parsed.nextGameLogId = 1;
+          needsMigration = true;
+        }
+
+        // Update ID counters for game-related data if they exist
+        if (parsed.gameSessions && parsed.gameSessions.length > 0) {
+          const maxSessionId = Math.max(...parsed.gameSessions.map((s: any) => s.id || 0));
+          parsed.nextGameSessionId = Math.max(parsed.nextGameSessionId || 1, maxSessionId + 1);
+        }
+        if (parsed.gameStats && parsed.gameStats.length > 0) {
+          const maxStatsId = Math.max(...parsed.gameStats.map((s: any) => s.id || 0));
+          parsed.nextGameStatsId = Math.max(parsed.nextGameStatsId || 1, maxStatsId + 1);
+        }
+        if (parsed.dailyGauntlets && parsed.dailyGauntlets.length > 0) {
+          const maxGauntletId = Math.max(...parsed.dailyGauntlets.map((g: any) => g.id || 0));
+          parsed.nextDailyGauntletId = Math.max(parsed.nextDailyGauntletId || 1, maxGauntletId + 1);
+        }
+        if (parsed.gameLogs && parsed.gameLogs.length > 0) {
+          const maxLogId = Math.max(...parsed.gameLogs.map((l: any) => l.id || 0));
+          parsed.nextGameLogId = Math.max(parsed.nextGameLogId || 1, maxLogId + 1);
+        }
 
         this.data = parsed;
         console.log(`[STORAGE] ✓ Loaded data from ${this.dataFile}`);
@@ -585,11 +682,15 @@ export class FileStorage implements IStorage {
         console.log(`[STORAGE]   - RecurringTransactions: ${parsed.recurringTransactions?.length || 0}`);
         console.log(`[STORAGE]   - Todos: ${parsed.todos?.length || 0}`);
         console.log(`[STORAGE]   - CalendarEvents: ${parsed.calendarEvents?.length || 0}`);
+        console.log(`[STORAGE]   - GameSessions: ${parsed.gameSessions?.length || 0}`);
+        console.log(`[STORAGE]   - GameStats: ${parsed.gameStats?.length || 0}`);
+        console.log(`[STORAGE]   - DailyGauntlets: ${parsed.dailyGauntlets?.length || 0}`);
+        console.log(`[STORAGE]   - GameLogs: ${parsed.gameLogs?.length || 0}`);
         
         // If we migrated, save the updated structure
         if (needsMigration) {
           await this.save();
-          console.log(`[STORAGE] ✓ Migrated data structure to include finance fields`);
+          console.log(`[STORAGE] ✓ Migrated data structure to include game fields`);
         }
       } catch (err: any) {
         if (err.code !== "ENOENT") {
@@ -2019,6 +2120,262 @@ export class FileStorage implements IStorage {
     }
     this.data.calendarEvents.splice(index, 1);
     await this.forceSave();
+  }
+
+  // Game Sessions
+  async getGameSession(id: number): Promise<GameSession | undefined> {
+    await this.ensureInitialized();
+    return this.data.gameSessions.find(session => session.id === id);
+  }
+
+  async getUserGameSessions(userId: number, filters?: { gameType?: GameType; mode?: GameMode; puzzleDate?: string }): Promise<GameSession[]> {
+    await this.ensureInitialized();
+    let sessions = this.data.gameSessions.filter(session => session.userId === userId);
+    
+    if (filters) {
+      if (filters.gameType) {
+        sessions = sessions.filter(s => s.gameType === filters.gameType);
+      }
+      if (filters.mode) {
+        sessions = sessions.filter(s => s.mode === filters.mode);
+      }
+      if (filters.puzzleDate) {
+        sessions = sessions.filter(s => s.puzzleDate === filters.puzzleDate);
+      }
+    }
+    
+    return sessions;
+  }
+
+  async createGameSession(userId: number, sessionData: CreateGameSessionRequest): Promise<GameSession> {
+    await this.ensureInitialized();
+    
+    const now = new Date().toISOString();
+    const puzzleId = sessionData.puzzleId || `${sessionData.gameType}-${sessionData.mode}-${sessionData.puzzleDate || now.split('T')[0]}-${Date.now()}`;
+    const puzzleDate = sessionData.puzzleDate || now.split('T')[0];
+    
+    const session: GameSession = {
+      id: this.data.nextGameSessionId++,
+      userId,
+      gameType: sessionData.gameType,
+      mode: sessionData.mode,
+      difficulty: sessionData.difficulty,
+      puzzleDate,
+      puzzleId,
+      state: {},
+      guesses: [],
+      completed: false,
+      won: false,
+      attempts: 0,
+      maxAttempts: sessionData.maxAttempts || 6,
+      startedAt: now,
+      completedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    
+    this.data.gameSessions.push(session);
+    await this.forceSave();
+    return session;
+  }
+
+  async updateGameSession(id: number, updates: UpdateGameSessionRequest): Promise<GameSession> {
+    await this.ensureInitialized();
+    
+    const session = this.data.gameSessions.find(s => s.id === id);
+    if (!session) {
+      throw new Error(`Game session with id ${id} not found`);
+    }
+    
+    if (updates.state !== undefined) session.state = updates.state;
+    if (updates.guesses !== undefined) session.guesses = updates.guesses;
+    if (updates.completed !== undefined) session.completed = updates.completed;
+    if (updates.won !== undefined) session.won = updates.won;
+    if (updates.attempts !== undefined) session.attempts = updates.attempts;
+    if (updates.completedAt !== undefined) {
+      session.completedAt = updates.completedAt;
+      if (updates.completedAt) {
+        session.completed = true;
+      }
+    }
+    
+    session.updatedAt = new Date().toISOString();
+    await this.forceSave();
+    return session;
+  }
+
+  // Game Statistics
+  async getUserGameStats(userId: number): Promise<GameStats[]> {
+    await this.ensureInitialized();
+    return this.data.gameStats.filter(stats => stats.userId === userId);
+  }
+
+  async getGameStats(userId: number, gameType: GameType): Promise<GameStats | undefined> {
+    await this.ensureInitialized();
+    return this.data.gameStats.find(stats => stats.userId === userId && stats.gameType === gameType);
+  }
+
+  async getOrCreateGameStats(userId: number, gameType: GameType): Promise<GameStats> {
+    await this.ensureInitialized();
+    
+    let stats = this.data.gameStats.find(s => s.userId === userId && s.gameType === gameType);
+    
+    if (!stats) {
+      const now = new Date().toISOString();
+      const defaultDifficultyStats = {
+        easy: { gamesPlayed: 0, gamesWon: 0, averageAttempts: 0 },
+        medium: { gamesPlayed: 0, gamesWon: 0, averageAttempts: 0 },
+        hard: { gamesPlayed: 0, gamesWon: 0, averageAttempts: 0 },
+        expert: { gamesPlayed: 0, gamesWon: 0, averageAttempts: 0 },
+      };
+      
+      stats = {
+        id: this.data.nextGameStatsId++,
+        userId,
+        gameType,
+        totalGames: 0,
+        gamesWon: 0,
+        currentStreak: 0,
+        maxStreak: 0,
+        lastPlayedDate: null,
+        lastWonDate: null,
+        averageAttempts: 0,
+        difficultyStats: defaultDifficultyStats,
+        updatedAt: now,
+      };
+      
+      this.data.gameStats.push(stats);
+      await this.forceSave();
+    }
+    
+    return stats;
+  }
+
+  async updateGameStats(userId: number, gameType: GameType, updates: Partial<GameStats>): Promise<GameStats> {
+    await this.ensureInitialized();
+    
+    const stats = await this.getOrCreateGameStats(userId, gameType);
+    
+    if (updates.totalGames !== undefined) stats.totalGames = updates.totalGames;
+    if (updates.gamesWon !== undefined) stats.gamesWon = updates.gamesWon;
+    if (updates.currentStreak !== undefined) stats.currentStreak = updates.currentStreak;
+    if (updates.maxStreak !== undefined) stats.maxStreak = updates.maxStreak;
+    if (updates.lastPlayedDate !== undefined) stats.lastPlayedDate = updates.lastPlayedDate;
+    if (updates.lastWonDate !== undefined) stats.lastWonDate = updates.lastWonDate;
+    if (updates.averageAttempts !== undefined) stats.averageAttempts = updates.averageAttempts;
+    if (updates.difficultyStats !== undefined) stats.difficultyStats = updates.difficultyStats;
+    
+    stats.updatedAt = new Date().toISOString();
+    await this.forceSave();
+    return stats;
+  }
+
+  // Daily Gauntlets
+  async getDailyGauntlet(id: number): Promise<DailyGauntlet | undefined> {
+    await this.ensureInitialized();
+    return this.data.dailyGauntlets.find(gauntlet => gauntlet.id === id);
+  }
+
+  async getUserDailyGauntlets(userId: number, filters?: { date?: string }): Promise<DailyGauntlet[]> {
+    await this.ensureInitialized();
+    let gauntlets = this.data.dailyGauntlets.filter(g => g.userId === userId);
+    
+    if (filters?.date) {
+      gauntlets = gauntlets.filter(g => g.date === filters.date);
+    }
+    
+    return gauntlets;
+  }
+
+  async getOrCreateDailyGauntlet(userId: number, date: string): Promise<DailyGauntlet> {
+    await this.ensureInitialized();
+    
+    let gauntlet = this.data.dailyGauntlets.find(g => g.userId === userId && g.date === date);
+    
+    if (!gauntlet) {
+      const now = new Date().toISOString();
+      gauntlet = {
+        id: this.data.nextDailyGauntletId++,
+        userId,
+        date,
+        games: [],
+        completed: false,
+        gamesCompleted: 0,
+        startedAt: now,
+        completedAt: null,
+      };
+      
+      this.data.dailyGauntlets.push(gauntlet);
+      await this.forceSave();
+    }
+    
+    return gauntlet;
+  }
+
+  async updateDailyGauntlet(id: number, updates: UpdateDailyGauntletRequest): Promise<DailyGauntlet> {
+    await this.ensureInitialized();
+    
+    const gauntlet = this.data.dailyGauntlets.find(g => g.id === id);
+    if (!gauntlet) {
+      throw new Error(`Daily gauntlet with id ${id} not found`);
+    }
+    
+    if (updates.games !== undefined) gauntlet.games = updates.games;
+    if (updates.completed !== undefined) gauntlet.completed = updates.completed;
+    if (updates.gamesCompleted !== undefined) gauntlet.gamesCompleted = updates.gamesCompleted;
+    if (updates.completedAt !== undefined) {
+      gauntlet.completedAt = updates.completedAt;
+      if (updates.completedAt) {
+        gauntlet.completed = true;
+      }
+    }
+    
+    await this.forceSave();
+    return gauntlet;
+  }
+
+  // Game Logs
+  async createGameLog(logData: Omit<GameLog, "id" | "timestamp">): Promise<GameLog> {
+    await this.ensureInitialized();
+    
+    const log: GameLog = {
+      id: this.data.nextGameLogId++,
+      ...logData,
+      timestamp: new Date().toISOString(),
+    };
+    
+    this.data.gameLogs.push(log);
+    await this.forceSave();
+    return log;
+  }
+
+  async getGameLogs(filters?: { userId?: number; sessionId?: number; gameType?: GameType; limit?: number }): Promise<GameLog[]> {
+    await this.ensureInitialized();
+    
+    let logs = [...this.data.gameLogs];
+    
+    // Apply filters
+    if (filters) {
+      if (filters.userId !== undefined) {
+        logs = logs.filter(log => log.userId === filters.userId);
+      }
+      if (filters.sessionId !== undefined) {
+        logs = logs.filter(log => log.sessionId === filters.sessionId);
+      }
+      if (filters.gameType) {
+        logs = logs.filter(log => log.gameType === filters.gameType);
+      }
+    }
+    
+    // Sort by timestamp descending (newest first) - always sort for consistent behavior
+    logs.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    
+    // Apply limit after sorting
+    if (filters?.limit !== undefined && filters.limit > 0) {
+      logs = logs.slice(0, filters.limit);
+    }
+    
+    return logs;
   }
 }
 

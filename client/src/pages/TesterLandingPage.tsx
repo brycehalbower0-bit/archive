@@ -67,7 +67,7 @@ const tools: Tool[] = [
     icon: <Gamepad2 className="h-8 w-8" />,
     color: "from-indigo-500 to-purple-500",
     route: "/games",
-    available: false,
+    available: true,
   },
 ];
 

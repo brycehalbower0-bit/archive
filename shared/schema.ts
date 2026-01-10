@@ -266,6 +266,118 @@ export const updateCalendarEventSchema = z.object({
   time: z.string().nullable().optional(),
 });
 
+// Games schemas
+export type GameType = 'wordle' | 'crossword' | 'wordsearch' | 'sudoku' | 'mathpuzzle' | 'memorygame';
+export type GameMode = 'daily' | 'practice' | 'gauntlet';
+export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
+
+export interface GameSession {
+  id: number;
+  userId: number;
+  gameType: GameType;
+  mode: GameMode;
+  difficulty: Difficulty;
+  puzzleDate: string; // YYYY-MM-DD for daily puzzles
+  puzzleId: string; // Unique ID for this specific puzzle
+  state: Record<string, unknown>; // Game-specific state (JSON)
+  guesses: unknown[]; // Game-specific guess history
+  completed: boolean;
+  won: boolean;
+  attempts: number;
+  maxAttempts: number;
+  startedAt: string;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GameStats {
+  id: number;
+  userId: number;
+  gameType: GameType;
+  totalGames: number;
+  gamesWon: number;
+  currentStreak: number;
+  maxStreak: number;
+  lastPlayedDate: string | null;
+  lastWonDate: string | null;
+  averageAttempts: number;
+  difficultyStats: Record<Difficulty, {
+    gamesPlayed: number;
+    gamesWon: number;
+    averageAttempts: number;
+  }>;
+  updatedAt: string;
+}
+
+export interface DailyGauntlet {
+  id: number;
+  userId: number;
+  date: string; // YYYY-MM-DD
+  games: Array<{
+    gameType: GameType;
+    puzzleId: string;
+    difficulty: Difficulty;
+    order: number; // 0-3
+    completed: boolean;
+    won: boolean;
+    attempts: number;
+    state: Record<string, unknown>;
+  }>;
+  completed: boolean;
+  gamesCompleted: number; // 0-4
+  startedAt: string;
+  completedAt: string | null;
+}
+
+export interface GameLog {
+  id: number;
+  userId: number;
+  sessionId: number;
+  gameType: GameType;
+  action: string; // 'start', 'guess', 'hint', 'complete', 'abandon'
+  details: Record<string, unknown>;
+  timestamp: string;
+}
+
+export const insertGameSessionSchema = z.object({
+  gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+  mode: z.enum(['daily', 'practice', 'gauntlet']),
+  difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
+  puzzleDate: z.string().optional(), // For daily mode
+  puzzleId: z.string().optional(), // Auto-generated if not provided
+  maxAttempts: z.number().int().min(1).optional(),
+});
+
+export const updateGameSessionSchema = z.object({
+  state: z.record(z.unknown()).optional(),
+  guesses: z.array(z.unknown()).optional(),
+  completed: z.boolean().optional(),
+  won: z.boolean().optional(),
+  attempts: z.number().int().min(0).optional(),
+  completedAt: z.string().nullable().optional(),
+});
+
+export const createGameMoveSchema = z.object({
+  move: z.unknown(), // Game-specific move data
+});
+
+export const updateDailyGauntletSchema = z.object({
+  games: z.array(z.object({
+    gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+    puzzleId: z.string(),
+    difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
+    order: z.number().int().min(0).max(3),
+    completed: z.boolean(),
+    won: z.boolean(),
+    attempts: z.number().int().min(0),
+    state: z.record(z.unknown()),
+  })).optional(),
+  completed: z.boolean().optional(),
+  gamesCompleted: z.number().int().min(0).max(4).optional(),
+  completedAt: z.string().nullable().optional(),
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type LoginRequest = z.infer<typeof loginSchema>;
 export type InsertItem = z.infer<typeof insertItemSchema>;
@@ -283,3 +395,7 @@ export type CreateTodoRequest = z.infer<typeof insertTodoSchema>;
 export type UpdateTodoRequest = z.infer<typeof updateTodoSchema>;
 export type CreateCalendarEventRequest = z.infer<typeof insertCalendarEventSchema>;
 export type UpdateCalendarEventRequest = z.infer<typeof updateCalendarEventSchema>;
+export type CreateGameSessionRequest = z.infer<typeof insertGameSessionSchema>;
+export type UpdateGameSessionRequest = z.infer<typeof updateGameSessionSchema>;
+export type CreateGameMoveRequest = z.infer<typeof createGameMoveSchema>;
+export type UpdateDailyGauntletRequest = z.infer<typeof updateDailyGauntletSchema>;

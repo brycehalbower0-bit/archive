@@ -1,0 +1,134 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api, buildUrl } from "@shared/routes";
+import { useToast } from "./use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import type { GameType, GameMode, Difficulty } from "@shared/schema";
+
+export function useGameSessions(filters?: { gameType?: GameType; mode?: GameMode; puzzleDate?: string }) {
+  return useQuery({
+    queryKey: [api.games.sessions.list.path, filters],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (filters?.gameType) params.append('gameType', filters.gameType);
+      if (filters?.mode) params.append('mode', filters.mode);
+      if (filters?.puzzleDate) params.append('puzzleDate', filters.puzzleDate);
+      
+      const url = params.toString() 
+        ? `${api.games.sessions.list.path}?${params.toString()}`
+        : api.games.sessions.list.path;
+      
+      const res = await fetch(url, { credentials: "include" });
+      if (!res.ok) {
+        throw new Error("Failed to fetch game sessions");
+      }
+      return res.json();
+    },
+  });
+}
+
+export function useGameSession(sessionId: number | null) {
+  return useQuery({
+    queryKey: [api.games.sessions.get.path, sessionId],
+    queryFn: async () => {
+      if (!sessionId) return null;
+      const url = buildUrl(api.games.sessions.get.path, { sessionId });
+      const res = await fetch(url, { credentials: "include" });
+      if (!res.ok) {
+        throw new Error("Failed to fetch game session");
+      }
+      return res.json();
+    },
+    enabled: !!sessionId,
+  });
+}
+
+export function useStartGameSession() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ gameType, mode, difficulty, puzzleDate, puzzleId }: {
+      gameType: GameType;
+      mode: GameMode;
+      difficulty: Difficulty;
+      puzzleDate?: string;
+      puzzleId?: string;
+    }) => {
+      const url = buildUrl(api.games.sessions.start.path, { gameType });
+      const res = await apiRequest("POST", url, { mode, difficulty, puzzleDate, puzzleId });
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Failed to start game session");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.games.sessions.list.path] });
+      toast({ title: "Game started", description: "Good luck!" });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to start game",
+        variant: "destructive",
+      });
+    },
+  });
+}
+
+export function useMakeGameMove() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ sessionId, move }: { sessionId: number; move: unknown }) => {
+      const url = buildUrl(api.games.sessions.update.path, { sessionId });
+      const res = await apiRequest("PUT", url, { move });
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Failed to make move");
+      }
+      return res.json();
+    },
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: [api.games.sessions.get.path, variables.sessionId] });
+      queryClient.invalidateQueries({ queryKey: [api.games.sessions.list.path] });
+      
+      if (data.won) {
+        toast({ title: "Congratulations!", description: "You won!" });
+      } else if (data.lost) {
+        toast({ title: "Game Over", description: "Better luck next time!", variant: "destructive" });
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Invalid Move",
+        description: error.message || "Invalid move",
+        variant: "destructive",
+      });
+    },
+  });
+}
+
+export function useGetGameHint() {
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (sessionId: number) => {
+      const url = buildUrl(api.games.sessions.hint.path, { sessionId });
+      const res = await apiRequest("POST", url, {});
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Failed to get hint");
+      }
+      return res.json();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to get hint",
+        variant: "destructive",
+      });
+    },
+  });
+}
