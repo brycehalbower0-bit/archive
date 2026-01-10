@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { usePreferences, type ThemeMode, type UIScale } from "@/contexts/PreferencesContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useToolSettings } from "@/contexts/ToolSettingsContext";
 import { useItems, useCreateItem } from "@/hooks/use-items";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -22,8 +23,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User, Mail, HelpCircle, Shield, Languages } from "lucide-react";
+import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User, Mail, HelpCircle, Shield, Languages, Gamepad2 } from "lucide-react";
 import { useLocation } from "wouter";
+import { Switch } from "@/components/ui/switch";
+import type { GameType } from "@shared/schema";
 
 export function SettingsPanel() {
   const {
@@ -43,8 +46,46 @@ export function SettingsPanel() {
   const { data: items } = useItems();
   const createItem = useCreateItem();
   const { toast } = useToast();
+  const { getSetting, setSetting } = useToolSettings();
   const [, setLocation] = useLocation();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  // Games hint settings
+  const globalHintsEnabled = getSetting<boolean>('games', 'hintsEnabled', false);
+  const gameHints = getSetting<Record<string, boolean>>('games', 'hints', {
+    wordle: false,
+    crossword: false,
+    wordsearch: false,
+    sudoku: false,
+    mathpuzzle: false,
+    memorygame: false,
+  });
+  
+  const gameTypes: Array<{ id: GameType; name: string }> = [
+    { id: 'wordle', name: 'Wordle' },
+    { id: 'crossword', name: 'Crossword' },
+    { id: 'wordsearch', name: 'Word Search' },
+    { id: 'sudoku', name: 'Sudoku' },
+    { id: 'mathpuzzle', name: 'Math Puzzle' },
+    { id: 'memorygame', name: 'Memory Game' },
+  ];
+
+  const handleToggleGlobalHints = async (enabled: boolean) => {
+    await setSetting('games', 'hintsEnabled', enabled);
+    toast({
+      title: enabled ? "Hints Enabled" : "Hints Disabled",
+      description: `Hints are now ${enabled ? 'enabled' : 'disabled'} for all games.`,
+    });
+  };
+
+  const handleToggleGameHints = async (gameType: GameType, enabled: boolean) => {
+    const updatedHints = { ...gameHints, [gameType]: enabled };
+    await setSetting('games', 'hints', updatedHints);
+    toast({
+      title: enabled ? "Hints Enabled" : "Hints Disabled",
+      description: `Hints are now ${enabled ? 'enabled' : 'disabled'} for ${gameTypes.find(g => g.id === gameType)?.name || gameType}.`,
+    });
+  };
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -502,6 +543,65 @@ export function SettingsPanel() {
               >
                 {t("settings.customColors.reset")}
               </Button>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Games Settings */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+              <Gamepad2 className="h-4 w-4" />
+              Games Settings
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Configure hint settings for games. Hints are disabled by default.
+            </p>
+            
+            <div className="space-y-4">
+              {/* Global Hint Toggle */}
+              <div className="flex items-center justify-between p-3 rounded-lg border">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium cursor-pointer">
+                    Enable Hints Globally
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    Enable hints for all games by default
+                  </p>
+                </div>
+                <Switch
+                  checked={globalHintsEnabled}
+                  onCheckedChange={handleToggleGlobalHints}
+                />
+              </div>
+
+              {/* Per-Game Hint Settings */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Per-Game Hint Settings</Label>
+                <p className="text-xs text-muted-foreground mb-3">
+                  Override global setting for specific games
+                </p>
+                <div className="space-y-2">
+                  {gameTypes.map((game) => {
+                    const isEnabled = gameHints[game.id] ?? globalHintsEnabled ?? false;
+                    return (
+                      <div
+                        key={game.id}
+                        className="flex items-center justify-between p-2 rounded-lg border border-border/50 hover:bg-muted/30 transition-colors"
+                      >
+                        <Label htmlFor={`hint-${game.id}`} className="text-sm cursor-pointer flex-1">
+                          {game.name}
+                        </Label>
+                        <Switch
+                          id={`hint-${game.id}`}
+                          checked={isEnabled}
+                          onCheckedChange={(checked) => handleToggleGameHints(game.id, checked)}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
 

@@ -282,13 +282,19 @@ describe("Authentication Routes", () => {
   test("POST /api/auth/login - should login with correct credentials", async () => {
     const user = await storage.getUserByUsername("routetest1");
     assert(user, "User should exist");
-    assert.strictEqual(user.password, "pass1"); // Note: in real app, passwords should be hashed
+    // Password should be hashed (starts with $2a$, $2b$, or $2y$)
+    assert(user.password.startsWith("$2"), "Password should be hashed with bcrypt");
   });
 
   test("POST /api/auth/login - should reject incorrect credentials", async () => {
     const user = await storage.getUserByUsername("routetest1");
     assert(user, "User should exist");
-    assert.notStrictEqual(user.password, "wrongpass");
+    // Password should be hashed, not plain text
+    assert(user.password.startsWith("$2"), "Password should be hashed with bcrypt");
+    // Verify wrong password doesn't match
+    const bcrypt = await import('bcryptjs');
+    const isMatch = await bcrypt.compare("wrongpass", user.password);
+    assert.strictEqual(isMatch, false, "Wrong password should not match");
   });
 });
 

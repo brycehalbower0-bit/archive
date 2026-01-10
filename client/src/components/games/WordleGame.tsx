@@ -1,8 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { GameSession } from "@shared/schema";
-import { CheckCircle2, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle, BookOpen } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { api } from "@shared/routes";
 
 type LetterFeedback = 'correct' | 'wrong-position' | 'wrong';
 
@@ -42,6 +45,31 @@ export default function WordleGame({ session, onMove, onHint, disabled }: Wordle
   };
   const [currentGuess, setCurrentGuess] = useState('');
   const [usedLetters, setUsedLetters] = useState<Map<string, LetterFeedback>>(new Map());
+  const [wordDefinition, setWordDefinition] = useState<{ word: string; phonetic?: string; meanings: Array<{ partOfSpeech: string; definitions: Array<{ definition: string; example?: string }> }> } | null>(null);
+  const [loadingDefinition, setLoadingDefinition] = useState(false);
+  const [showDefinition, setShowDefinition] = useState(false);
+
+  // Fetch word definition when game completes
+  useEffect(() => {
+    if (session.completed && state.word && !wordDefinition && !loadingDefinition) {
+      setLoadingDefinition(true);
+      const fetchDefinition = async () => {
+        try {
+          const url = api.games.wordDefinition.path.replace(':word', state.word.toLowerCase());
+          const res = await apiRequest('GET', url);
+          if (res.ok) {
+            const def = await res.json();
+            setWordDefinition(def);
+          }
+        } catch (error) {
+          console.error('Failed to fetch word definition:', error);
+        } finally {
+          setLoadingDefinition(false);
+        }
+      };
+      fetchDefinition();
+    }
+  }, [session.completed, state.word, wordDefinition, loadingDefinition]);
 
   // Update used letters from feedback
   useEffect(() => {
@@ -162,24 +190,85 @@ export default function WordleGame({ session, onMove, onHint, disabled }: Wordle
 
       {/* Status Message */}
       {session.completed && (
-        <div className="flex items-center justify-center gap-2">
-          {session.won ? (
-            <>
-              <CheckCircle2 className="h-5 w-5 text-green-500" />
-              <p className="text-lg font-semibold text-green-500">
-                Congratulations! You won in {session.attempts} attempt{session.attempts !== 1 ? 's' : ''}!
-              </p>
-            </>
-          ) : (
-            <>
-              <XCircle className="h-5 w-5 text-red-500" />
-              <p className="text-lg font-semibold text-red-500">
-                Game Over! The word was: {state.word}
-              </p>
-            </>
-          )}
-        </div>
+        <Card className="p-4">
+          <div className="flex flex-col items-center gap-4">
+            <div className="flex items-center justify-center gap-2">
+              {session.won ? (
+                <>
+                  <CheckCircle2 className="h-5 w-5 text-green-500" />
+                  <p className="text-lg font-semibold text-green-500">
+                    Congratulations! You won in {session.attempts} attempt{session.attempts !== 1 ? 's' : ''}!
+                  </p>
+                </>
+              ) : (
+                <>
+                  <XCircle className="h-5 w-5 text-red-500" />
+                  <p className="text-lg font-semibold text-red-500">
+                    Game Over! The word was: <span className="font-mono">{state.word}</span>
+                  </p>
+                </>
+              )}
+            </div>
+            {wordDefinition ? (
+              <Button
+                variant="outline"
+                onClick={() => setShowDefinition(true)}
+                className="flex items-center gap-2"
+              >
+                <BookOpen className="h-4 w-4" />
+                View Definition
+              </Button>
+            ) : loadingDefinition ? (
+              <p className="text-sm text-muted-foreground">Loading definition...</p>
+            ) : null}
+          </div>
+        </Card>
       )}
+
+      {/* Word Definition Dialog */}
+      <Dialog open={showDefinition} onOpenChange={setShowDefinition}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-2xl">
+              <BookOpen className="h-5 w-5" />
+              {wordDefinition?.word.toUpperCase()}
+              {wordDefinition?.phonetic && (
+                <span className="text-lg font-normal text-muted-foreground">
+                  {wordDefinition.phonetic}
+                </span>
+              )}
+            </DialogTitle>
+          </DialogHeader>
+          <DialogDescription className="space-y-4">
+            {wordDefinition?.meanings.map((meaning, idx) => (
+              <div key={idx} className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold text-primary italic">
+                    {meaning.partOfSpeech}
+                  </span>
+                </div>
+                <ul className="list-disc list-inside space-y-1 ml-4">
+                  {meaning.definitions.slice(0, 3).map((def, defIdx) => (
+                    <li key={defIdx} className="text-sm">
+                      <span className="font-medium">{def.definition}</span>
+                      {def.example && (
+                        <span className="block text-xs text-muted-foreground italic mt-1">
+                          Example: "{def.example}"
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {meaning.synonyms && meaning.synonyms.length > 0 && (
+                  <div className="text-xs text-muted-foreground">
+                    <strong>Synonyms:</strong> {meaning.synonyms.slice(0, 5).join(', ')}
+                  </div>
+                )}
+              </div>
+            ))}
+          </DialogDescription>
+        </DialogContent>
+      </Dialog>
 
       {/* Virtual Keyboard */}
       {!session.completed && (

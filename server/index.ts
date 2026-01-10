@@ -101,8 +101,12 @@ app.use((req, res, next) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
 
+    // Log error before sending response
+    console.error(`[ERROR] ${status} ${message}`, err);
+    
+    // Send response
     res.status(status).json({ message });
-    throw err;
+    // Don't throw after sending response - the error has been handled
   });
 
   if (process.env.NODE_ENV === "production") {

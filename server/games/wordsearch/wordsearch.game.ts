@@ -88,10 +88,20 @@ export class WordSearchGame implements IGame {
         c => !(c.row === wordSearchMove.row! && c.col === wordSearchMove.col!)
       );
     } else if (wordSearchMove.type === 'submit') {
-      // Check if selected cells form a word
-      const word = this.getWordFromSelection(newState);
-      if (word && newState.words.includes(word) && !newState.foundWords.has(word)) {
-        newState.foundWords = new Set([...newState.foundWords, word]);
+      // Use selectedCells from move if provided, otherwise use state
+      const cellsToCheck = wordSearchMove.selectedCells || newState.selectedCells;
+      if (cellsToCheck.length > 0) {
+        // Get word from selected cells
+        const letters = cellsToCheck.map(cell => newState.grid[cell.row][cell.col]);
+        const word = letters.join('');
+        
+        // Check if it's a valid word (forward or reverse)
+        const reversedWord = word.split('').reverse().join('');
+        const foundWord = newState.words.find(w => w === word || w === reversedWord);
+        
+        if (foundWord && !newState.foundWords.has(foundWord)) {
+          newState.foundWords = new Set([...newState.foundWords, foundWord]);
+        }
       }
       newState.selectedCells = [];
     }

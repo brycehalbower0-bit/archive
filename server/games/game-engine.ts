@@ -168,10 +168,14 @@ export class GameEngine {
     
     // If game is complete, update statistics
     if (won || lost) {
-      await this.updateGameStatistics(userId, session.gameType, session.difficulty, won, updatedAttempts, session.mode);
+      // Get the updated session to retrieve duration
+      const finalSession = await storage.getGameSession(sessionId);
+      const duration = finalSession?.duration || null;
+      await this.updateGameStatistics(userId, session.gameType, session.difficulty, won, updatedAttempts, session.mode, duration);
       await GameLogger.logComplete(userId, sessionId, session.gameType, {
         won,
         attempts: updatedAttempts,
+        duration,
         finalState: result.newState,
       });
     }
@@ -226,7 +230,8 @@ export class GameEngine {
     difficulty: Difficulty,
     won: boolean,
     attempts: number,
-    mode: GameMode
+    mode: GameMode,
+    duration: number | null
   ): Promise<void> {
     // Only update stats for daily mode (practice mode doesn't affect streaks)
     if (mode !== 'daily') {
@@ -242,20 +247,71 @@ export class GameEngine {
       stats.gamesWon += 1;
     }
     
+    // Update timing stats if duration is available
+    if (duration !== null && duration > 0) {
+      stats.totalTime += duration;
+      
+      if (won) {
+        // Update average time for wins
+        // Defensive check: ensure gamesWon > 0 to prevent division by zero
+        if (stats.gamesWon > 0) {
+          const totalTime = (stats.averageTime || 0) * (stats.gamesWon - 1) + duration;
+          stats.averageTime = totalTime / stats.gamesWon;
+        } else {
+          // First win - average time is just the duration
+          stats.averageTime = duration;
+        }
+        
+        // Update best time
+        if (stats.bestTime === null || duration < stats.bestTime) {
+          stats.bestTime = duration;
+        }
+      }
+    }
+    
     // Update difficulty-specific stats
     const diffStats = stats.difficultyStats[difficulty];
     diffStats.gamesPlayed += 1;
     if (won) {
       diffStats.gamesWon += 1;
       // Update average attempts for wins
-      const totalAttempts = diffStats.averageAttempts * (diffStats.gamesWon - 1) + attempts;
-      diffStats.averageAttempts = totalAttempts / diffStats.gamesWon;
+      // Defensive check: ensure gamesWon > 0 to prevent division by zero
+      if (diffStats.gamesWon > 0) {
+        const totalAttempts = diffStats.averageAttempts * (diffStats.gamesWon - 1) + attempts;
+        diffStats.averageAttempts = totalAttempts / diffStats.gamesWon;
+      } else {
+        // First win at this difficulty - average attempts is just the attempts
+        diffStats.averageAttempts = attempts;
+      }
+      
+      // Update timing for this difficulty
+      if (duration !== null && duration > 0) {
+        // Defensive check: ensure gamesWon > 0 to prevent division by zero
+        if (diffStats.gamesWon > 0) {
+          const totalTime = (diffStats.averageTime || 0) * (diffStats.gamesWon - 1) + duration;
+          diffStats.averageTime = totalTime / diffStats.gamesWon;
+        } else {
+          // First win at this difficulty - average time is just the duration
+          diffStats.averageTime = duration;
+        }
+        
+        // Update best time for this difficulty
+        if (diffStats.bestTime === null || duration < diffStats.bestTime) {
+          diffStats.bestTime = duration;
+        }
+      }
     }
     
     // Update overall average attempts
     if (won) {
-      const totalAttempts = stats.averageAttempts * (stats.gamesWon - 1) + attempts;
-      stats.averageAttempts = totalAttempts / stats.gamesWon;
+      // Defensive check: ensure gamesWon > 0 to prevent division by zero
+      if (stats.gamesWon > 0) {
+        const totalAttempts = stats.averageAttempts * (stats.gamesWon - 1) + attempts;
+        stats.averageAttempts = totalAttempts / stats.gamesWon;
+      } else {
+        // First win - average attempts is just the attempts
+        stats.averageAttempts = attempts;
+      }
     }
     
     // Update streaks

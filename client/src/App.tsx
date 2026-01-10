@@ -5,13 +5,13 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PreferencesProvider } from "@/contexts/PreferencesContext";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { ToolSettingsProvider } from "@/contexts/ToolSettingsContext";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import Dashboard from "@/pages/Dashboard";
 import LoginPage from "@/pages/LoginPage";
 import ItemDetailPage from "@/pages/ItemDetailPage";
 import AdminPage from "@/pages/AdminPage";
 import ToolsLandingPage from "@/pages/ToolsLandingPage";
-import TesterLandingPage from "@/pages/TesterLandingPage";
 import BudgetPage from "@/pages/BudgetPage";
 import TodoListPage from "@/pages/TodoListPage";
 import CalendarPage from "@/pages/CalendarPage";
@@ -114,20 +114,9 @@ function HomeRoute() {
     return <LoginPage />;
   }
   
-  // Check if user is dev account (dev username or admin role)
-  const isDevAccount = user.username === "dev" || user.role === "admin";
-  // Check if user is tester
-  const isTester = user.role === "tester";
-  
-  if (isDevAccount) {
-    return <ToolsLandingPage />;
-  }
-  
-  if (isTester) {
-    return <TesterLandingPage />;
-  }
-  
-  return <Dashboard />;
+  // All users get the tools landing page (tester features pushed to all users)
+  // Dev account still has admin access via settings panel
+  return <ToolsLandingPage />;
 }
 
 function AppContent() {
@@ -135,14 +124,15 @@ function AppContent() {
 
   return (
     <PreferencesProvider>
-      <TooltipProvider>
-        <div className="relative min-h-screen">
-          {user && (
-            <div className="fixed top-4 right-4 z-50">
-              <SettingsPanel />
-            </div>
-          )}
-          <Switch>
+      <ToolSettingsProvider>
+        <TooltipProvider>
+          <div className="relative min-h-screen">
+            {user && (
+              <div className="fixed top-4 right-4 z-50">
+                <SettingsPanel />
+              </div>
+            )}
+            <Switch>
             <Route path="/" component={HomeRoute} />
             <Route path="/inventory" component={() => <ProtectedRoute component={Dashboard} />} />
             <Route path="/budget" component={() => <ProtectedRoute component={BudgetPage} />} />
@@ -156,10 +146,11 @@ function AppContent() {
             <Route path="/admin" component={() => <ProtectedRoute component={AdminPage} />} />
             <Route path="/login" component={LoginPage} />
             <Route component={NotFound} />
-          </Switch>
-        </div>
-        <Toaster />
-      </TooltipProvider>
+            </Switch>
+          </div>
+          <Toaster />
+        </TooltipProvider>
+      </ToolSettingsProvider>
     </PreferencesProvider>
   );
 }

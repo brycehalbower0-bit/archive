@@ -15,4 +15,5 @@ export interface WordSearchMove {
   type: 'select' | 'deselect' | 'submit';
   row?: number;
   col?: number;
+  selectedCells?: Array<{ row: number; col: number }>;
 }

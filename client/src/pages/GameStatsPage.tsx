@@ -23,6 +23,25 @@ export default function GameStatsPage() {
   const averageAttempts = stats?.length 
     ? stats.reduce((sum: number, s: any) => sum + (s.averageAttempts || 0), 0) / stats.length 
     : 0;
+  const totalTime = stats?.reduce((sum: number, s: any) => sum + (s.totalTime || 0), 0) || 0;
+  const averageTime = stats?.filter((s: any) => s.averageTime !== null).length > 0
+    ? stats
+        .filter((s: any) => s.averageTime !== null)
+        .reduce((sum: number, s: any) => sum + (s.averageTime || 0), 0) / stats.filter((s: any) => s.averageTime !== null).length
+    : null;
+  
+  const formatTime = (seconds: number): string => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    if (hours > 0) {
+      return `${hours}h ${minutes}m ${secs}s`;
+    }
+    if (minutes > 0) {
+      return `${minutes}m ${secs}s`;
+    }
+    return `${secs}s`;
+  };
 
   if (!user) {
     return null;
@@ -131,6 +150,16 @@ export default function GameStatsPage() {
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-muted-foreground">Average Attempts per Win</span>
                   <span className="text-lg font-semibold">{averageAttempts.toFixed(1)}</span>
+                </div>
+                {averageTime !== null && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Average Time per Win</span>
+                    <span className="text-lg font-semibold">{formatTime(Math.round(averageTime))}</span>
+                  </div>
+                )}
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">Total Time Played</span>
+                  <span className="text-lg font-semibold">{formatTime(totalTime)}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-muted-foreground">Total Losses</span>

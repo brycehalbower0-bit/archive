@@ -33,7 +33,13 @@ import {
   type GameMode,
   type CreateGameSessionRequest,
   type UpdateGameSessionRequest,
-  type UpdateDailyGauntletRequest
+  type UpdateDailyGauntletRequest,
+  type ToolSettings,
+  type DashboardLayout,
+  type CreateToolSettingsRequest,
+  type UpdateToolSettingsRequest,
+  type CreateDashboardLayoutRequest,
+  type UpdateDashboardLayoutRequest
 } from "@shared/schema";
 import { promises as fs } from "fs";
 import { join } from "path";
@@ -48,10 +54,26 @@ export interface IStorage {
   createGoogleUser(googleId: string, email: string, name: string): Promise<User>;
   updateGoogleUserInfo(userId: number, email: string, name: string): Promise<User>;
   updateUserRole(userId: number, role: "admin" | "user" | "tester"): Promise<User>;
+  updateUserPassword(userId: number, hashedPassword: string): Promise<User>;
   
   // User preferences
   getUserPreferences(userId: number): Promise<UserPreferences | undefined>;
   saveUserPreferences(prefs: UserPreferences): Promise<UserPreferences>;
+  
+  // Tool settings
+  getToolSettings(userId: number, toolId: string): Promise<ToolSettings | undefined>;
+  getAllToolSettings(userId: number): Promise<ToolSettings[]>;
+  createToolSettings(userId: number, settings: CreateToolSettingsRequest): Promise<ToolSettings>;
+  updateToolSettings(userId: number, toolId: string, settings: UpdateToolSettingsRequest): Promise<ToolSettings>;
+  
+  // Dashboard layouts
+  getDashboardLayout(id: number): Promise<DashboardLayout | undefined>;
+  getUserDashboardLayouts(userId: number): Promise<DashboardLayout[]>;
+  getDefaultDashboardLayout(userId: number): Promise<DashboardLayout | undefined>;
+  createDashboardLayout(userId: number, layout: CreateDashboardLayoutRequest): Promise<DashboardLayout>;
+  updateDashboardLayout(id: number, layout: UpdateDashboardLayoutRequest): Promise<DashboardLayout>;
+  deleteDashboardLayout(id: number): Promise<void>;
+  setDefaultDashboardLayout(userId: number, layoutId: number): Promise<void>;
   
   // Item operations (now per-user)
   getItems(userId: number, search?: string): Promise<Item[]>;
@@ -391,6 +413,8 @@ interface StorageData {
   gameStats: GameStats[];
   dailyGauntlets: DailyGauntlet[];
   gameLogs: GameLog[];
+  toolSettings: ToolSettings[];
+  dashboardLayouts: DashboardLayout[];
   nextUserId: number;
   nextItemId: number;
   nextAuditLogId: number;
@@ -405,6 +429,8 @@ interface StorageData {
   nextGameStatsId: number;
   nextDailyGauntletId: number;
   nextGameLogId: number;
+  nextToolSettingsId: number;
+  nextDashboardLayoutId: number;
 }
 
 export class FileStorage implements IStorage {
@@ -437,6 +463,8 @@ export class FileStorage implements IStorage {
       gameStats: [],
       dailyGauntlets: [],
       gameLogs: [],
+      toolSettings: [],
+      dashboardLayouts: [],
       nextUserId: 1,
       nextItemId: 1,
       nextAuditLogId: 1,
@@ -451,6 +479,8 @@ export class FileStorage implements IStorage {
       nextGameStatsId: 1,
       nextDailyGauntletId: 1,
       nextGameLogId: 1,
+      nextToolSettingsId: 1,
+      nextDashboardLayoutId: 1,
     };
     // Start initialization immediately
     this.initPromise = this.initialize();
@@ -650,6 +680,22 @@ export class FileStorage implements IStorage {
           parsed.nextGameLogId = 1;
           needsMigration = true;
         }
+        if (!parsed.toolSettings) {
+          parsed.toolSettings = [];
+          needsMigration = true;
+        }
+        if (!parsed.dashboardLayouts) {
+          parsed.dashboardLayouts = [];
+          needsMigration = true;
+        }
+        if (!parsed.nextToolSettingsId) {
+          parsed.nextToolSettingsId = 1;
+          needsMigration = true;
+        }
+        if (!parsed.nextDashboardLayoutId) {
+          parsed.nextDashboardLayoutId = 1;
+          needsMigration = true;
+        }
 
         // Update ID counters for game-related data if they exist
         if (parsed.gameSessions && parsed.gameSessions.length > 0) {
@@ -668,6 +714,91 @@ export class FileStorage implements IStorage {
           const maxLogId = Math.max(...parsed.gameLogs.map((l: any) => l.id || 0));
           parsed.nextGameLogId = Math.max(parsed.nextGameLogId || 1, maxLogId + 1);
         }
+        // Migrate GameStats to include timing fields
+        if (parsed.gameStats && parsed.gameStats.length > 0) {
+          parsed.gameStats = parsed.gameStats.map((stat: any) => {
+            if (!stat.hasOwnProperty('averageTime')) {
+              stat.averageTime = null;
+            }
+            if (!stat.hasOwnProperty('bestTime')) {
+              stat.bestTime = null;
+            }
+            if (!stat.hasOwnProperty('totalTime')) {
+              stat.totalTime = 0;
+            }
+            // Migrate difficulty stats
+            if (stat.difficultyStats) {
+              Object.keys(stat.difficultyStats).forEach((diff: string) => {
+                if (!stat.difficultyStats[diff].hasOwnProperty('averageTime')) {
+                  stat.difficultyStats[diff].averageTime = null;
+                }
+                if (!stat.difficultyStats[diff].hasOwnProperty('bestTime')) {
+                  stat.difficultyStats[diff].bestTime = null;
+                }
+              });
+            }
+            return stat;
+          });
+        }
+        // Migrate GameSessions to include duration field
+        if (parsed.gameSessions && parsed.gameSessions.length > 0) {
+          parsed.gameSessions = parsed.gameSessions.map((session: any) => {
+            if (!session.hasOwnProperty('duration')) {
+              // Calculate duration if completed
+              if (session.completedAt && session.startedAt) {
+                const start = new Date(session.startedAt).getTime();
+                const end = new Date(session.completedAt).getTime();
+                session.duration = Math.floor((end - start) / 1000);
+              } else {
+                session.duration = null;
+              }
+            }
+            return session;
+          });
+        }
+        if (parsed.toolSettings && parsed.toolSettings.length > 0) {
+          const maxSettingsId = Math.max(...parsed.toolSettings.map((ts: any) => ts.id || 0));
+          parsed.nextToolSettingsId = Math.max(parsed.nextToolSettingsId || 1, maxSettingsId + 1);
+          // Convert date strings to Date objects
+          parsed.toolSettings = parsed.toolSettings.map((ts: any) => ({
+            ...ts,
+            updatedAt: ts.updatedAt ? new Date(ts.updatedAt) : new Date(),
+          }));
+        }
+        if (parsed.dashboardLayouts && parsed.dashboardLayouts.length > 0) {
+          const maxLayoutId = Math.max(...parsed.dashboardLayouts.map((l: any) => l.id || 0));
+          parsed.nextDashboardLayoutId = Math.max(parsed.nextDashboardLayoutId || 1, maxLayoutId + 1);
+          // Convert date strings to Date objects
+          parsed.dashboardLayouts = parsed.dashboardLayouts.map((l: any) => ({
+            ...l,
+            createdAt: l.createdAt ? new Date(l.createdAt) : new Date(),
+            updatedAt: l.updatedAt ? new Date(l.updatedAt) : new Date(),
+          }));
+        }
+
+        // Migrate categories to include type field if missing
+        if (parsed.categories && parsed.categories.length > 0) {
+          let categoriesMigrated = false;
+          parsed.categories = parsed.categories.map((cat: any) => {
+            if (!cat.hasOwnProperty('type') || !cat.type) {
+              categoriesMigrated = true;
+              // Determine type based on name (backwards compatible migration)
+              const nameLower = cat.name.toLowerCase();
+              const categoryType: 'income' | 'expense' = 
+                nameLower.includes('income') || 
+                nameLower.includes('einkommen') ||
+                nameLower.includes('ingresos')
+                  ? 'income' 
+                  : 'expense';
+              return { ...cat, type: categoryType };
+            }
+            return cat;
+          });
+          if (categoriesMigrated) {
+            needsMigration = true;
+            console.log(`[STORAGE] Migrated ${parsed.categories.length} categories to include type field`);
+          }
+        }
 
         this.data = parsed;
         console.log(`[STORAGE] ✓ Loaded data from ${this.dataFile}`);
@@ -683,6 +814,8 @@ export class FileStorage implements IStorage {
         console.log(`[STORAGE]   - Todos: ${parsed.todos?.length || 0}`);
         console.log(`[STORAGE]   - CalendarEvents: ${parsed.calendarEvents?.length || 0}`);
         console.log(`[STORAGE]   - GameSessions: ${parsed.gameSessions?.length || 0}`);
+        console.log(`[STORAGE]   - ToolSettings: ${parsed.toolSettings?.length || 0}`);
+        console.log(`[STORAGE]   - DashboardLayouts: ${parsed.dashboardLayouts?.length || 0}`);
         console.log(`[STORAGE]   - GameStats: ${parsed.gameStats?.length || 0}`);
         console.log(`[STORAGE]   - DailyGauntlets: ${parsed.dailyGauntlets?.length || 0}`);
         console.log(`[STORAGE]   - GameLogs: ${parsed.gameLogs?.length || 0}`);
@@ -690,7 +823,7 @@ export class FileStorage implements IStorage {
         // If we migrated, save the updated structure
         if (needsMigration) {
           await this.save();
-          console.log(`[STORAGE] ✓ Migrated data structure to include game fields`);
+          console.log(`[STORAGE] ✓ Migrated data structure to include new fields`);
         }
       } catch (err: any) {
         if (err.code !== "ENOENT") {
@@ -798,13 +931,15 @@ export class FileStorage implements IStorage {
       // Rename is atomic on most filesystems
       // On Windows, retry if file is locked (EPERM or EBUSY)
       let retries = 3;
-      while (retries > 0) {
+      let renameSuccess = false;
+      while (retries > 0 && !renameSuccess) {
         try {
           if (tempFile) {
             await fs.rename(tempFile, this.dataFile);
             tempFile = null; // Successfully renamed, no cleanup needed
+            renameSuccess = true;
+            break; // Success
           }
-          break; // Success
         } catch (err: any) {
           if ((err.code === 'EPERM' || err.code === 'EBUSY') && retries > 1) {
             retries--;
@@ -812,26 +947,43 @@ export class FileStorage implements IStorage {
             await new Promise(resolve => setTimeout(resolve, 10 * (4 - retries)));
             continue;
           }
-          // Clean up temp file on final failure
+          // Clean up temp file on final failure or non-retryable error
           if (tempFile) {
             try {
+              // Verify file exists before trying to unlink (handles Windows edge cases)
+              await fs.access(tempFile);
               await fs.unlink(tempFile);
-              tempFile = null; // Cleaned up
-            } catch {
-              // Ignore cleanup errors
+            } catch (cleanupErr: any) {
+              // Ignore cleanup errors (file might not exist or be locked)
+              // Log in development for debugging
+              if (process.env.NODE_ENV !== 'production') {
+                console.warn(`[STORAGE] Could not cleanup temp file ${tempFile}:`, cleanupErr.code);
+              }
             }
+            tempFile = null; // Mark as cleaned up (or attempted)
           }
-          throw err;
+          throw err; // Re-throw the rename error
         }
+      }
+      
+      // If we exhausted retries without success, throw error
+      if (!renameSuccess && tempFile) {
+        throw new Error('Failed to rename temp file after retries');
       }
     } catch (err) {
       console.error(`[STORAGE] Error saving data:`, err);
       // Try to clean up temp file if it exists (using the actual temp file path)
       if (tempFile) {
         try {
+          // Verify file exists before trying to unlink (handles Windows edge cases)
+          await fs.access(tempFile);
           await fs.unlink(tempFile);
-        } catch {
-          // Ignore cleanup errors
+        } catch (cleanupErr: any) {
+          // Ignore cleanup errors (file might not exist, be locked, or already deleted)
+          // Log in development for debugging
+          if (process.env.NODE_ENV !== 'production') {
+            console.warn(`[STORAGE] Could not cleanup temp file ${tempFile}:`, cleanupErr.code);
+          }
         }
       }
       throw err;
@@ -910,17 +1062,14 @@ export class FileStorage implements IStorage {
         throw err; // Re-throw to ensure operations know save failed
       } finally {
         // Clear the promise when done
-        // If we processed queued saves, savePromise is set to the last queued save
-        // Otherwise, savePromise is still set to currentSave
-        // We check against both to handle both cases
-        if (lastQueuedSave && this.savePromise === lastQueuedSave) {
-          // We processed queue items, and savePromise is set to the last queued save
-          this.savePromise = null;
-        } else if (this.savePromise === currentSave) {
-          // No queue items were processed (or error occurred), so savePromise is still currentSave
+        // Always clear if savePromise matches currentSave (our save) or lastQueuedSave (if we processed queue)
+        // This ensures the mutex is released even in error cases
+        // Note: currentSave is defined in the outer scope and assigned synchronously before await
+        if (this.savePromise === currentSave || (lastQueuedSave !== null && this.savePromise === lastQueuedSave)) {
           this.savePromise = null;
         }
-        // If neither matches, it means a new forceSave() call has already started (shouldn't happen but defensive)
+        // If neither matches, it means a new forceSave() call has already started
+        // This is safe - the new call will handle the queue
       }
     })();
     
@@ -938,55 +1087,75 @@ export class FileStorage implements IStorage {
    * Performs data integrity checks and cleanup.
    * Removes orphaned items, ensures referential integrity.
    */
+  /**
+   * Performs an integrity check on the storage data, removing orphaned records.
+   * Removes items, accounts, categories, subcategories, transactions, preferences,
+   * and audit logs that reference non-existent users or parent entities.
+   * 
+   * This is optimized to perform filtering in a single pass per data type,
+   * building lookup sets first for efficient O(1) membership checks.
+   * 
+   * @throws Error if the integrity check fails or save operation fails
+   */
   async performIntegrityCheck(): Promise<void> {
     try {
-      // Remove items that reference non-existent users
+      // Build lookup sets once for efficient checks
       const userIds = new Set(this.data.users.map(u => u.id));
-      const initialItemCount = this.data.items.length;
+      
+      // Track initial counts for reporting
+      const initialCounts = {
+        items: this.data.items.length,
+        accounts: this.data.accounts.length,
+        categories: this.data.categories.length,
+        subCategories: this.data.subCategories.length,
+        transactions: this.data.transactions.length,
+        preferences: this.data.userPreferences.length,
+        auditLogs: this.data.auditLogs.length,
+      };
+
+      // Remove items that reference non-existent users
       this.data.items = this.data.items.filter(item => userIds.has(item.userId));
-      const removedItems = initialItemCount - this.data.items.length;
 
       // Remove finance data that references non-existent users
-      const initialAccountCount = this.data.accounts.length;
       this.data.accounts = this.data.accounts.filter(account => userIds.has(account.userId));
-      const removedAccounts = initialAccountCount - this.data.accounts.length;
-
-      const initialCategoryCount = this.data.categories.length;
       this.data.categories = this.data.categories.filter(category => userIds.has(category.userId));
-      const removedCategories = initialCategoryCount - this.data.categories.length;
 
-      const initialSubCategoryCount = this.data.subCategories.length;
-      this.data.subCategories = this.data.subCategories.filter(sub => userIds.has(sub.userId));
-      const removedSubCategories = initialSubCategoryCount - this.data.subCategories.length;
-
-      const initialTransactionCount = this.data.transactions.length;
-      this.data.transactions = this.data.transactions.filter(trans => userIds.has(trans.userId));
-      const removedTransactions = initialTransactionCount - this.data.transactions.length;
-
-      // Remove sub-categories that reference non-existent categories
+      // Build category and account ID sets AFTER filtering by userId (more efficient)
       const categoryIds = new Set(this.data.categories.map(c => c.id));
-      const initialInvalidSubCategoryCount = this.data.subCategories.length;
-      this.data.subCategories = this.data.subCategories.filter(sub => categoryIds.has(sub.categoryId));
-      const removedInvalidSubCategories = initialInvalidSubCategoryCount - this.data.subCategories.length;
-
-      // Remove transactions that reference non-existent accounts
       const accountIds = new Set(this.data.accounts.map(a => a.id));
-      const initialInvalidTransactionCount = this.data.transactions.length;
-      this.data.transactions = this.data.transactions.filter(trans => accountIds.has(trans.accountId));
-      const removedInvalidTransactions = initialInvalidTransactionCount - this.data.transactions.length;
+
+      // Remove sub-categories that reference non-existent users OR non-existent categories (single pass)
+      const subCategoryCountBefore = this.data.subCategories.length;
+      this.data.subCategories = this.data.subCategories.filter(sub => 
+        userIds.has(sub.userId) && categoryIds.has(sub.categoryId)
+      );
+
+      // Remove transactions that reference non-existent users OR non-existent accounts (single pass)
+      const transactionCountBefore = this.data.transactions.length;
+      this.data.transactions = this.data.transactions.filter(trans => 
+        userIds.has(trans.userId) && accountIds.has(trans.accountId)
+      );
 
       // Remove preferences that reference non-existent users
-      const initialPrefsCount = this.data.userPreferences.length;
       this.data.userPreferences = this.data.userPreferences.filter(pref => userIds.has(pref.userId));
-      const removedPrefs = initialPrefsCount - this.data.userPreferences.length;
 
       // Remove audit logs that reference non-existent users (except system logs with userId 0)
-      const initialLogsCount = this.data.auditLogs.length;
       this.data.auditLogs = this.data.auditLogs.filter(log => log.userId === 0 || userIds.has(log.userId));
-      const removedLogs = initialLogsCount - this.data.auditLogs.length;
 
+      // Calculate removed counts
+      const removedItems = initialCounts.items - this.data.items.length;
+      const removedAccounts = initialCounts.accounts - this.data.accounts.length;
+      const removedCategories = initialCounts.categories - this.data.categories.length;
+      const removedSubCategories = initialCounts.subCategories - this.data.subCategories.length;
+      const removedTransactions = initialCounts.transactions - this.data.transactions.length;
+      const removedInvalidSubCategories = subCategoryCountBefore - this.data.subCategories.length;
+      const removedInvalidTransactions = transactionCountBefore - this.data.transactions.length;
+      const removedPrefs = initialCounts.preferences - this.data.userPreferences.length;
+      const removedLogs = initialCounts.auditLogs - this.data.auditLogs.length;
+
+      // Only save if changes were made
       if (removedItems > 0 || removedPrefs > 0 || removedLogs > 0 || removedAccounts > 0 || removedCategories > 0 || removedSubCategories > 0 || removedTransactions > 0 || removedInvalidSubCategories > 0 || removedInvalidTransactions > 0) {
-        console.log(`[STORAGE] Integrity check: Removed ${removedItems} orphaned items, ${removedPrefs} orphaned preferences, ${removedLogs} orphaned logs, ${removedAccounts} orphaned accounts, ${removedCategories} orphaned categories, ${removedSubCategories} orphaned sub-categories, ${removedTransactions} orphaned transactions`);
+        console.log(`[STORAGE] Integrity check: Removed ${removedItems} orphaned items, ${removedPrefs} orphaned preferences, ${removedLogs} orphaned logs, ${removedAccounts} orphaned accounts, ${removedCategories} orphaned categories, ${removedSubCategories} orphaned sub-categories, ${removedTransactions} orphaned transactions, ${removedInvalidSubCategories} invalid sub-categories, ${removedInvalidTransactions} invalid transactions`);
         await this.forceSave();
       }
     } catch (err) {
@@ -1140,10 +1309,17 @@ export class FileStorage implements IStorage {
 
     // Create categories and their subcategories
     for (const categoryData of defaultCategories) {
+      // Determine category type: 'Income' category should be type 'income', others are 'expense'
+      const categoryType: 'income' | 'expense' = categoryData.name.toLowerCase().includes('income') || 
+                                                   categoryData.name.toLowerCase().includes('einkommen') ||
+                                                   categoryData.name.toLowerCase().includes('ingresos') 
+                                                   ? 'income' : 'expense';
+      
       const category: Category = {
         id: this.data.nextCategoryId++,
         userId,
         name: categoryData.name,
+        type: categoryType,
         createdAt: now,
       };
       this.data.categories.push(category);
@@ -1163,10 +1339,14 @@ export class FileStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
+    // Hash password before storing
+    const bcrypt = await import('bcryptjs');
+    const hashedPassword = await bcrypt.hash(insertUser.password, 10);
+    
     const user: User = {
       id: this.data.nextUserId++,
       username: insertUser.username,
-      password: insertUser.password,
+      password: hashedPassword,
       role: insertUser.role || "user",
       createdAt: new Date(),
     };
@@ -1233,6 +1413,16 @@ export class FileStorage implements IStorage {
     return user;
   }
 
+  async updateUserPassword(userId: number, hashedPassword: string): Promise<User> {
+    const user = this.data.users.find(u => u.id === userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+    user.password = hashedPassword;
+    await this.forceSave();
+    return user;
+  }
+
   // ==================== User Preferences ====================
 
   async getUserPreferences(userId: number): Promise<UserPreferences | undefined> {
@@ -1248,6 +1438,154 @@ export class FileStorage implements IStorage {
     }
     await this.forceSave();
     return prefs;
+  }
+
+  // ==================== Tool Settings Operations ====================
+
+  async getToolSettings(userId: number, toolId: string): Promise<ToolSettings | undefined> {
+    return this.data.toolSettings.find(ts => ts.userId === userId && ts.toolId === toolId);
+  }
+
+  async getAllToolSettings(userId: number): Promise<ToolSettings[]> {
+    return this.data.toolSettings.filter(ts => ts.userId === userId);
+  }
+
+  async createToolSettings(userId: number, settings: CreateToolSettingsRequest): Promise<ToolSettings> {
+    const existing = await this.getToolSettings(userId, settings.toolId);
+    if (existing) {
+      throw new Error(`Tool settings for ${settings.toolId} already exist for user ${userId}`);
+    }
+
+    const now = new Date();
+    const toolSettings: ToolSettings = {
+      id: this.data.nextToolSettingsId++,
+      userId,
+      toolId: settings.toolId,
+      settings: settings.settings,
+      updatedAt: now,
+    };
+
+    this.data.toolSettings.push(toolSettings);
+    await this.forceSave();
+    return toolSettings;
+  }
+
+  async updateToolSettings(userId: number, toolId: string, updates: UpdateToolSettingsRequest): Promise<ToolSettings> {
+    const index = this.data.toolSettings.findIndex(ts => ts.userId === userId && ts.toolId === toolId);
+    if (index < 0) {
+      // Create if doesn't exist
+      return this.createToolSettings(userId, { toolId, settings: updates.settings || {} });
+    }
+
+    const existing = this.data.toolSettings[index];
+    const updated: ToolSettings = {
+      ...existing,
+      settings: updates.settings || existing.settings,
+      updatedAt: new Date(),
+    };
+
+    this.data.toolSettings[index] = updated;
+    await this.forceSave();
+    return updated;
+  }
+
+  // ==================== Dashboard Layout Operations ====================
+
+  async getDashboardLayout(id: number): Promise<DashboardLayout | undefined> {
+    return this.data.dashboardLayouts.find(layout => layout.id === id);
+  }
+
+  async getUserDashboardLayouts(userId: number): Promise<DashboardLayout[]> {
+    return this.data.dashboardLayouts
+      .filter(layout => layout.userId === userId)
+      .sort((a, b) => {
+        // Default layout first, then by updated date
+        if (a.isDefault && !b.isDefault) return -1;
+        if (!a.isDefault && b.isDefault) return 1;
+        return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+      });
+  }
+
+  async getDefaultDashboardLayout(userId: number): Promise<DashboardLayout | undefined> {
+    return this.data.dashboardLayouts.find(layout => layout.userId === userId && layout.isDefault);
+  }
+
+  async createDashboardLayout(userId: number, layout: CreateDashboardLayoutRequest): Promise<DashboardLayout> {
+    // If this is set as default, unset other defaults for this user
+    if (layout.isDefault) {
+      this.data.dashboardLayouts.forEach(l => {
+        if (l.userId === userId && l.isDefault) {
+          l.isDefault = false;
+        }
+      });
+    }
+
+    const now = new Date();
+    const dashboardLayout: DashboardLayout = {
+      id: this.data.nextDashboardLayoutId++,
+      userId,
+      name: layout.name,
+      widgets: layout.widgets,
+      columns: layout.columns || 12,
+      isDefault: layout.isDefault || false,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    this.data.dashboardLayouts.push(dashboardLayout);
+    await this.forceSave();
+    return dashboardLayout;
+  }
+
+  async updateDashboardLayout(id: number, layout: UpdateDashboardLayoutRequest): Promise<DashboardLayout> {
+    const index = this.data.dashboardLayouts.findIndex(l => l.id === id);
+    if (index < 0) {
+      throw new Error(`Dashboard layout ${id} not found`);
+    }
+
+    const existing = this.data.dashboardLayouts[index];
+
+    // If setting as default, unset other defaults for this user
+    if (layout.isDefault && !existing.isDefault) {
+      this.data.dashboardLayouts.forEach(l => {
+        if (l.userId === existing.userId && l.id !== id && l.isDefault) {
+          l.isDefault = false;
+        }
+      });
+    }
+
+    const updated: DashboardLayout = {
+      ...existing,
+      name: layout.name ?? existing.name,
+      widgets: layout.widgets ?? existing.widgets,
+      columns: layout.columns ?? existing.columns,
+      isDefault: layout.isDefault ?? existing.isDefault,
+      updatedAt: new Date(),
+    };
+
+    this.data.dashboardLayouts[index] = updated;
+    await this.forceSave();
+    return updated;
+  }
+
+  async deleteDashboardLayout(id: number): Promise<void> {
+    const index = this.data.dashboardLayouts.findIndex(l => l.id === id);
+    if (index < 0) {
+      throw new Error(`Dashboard layout ${id} not found`);
+    }
+
+    this.data.dashboardLayouts.splice(index, 1);
+    await this.forceSave();
+  }
+
+  async setDefaultDashboardLayout(userId: number, layoutId: number): Promise<void> {
+    // Unset all defaults for this user
+    this.data.dashboardLayouts.forEach(layout => {
+      if (layout.userId === userId) {
+        layout.isDefault = layout.id === layoutId;
+      }
+    });
+    await this.forceSave();
   }
 
   // ==================== Item Operations ====================
@@ -1420,6 +1758,20 @@ export class FileStorage implements IStorage {
     return this.data.categories.find(category => category.id === id);
   }
 
+  /**
+   * Gets categories for a user, initializing default categories if none exist.
+   * Uses a lock mechanism to prevent race conditions where multiple concurrent
+   * calls could all attempt to initialize default categories for the same user.
+   * 
+   * The method uses a double-check and triple-check pattern to ensure categories
+   * are only initialized once, even under concurrent access:
+   * 1. First check: return if categories already exist
+   * 2. Second check: wait if another call is initializing, then re-check
+   * 3. Third check: double-check before claiming the lock
+   * 
+   * @param userId - The user ID to get categories for
+   * @returns Array of categories for the user (includes default categories if newly created)
+   */
   async getCategories(userId: number): Promise<Category[]> {
     // First check: do categories already exist?
     let categories = this.data.categories.filter(category => category.userId === userId);
@@ -1465,17 +1817,21 @@ export class FileStorage implements IStorage {
         // Final triple-check after acquiring lock
         // Categories might have been created between the check above and lock acquisition
         categories = this.data.categories.filter(category => category.userId === userId);
-        if (categories.length === 0) {
-          // Get user's language preference or default to 'en'
-          const prefs = await this.getUserPreferences(userId);
-          const language = (prefs?.language || "en") as "en" | "de" | "es";
-          
-          this.initializeDefaultCategories(userId, language);
-          await this.forceSave();
-          
-          // Return the newly created categories
-          return this.data.categories.filter(category => category.userId === userId);
+        if (categories.length > 0) {
+          // Categories were created by another call while we waited - return them
+          return categories;
         }
+        
+        // Still no categories - initialize them
+        // Get user's language preference or default to 'en'
+        const prefs = await this.getUserPreferences(userId);
+        const language = (prefs?.language || "en") as "en" | "de" | "es";
+        
+        this.initializeDefaultCategories(userId, language);
+        await this.forceSave();
+        
+        // Return the newly created categories
+        return this.data.categories.filter(category => category.userId === userId);
       } finally {
         // Always remove from the set, even if an error occurred
         this.initializingCategories.delete(userId);
@@ -1503,6 +1859,7 @@ export class FileStorage implements IStorage {
       id: this.data.nextCategoryId++,
       userId,
       name: category.name,
+      type: category.type || 'expense', // Default to 'expense' if not specified
       createdAt: now,
     };
     this.data.categories.push(newCategory);
@@ -1928,7 +2285,7 @@ export class FileStorage implements IStorage {
 
   async generateTransactionsFromRecurring(userId: number): Promise<Transaction[]> {
     const now = new Date();
-    now.setHours(0, 0, 0, 0, 0);
+    now.setHours(0, 0, 0, 0); // Reset to midnight (hours, minutes, seconds, milliseconds)
     const today = now.toISOString().split('T')[0];
     
     const activeRecurring = this.data.recurringTransactions.filter(
@@ -1942,7 +2299,7 @@ export class FileStorage implements IStorage {
     
     for (const recurring of activeRecurring) {
       const nextDue = new Date(recurring.nextDueDate);
-      nextDue.setHours(0, 0, 0, 0, 0);
+      nextDue.setHours(0, 0, 0, 0); // Reset to midnight (hours, minutes, seconds, milliseconds)
       const nextDueStr = nextDue.toISOString().split('T')[0];
       
       // Only generate if due date is today or in the past
@@ -2170,6 +2527,7 @@ export class FileStorage implements IStorage {
       maxAttempts: sessionData.maxAttempts || 6,
       startedAt: now,
       completedAt: null,
+      duration: null,
       createdAt: now,
       updatedAt: now,
     };
@@ -2196,7 +2554,14 @@ export class FileStorage implements IStorage {
       session.completedAt = updates.completedAt;
       if (updates.completedAt) {
         session.completed = true;
+        // Calculate duration when game completes
+        const startTime = new Date(session.startedAt).getTime();
+        const endTime = new Date(updates.completedAt).getTime();
+        session.duration = Math.floor((endTime - startTime) / 1000); // Duration in seconds
       }
+    }
+    if (updates.duration !== undefined) {
+      session.duration = updates.duration;
     }
     
     session.updatedAt = new Date().toISOString();
@@ -2223,10 +2588,10 @@ export class FileStorage implements IStorage {
     if (!stats) {
       const now = new Date().toISOString();
       const defaultDifficultyStats = {
-        easy: { gamesPlayed: 0, gamesWon: 0, averageAttempts: 0 },
-        medium: { gamesPlayed: 0, gamesWon: 0, averageAttempts: 0 },
-        hard: { gamesPlayed: 0, gamesWon: 0, averageAttempts: 0 },
-        expert: { gamesPlayed: 0, gamesWon: 0, averageAttempts: 0 },
+        easy: { gamesPlayed: 0, gamesWon: 0, averageAttempts: 0, averageTime: null, bestTime: null },
+        medium: { gamesPlayed: 0, gamesWon: 0, averageAttempts: 0, averageTime: null, bestTime: null },
+        hard: { gamesPlayed: 0, gamesWon: 0, averageAttempts: 0, averageTime: null, bestTime: null },
+        expert: { gamesPlayed: 0, gamesWon: 0, averageAttempts: 0, averageTime: null, bestTime: null },
       };
       
       stats = {
@@ -2240,6 +2605,9 @@ export class FileStorage implements IStorage {
         lastPlayedDate: null,
         lastWonDate: null,
         averageAttempts: 0,
+        averageTime: null,
+        bestTime: null,
+        totalTime: 0,
         difficultyStats: defaultDifficultyStats,
         updatedAt: now,
       };
@@ -2263,6 +2631,9 @@ export class FileStorage implements IStorage {
     if (updates.lastPlayedDate !== undefined) stats.lastPlayedDate = updates.lastPlayedDate;
     if (updates.lastWonDate !== undefined) stats.lastWonDate = updates.lastWonDate;
     if (updates.averageAttempts !== undefined) stats.averageAttempts = updates.averageAttempts;
+    if (updates.averageTime !== undefined) stats.averageTime = updates.averageTime;
+    if (updates.bestTime !== undefined) stats.bestTime = updates.bestTime;
+    if (updates.totalTime !== undefined) stats.totalTime = updates.totalTime;
     if (updates.difficultyStats !== undefined) stats.difficultyStats = updates.difficultyStats;
     
     stats.updatedAt = new Date().toISOString();

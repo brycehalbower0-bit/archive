@@ -36,6 +36,36 @@ export interface UserPreferences {
   } | null;
 }
 
+export interface ToolSettings {
+  id: number;
+  userId: number;
+  toolId: string; // 'budget', 'inventory', 'calendar', 'todo', 'games'
+  settings: Record<string, unknown>; // Tool-specific settings
+  updatedAt: Date;
+}
+
+export interface DashboardLayout {
+  id: number;
+  userId: number;
+  name: string; // Layout name/preset
+  widgets: Array<{
+    id: string;
+    widgetId: string; // Reference to widget definition ID
+    toolId: string;
+    props: Record<string, unknown>;
+    position: {
+      row: number;
+      col: number;
+      width: number;
+      height: number;
+    };
+  }>;
+  columns: number; // Grid columns (responsive)
+  isDefault: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface Item {
   id: number;
   userId: number;
@@ -107,6 +137,7 @@ export interface Category {
   id: number;
   userId: number;
   name: string;
+  type: 'income' | 'expense'; // Type of category
   createdAt: string;
 }
 
@@ -160,6 +191,7 @@ export const updateAccountSchema = z.object({
 
 export const insertCategorySchema = z.object({
   name: z.string().min(1),
+  type: z.enum(['income', 'expense']).default('expense'),
 });
 
 export const insertSubCategorySchema = z.object({
@@ -287,6 +319,7 @@ export interface GameSession {
   maxAttempts: number;
   startedAt: string;
   completedAt: string | null;
+  duration: number | null; // Duration in seconds
   createdAt: string;
   updatedAt: string;
 }
@@ -302,10 +335,15 @@ export interface GameStats {
   lastPlayedDate: string | null;
   lastWonDate: string | null;
   averageAttempts: number;
+  averageTime: number | null; // Average completion time in seconds
+  bestTime: number | null; // Best (fastest) completion time in seconds
+  totalTime: number; // Total time spent playing in seconds
   difficultyStats: Record<Difficulty, {
     gamesPlayed: number;
     gamesWon: number;
     averageAttempts: number;
+    averageTime: number | null;
+    bestTime: number | null;
   }>;
   updatedAt: string;
 }
@@ -356,6 +394,7 @@ export const updateGameSessionSchema = z.object({
   won: z.boolean().optional(),
   attempts: z.number().int().min(0).optional(),
   completedAt: z.string().nullable().optional(),
+  duration: z.number().int().min(0).nullable().optional(),
 });
 
 export const createGameMoveSchema = z.object({
@@ -376,6 +415,51 @@ export const updateDailyGauntletSchema = z.object({
   completed: z.boolean().optional(),
   gamesCompleted: z.number().int().min(0).max(4).optional(),
   completedAt: z.string().nullable().optional(),
+});
+
+export const insertToolSettingsSchema = z.object({
+  toolId: z.string().min(1),
+  settings: z.record(z.unknown()),
+});
+
+export const updateToolSettingsSchema = z.object({
+  settings: z.record(z.unknown()),
+});
+
+export const insertDashboardLayoutSchema = z.object({
+  name: z.string().min(1),
+  widgets: z.array(z.object({
+    id: z.string(),
+    widgetId: z.string(),
+    toolId: z.string(),
+    props: z.record(z.unknown()),
+    position: z.object({
+      row: z.number().int().min(0),
+      col: z.number().int().min(0),
+      width: z.number().int().min(1).max(12),
+      height: z.number().int().min(1),
+    }),
+  })),
+  columns: z.number().int().min(1).max(12).default(12),
+  isDefault: z.boolean().default(false),
+});
+
+export const updateDashboardLayoutSchema = z.object({
+  name: z.string().min(1).optional(),
+  widgets: z.array(z.object({
+    id: z.string(),
+    widgetId: z.string(),
+    toolId: z.string(),
+    props: z.record(z.unknown()),
+    position: z.object({
+      row: z.number().int().min(0),
+      col: z.number().int().min(0),
+      width: z.number().int().min(1).max(12),
+      height: z.number().int().min(1),
+    }),
+  })).optional(),
+  columns: z.number().int().min(1).max(12).optional(),
+  isDefault: z.boolean().optional(),
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -399,3 +483,7 @@ export type CreateGameSessionRequest = z.infer<typeof insertGameSessionSchema>;
 export type UpdateGameSessionRequest = z.infer<typeof updateGameSessionSchema>;
 export type CreateGameMoveRequest = z.infer<typeof createGameMoveSchema>;
 export type UpdateDailyGauntletRequest = z.infer<typeof updateDailyGauntletSchema>;
+export type CreateToolSettingsRequest = z.infer<typeof insertToolSettingsSchema>;
+export type UpdateToolSettingsRequest = z.infer<typeof updateToolSettingsSchema>;
+export type CreateDashboardLayoutRequest = z.infer<typeof insertDashboardLayoutSchema>;
+export type UpdateDashboardLayoutRequest = z.infer<typeof updateDashboardLayoutSchema>;

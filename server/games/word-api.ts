@@ -1,5 +1,7 @@
 /**
- * Word API integration for fetching word lists from external APIs.
+ * Word API integration for fetching word lists and definitions.
+ * Uses dictionaryapi.dev (free, no API key) for word definitions.
+ * Uses Random Words API for word list generation.
  * Supports caching, rate limiting, and fallback word lists.
  */
 
@@ -10,9 +12,34 @@ interface WordListCache {
   };
 }
 
+interface WordDefinition {
+  word: string;
+  phonetic?: string;
+  meanings: Array<{
+    partOfSpeech: string;
+    definitions: Array<{
+      definition: string;
+      example?: string;
+      synonyms?: string[];
+      antonyms?: string[];
+    }>;
+    synonyms?: string[];
+    antonyms?: string[];
+  }>;
+}
+
+interface WordDefinitionCache {
+  [word: string]: {
+    definition: WordDefinition | null;
+    timestamp: number;
+  };
+}
+
 // Cache for word lists (in-memory, could be persisted)
 const wordCache: WordListCache = {};
+const definitionCache: WordDefinitionCache = {};
 const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
+const DEFINITION_CACHE_TTL = 7 * 24 * 60 * 60 * 1000; // 7 days for definitions (they don't change)
 
 // Fallback word lists if API fails
 const FALLBACK_WORDS_5 = [
@@ -180,13 +207,14 @@ function getFallbackWords(length: number, count: number): string[] {
 
 /**
  * Validate if a word is valid (exists in dictionary).
- * Checks against the cached word list from the API.
+ * First checks against cached word list for speed, then optionally validates with Dictionary API.
  * 
  * @param word - Word to validate
  * @param length - Expected word length
+ * @param useDictionaryAPI - If true, also check Dictionary API (slower but more accurate)
  * @returns True if word is valid
  */
-export async function isValidWord(word: string, length: number = word.length): Promise<boolean> {
+export async function isValidWord(word: string, length: number = word.length, useDictionaryAPI: boolean = false): Promise<boolean> {
   if (!word || word.length !== length) {
     return false;
   }
@@ -198,13 +226,19 @@ export async function isValidWord(word: string, length: number = word.length): P
     return false;
   }
   
-  // Check against cached word list
-  // We fetch a larger word list to validate against
-  // This ensures we check against the same word pool used for puzzle generation
+  // First check against cached word list (fast)
   const wordList = await getWordList(length, 1000);
+  if (wordList.includes(upperWord)) {
+    return true;
+  }
   
-  // Check if the word exists in the word list
-  return wordList.includes(upperWord);
+  // If not in word list and useDictionaryAPI is true, check Dictionary API
+  if (useDictionaryAPI) {
+    const definition = await getWordDefinition(upperWord);
+    return definition !== null;
+  }
+  
+  return false;
 }
 
 /**
@@ -253,8 +287,127 @@ export async function getDeterministicWord(length: number, seed: string): Promis
 }
 
 /**
+ * Get word definition from Dictionary API (dictionaryapi.dev).
+ * This is a free API that doesn't require an API key.
+ * 
+ * @param word - Word to get definition for
+ * @returns Word definition or null if not found
+ */
+export async function getWordDefinition(word: string): Promise<WordDefinition | null> {
+  if (!word || word.length === 0) {
+    return null;
+  }
+
+  const upperWord = word.toUpperCase().trim();
+  const cacheKey = upperWord;
+
+  // Check cache first
+  if (definitionCache[cacheKey]) {
+    const cached = definitionCache[cacheKey];
+    const age = Date.now() - cached.timestamp;
+    
+    if (age < DEFINITION_CACHE_TTL) {
+      return cached.definition;
+    }
+    
+    // Cache expired, remove it
+    delete definitionCache[cacheKey];
+  }
+
+  try {
+    // Dictionary API: https://api.dictionaryapi.dev/api/v2/entries/en/{word}
+    const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word.toLowerCase())}`, {
+      headers: {
+        'Accept': 'application/json',
+      },
+    });
+
+    if (response.status === 404) {
+      // Word not found
+      definitionCache[cacheKey] = {
+        definition: null,
+        timestamp: Date.now(),
+      };
+      return null;
+    }
+
+    if (!response.ok) {
+      throw new Error(`Dictionary API returned status ${response.status}`);
+    }
+
+    const data = await response.json();
+    
+    // Dictionary API returns an array of entries, take the first one
+    if (Array.isArray(data) && data.length > 0) {
+      const entry = data[0];
+      const definition: WordDefinition = {
+        word: entry.word || upperWord,
+        phonetic: entry.phonetic || entry.phonetics?.[0]?.text,
+        meanings: (entry.meanings || []).map((meaning: any) => ({
+          partOfSpeech: meaning.partOfSpeech || 'unknown',
+          definitions: (meaning.definitions || []).slice(0, 3).map((def: any) => ({
+            definition: def.definition || '',
+            example: def.example,
+            synonyms: def.synonyms?.slice(0, 5),
+            antonyms: def.antonyms?.slice(0, 5),
+          })),
+          synonyms: meaning.synonyms?.slice(0, 10),
+          antonyms: meaning.antonyms?.slice(0, 10),
+        })),
+      };
+
+      // Cache the result
+      definitionCache[cacheKey] = {
+        definition,
+        timestamp: Date.now(),
+      };
+
+      return definition;
+    }
+
+    return null;
+  } catch (error) {
+    console.error(`[WORD_API] Failed to fetch definition for "${word}":`, error);
+    // Cache null result to avoid repeated failed requests
+    definitionCache[cacheKey] = {
+      definition: null,
+      timestamp: Date.now(),
+    };
+    return null;
+  }
+}
+
+/**
+ * Get a simplified definition string for a word (first definition).
+ * Useful for displaying in UI.
+ * 
+ * @param word - Word to get definition for
+ * @returns Simplified definition string or null
+ */
+export async function getWordDefinitionString(word: string): Promise<string | null> {
+  const definition = await getWordDefinition(word);
+  if (!definition || !definition.meanings || definition.meanings.length === 0) {
+    return null;
+  }
+
+  const firstMeaning = definition.meanings[0];
+  if (firstMeaning.definitions && firstMeaning.definitions.length > 0) {
+    return firstMeaning.definitions[0].definition;
+  }
+
+  return null;
+}
+
+/**
  * Clear the word cache (useful for testing or manual cache refresh).
  */
 export function clearWordCache(): void {
   Object.keys(wordCache).forEach(key => delete wordCache[key]);
+}
+
+/**
+ * Clear the definition cache (useful for testing or manual cache refresh).
+ */
+export function clearDefinitionCache(): void {
+  Object.keys(definitionCache).forEach(key => delete definitionCache[key]);
 }

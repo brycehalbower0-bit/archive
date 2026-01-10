@@ -84,8 +84,9 @@ export class WordleGame implements IGame {
       return { valid: false, error: 'Maximum attempts reached' };
     }
     
-    // Validate against word list
-    const isValid = await isValidWord(guess, wordleState.wordLength);
+    // Validate against word list (fast check) and optionally Dictionary API (more accurate)
+    // Use Dictionary API for validation to ensure words are real English words
+    const isValid = await isValidWord(guess, wordleState.wordLength, true);
     if (!isValid) {
       return { valid: false, error: 'Word not found in dictionary' };
     }

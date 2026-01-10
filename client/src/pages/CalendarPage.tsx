@@ -266,10 +266,11 @@ export default function CalendarPage() {
                       key={index}
                       onClick={() => setSelectedDate(day)}
                       className={`
-                        aspect-square p-2 rounded-lg border transition-colors text-sm
-                        ${isCurrentMonth ? 'bg-background hover:bg-muted' : 'bg-muted/50 text-muted-foreground'}
+                        aspect-square p-2 rounded-lg border transition-all text-sm relative
+                        ${isCurrentMonth ? 'bg-background' : 'bg-muted/50 text-muted-foreground'}
                         ${isToday ? 'ring-2 ring-primary' : ''}
-                        ${isSelected ? 'bg-primary text-primary-foreground' : ''}
+                        ${isSelected ? 'bg-primary text-primary-foreground border-primary shadow-lg' : ''}
+                        ${!isSelected && isCurrentMonth ? 'hover:bg-muted/80 hover:shadow-lg hover:border-muted-foreground/40 hover:-translate-y-0.5' : ''}
                         flex flex-col items-start justify-start
                       `}
                     >
@@ -356,21 +357,6 @@ export default function CalendarPage() {
                   Select a date to view events
                 </div>
               )}
-            </CardContent>
-          </Card>
-
-          {/* Quick Add Calendar */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Quick View</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Calendar
-                mode="single"
-                selected={selectedDate}
-                onSelect={setSelectedDate}
-                className="rounded-md border"
-              />
             </CardContent>
           </Card>
 

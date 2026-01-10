@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, Flame, Target, TrendingUp } from "lucide-react";
+import { Trophy, Flame, Target, TrendingUp, Clock } from "lucide-react";
 import type { GameStats } from "@shared/schema";
 
 interface StatsDashboardProps {
@@ -31,6 +31,19 @@ export default function StatsDashboard({ stats, isLoading }: StatsDashboardProps
     sudoku: 'Sudoku',
     mathpuzzle: 'Math Puzzle',
     memorygame: 'Memory Game',
+  };
+
+  const formatTime = (seconds: number): string => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    if (hours > 0) {
+      return `${hours}h ${minutes}m ${secs}s`;
+    }
+    if (minutes > 0) {
+      return `${minutes}m ${secs}s`;
+    }
+    return `${secs}s`;
   };
 
   return (
@@ -76,10 +89,34 @@ export default function StatsDashboard({ stats, isLoading }: StatsDashboardProps
               </div>
               
               {stat.totalGames > 0 && (
-                <div>
-                  <p className="text-sm text-muted-foreground mb-2">Average Attempts (Wins)</p>
-                  <p className="text-lg font-semibold">{stat.averageAttempts.toFixed(1)}</p>
-                </div>
+                <>
+                  <div>
+                    <p className="text-sm text-muted-foreground mb-2">Average Attempts (Wins)</p>
+                    <p className="text-lg font-semibold">{stat.averageAttempts.toFixed(1)}</p>
+                  </div>
+                  {stat.averageTime !== null && (
+                    <div>
+                      <p className="text-sm text-muted-foreground mb-2 flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        Average Time (Wins)
+                      </p>
+                      <p className="text-lg font-semibold">
+                        {formatTime(Math.round(stat.averageTime))}
+                      </p>
+                    </div>
+                  )}
+                  {stat.bestTime !== null && (
+                    <div>
+                      <p className="text-sm text-muted-foreground mb-2 flex items-center gap-1">
+                        <Trophy className="h-3 w-3" />
+                        Best Time
+                      </p>
+                      <p className="text-lg font-semibold">
+                        {formatTime(stat.bestTime)}
+                      </p>
+                    </div>
+                  )}
+                </>
               )}
 
               {/* Difficulty Breakdown */}
@@ -93,7 +130,9 @@ export default function StatsDashboard({ stats, isLoading }: StatsDashboardProps
                         <span className="capitalize">{difficulty}:</span>
                         <span>
                           {diffStat.gamesWon}/{diffStat.gamesPlayed} wins
-                          {diffStat.gamesWon > 0 && ` (${diffStat.averageAttempts.toFixed(1)} avg)`}
+                          {diffStat.gamesWon > 0 && ` (${diffStat.averageAttempts.toFixed(1)} avg`}
+                          {diffStat.gamesWon > 0 && diffStat.averageTime !== null && `, ${formatTime(Math.round(diffStat.averageTime))} avg`}
+                          {diffStat.gamesWon > 0 && `)`}
                         </span>
                       </div>
                     );

@@ -3,7 +3,7 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import type { UserRole, GameType, Difficulty } from "@shared/schema";
+import type { UserRole, GameType, GameMode, Difficulty } from "@shared/schema";
 import { rateLimit } from "./rateLimit";
 import "./games"; // Import games module to register all games
 import { gameEngine } from "./games";
@@ -32,6 +32,7 @@ function requireAuth(req: Request, res: Response, next: NextFunction): void {
 
 /**
  * Middleware factory to require specific user roles.
+ * Note: 'tester' role is treated as 'user' (tester features are available to all users).
  */
 function requireRole(allowedRoles: UserRole[]) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -47,7 +48,15 @@ function requireRole(allowedRoles: UserRole[]) {
         return;
       }
       
-      if (!allowedRoles.includes(user.role)) {
+      // Normalize role: tester is treated as user (all users have access to games/features)
+      const normalizedRole: UserRole = user.role === 'tester' ? 'user' : user.role;
+      
+      // Check if role is allowed (admin has access to everything, user has access to user endpoints)
+      const isAllowed = allowedRoles.includes(normalizedRole) || 
+                       (allowedRoles.includes('user') && normalizedRole === 'user') ||
+                       normalizedRole === 'admin'; // Admin can access everything
+      
+      if (!isAllowed) {
         res.status(403).json({ message: 'Insufficient permissions' });
         return;
       }
@@ -56,6 +65,7 @@ function requireRole(allowedRoles: UserRole[]) {
       next();
     } catch (err) {
       res.status(500).json({ message: 'Server error' });
+      return;
     }
   };
 }
@@ -94,6 +104,35 @@ async function createAuditLog(
   }
 }
 
+/**
+ * Validates and parses a route parameter as a number ID.
+ * Returns null if invalid, the number if valid.
+ */
+function parseIdParam(param: string | undefined): number | null {
+  if (!param) return null;
+  const id = Number(param);
+  if (isNaN(id) || !Number.isInteger(id) || id <= 0) {
+    return null;
+  }
+  return id;
+}
+
+/**
+ * Validates an ID parameter from request and sends error response if invalid.
+ * Returns true if valid, false if error response was sent.
+ */
+function validateIdParam(req: Request, res: Response, paramName: string = 'id'): number | null {
+  const id = parseIdParam(req.params[paramName]);
+  if (id === null) {
+    res.status(400).json({ 
+      message: `Invalid ${paramName}: must be a positive integer`,
+      field: paramName 
+    });
+    return null;
+  }
+  return id;
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -107,7 +146,38 @@ export async function registerRoutes(
       const input = api.auth.login.input.parse(req.body);
       const user = await storage.getUserByUsername(input.username);
       
-      if (!user || user.password !== input.password) {
+      if (!user) {
+        logBackend('LOGIN', 'error', { reason: 'Invalid credentials' });
+        // Log failed login attempt
+        await createAuditLog(0, 'login_failed', 'auth', undefined, { 
+          username: input.username, 
+          reason: 'Invalid credentials' 
+        }, req);
+        return res.status(401).json({ message: 'Invalid username or password' });
+      }
+
+      // Verify password using bcrypt
+      // Handle migration: if password is not hashed (doesn't start with $2a$, $2b$, or $2y$), compare plain text and migrate
+      const bcrypt = await import('bcryptjs');
+      let passwordMatch = false;
+      
+      if (user.password) {
+        // Check if password is already hashed (bcrypt hashes start with $2a$, $2b$, or $2y$)
+        if (user.password.startsWith('$2a$') || user.password.startsWith('$2b$') || user.password.startsWith('$2y$')) {
+          passwordMatch = await bcrypt.compare(input.password, user.password);
+        } else {
+          // Plain text password (legacy) - compare and migrate to hashed
+          if (user.password === input.password) {
+            passwordMatch = true;
+            // Migrate to hashed password (update in storage)
+            const hashedPassword = await bcrypt.hash(input.password, 10);
+            await storage.updateUserPassword(user.id, hashedPassword);
+            console.log(`[AUTH] Migrated password for user ${user.id} to bcrypt hash`);
+          }
+        }
+      }
+      
+      if (!passwordMatch) {
         logBackend('LOGIN', 'error', { reason: 'Invalid credentials' });
         // Log failed login attempt
         await createAuditLog(0, 'login_failed', 'auth', undefined, { 
@@ -127,7 +197,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: err.errors[0].message });
       }
       logBackend('LOGIN', 'error', { error: String(err) });
-      res.status(500).json({ message: 'Server error' });
+      return res.status(500).json({ message: 'Server error' });
     }
   });
 
@@ -145,6 +215,7 @@ export async function registerRoutes(
       const user = await storage.createUser({
         username: input.username,
         password: input.password,
+        role: "user", // Default role for new signups
       });
       
       req.session.userId = user.id;
@@ -164,12 +235,15 @@ export async function registerRoutes(
   app.post(api.auth.logout.path, requireAuth, async (req, res) => {
     const userId = req.session.userId!;
     logBackend('LOGOUT', 'start', { userId });
-    req.session.destroy(async (err) => {
+    req.session.destroy((err) => {
       if (err) {
         logBackend('LOGOUT', 'error', { error: String(err) });
         return res.status(500).json({ message: 'Failed to logout' });
       }
-      await createAuditLog(userId, 'logout', 'auth', undefined, {}, req);
+      // Create audit log after session is destroyed (non-blocking)
+      createAuditLog(userId, 'logout', 'auth', undefined, {}, req).catch((logErr) => {
+        console.error('Failed to create logout audit log:', logErr);
+      });
       logBackend('LOGOUT', 'success', {});
       res.json({ message: 'Logged out successfully' });
     });
@@ -394,6 +468,271 @@ export async function registerRoutes(
     }
   });
 
+  // ==================== Tool Settings Routes ====================
+  app.get(api.toolSettings.getAll.path, requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    logBackend('GET_ALL_TOOL_SETTINGS', 'start', { userId });
+    try {
+      const settings = await storage.getAllToolSettings(userId);
+      const result = settings.map(s => ({
+        ...s,
+        updatedAt: s.updatedAt.toISOString(),
+      }));
+      logBackend('GET_ALL_TOOL_SETTINGS', 'success', { userId, count: result.length });
+      res.json(result);
+    } catch (err) {
+      logBackend('GET_ALL_TOOL_SETTINGS', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.get(api.toolSettings.get.path, requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const toolId = req.params.toolId;
+    logBackend('GET_TOOL_SETTINGS', 'start', { userId, toolId });
+    try {
+      const settings = await storage.getToolSettings(userId, toolId);
+      if (!settings) {
+        logBackend('GET_TOOL_SETTINGS', 'error', { userId, toolId, reason: 'not found' });
+        return res.status(404).json({ message: 'Tool settings not found' });
+      }
+      const result = {
+        ...settings,
+        updatedAt: settings.updatedAt.toISOString(),
+      };
+      logBackend('GET_TOOL_SETTINGS', 'success', { userId, toolId });
+      res.json(result);
+    } catch (err) {
+      logBackend('GET_TOOL_SETTINGS', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.post(api.toolSettings.create.path, requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    logBackend('CREATE_TOOL_SETTINGS', 'start', { userId });
+    try {
+      const input = api.toolSettings.create.input.parse(req.body);
+      const settings = await storage.createToolSettings(userId, input);
+      const result = {
+        ...settings,
+        updatedAt: settings.updatedAt.toISOString(),
+      };
+      await createAuditLog(userId, 'create', 'toolSettings', settings.id, { toolId: input.toolId }, req);
+      logBackend('CREATE_TOOL_SETTINGS', 'success', { userId, toolId: input.toolId });
+      res.status(201).json(result);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('CREATE_TOOL_SETTINGS', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      if (err instanceof Error && err.message.includes('already exist')) {
+        logBackend('CREATE_TOOL_SETTINGS', 'error', { error: err.message });
+        return res.status(400).json({ message: err.message });
+      }
+      logBackend('CREATE_TOOL_SETTINGS', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.put(api.toolSettings.update.path, requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const toolId = req.params.toolId;
+    logBackend('UPDATE_TOOL_SETTINGS', 'start', { userId, toolId });
+    try {
+      const input = api.toolSettings.update.input.parse(req.body);
+      const settings = await storage.updateToolSettings(userId, toolId, input);
+      const result = {
+        ...settings,
+        updatedAt: settings.updatedAt.toISOString(),
+      };
+      await createAuditLog(userId, 'update', 'toolSettings', settings.id, { toolId }, req);
+      logBackend('UPDATE_TOOL_SETTINGS', 'success', { userId, toolId });
+      res.json(result);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('UPDATE_TOOL_SETTINGS', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('UPDATE_TOOL_SETTINGS', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  // ==================== Dashboard Layout Routes ====================
+  app.get(api.dashboard.layouts.list.path, requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    logBackend('GET_DASHBOARD_LAYOUTS', 'start', { userId });
+    try {
+      const layouts = await storage.getUserDashboardLayouts(userId);
+      const result = layouts.map(l => ({
+        ...l,
+        createdAt: l.createdAt.toISOString(),
+        updatedAt: l.updatedAt.toISOString(),
+      }));
+      logBackend('GET_DASHBOARD_LAYOUTS', 'success', { userId, count: result.length });
+      res.json(result);
+    } catch (err) {
+      logBackend('GET_DASHBOARD_LAYOUTS', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.get(api.dashboard.layouts.default.path, requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    logBackend('GET_DEFAULT_DASHBOARD_LAYOUT', 'start', { userId });
+    try {
+      const layout = await storage.getDefaultDashboardLayout(userId);
+      if (!layout) {
+        logBackend('GET_DEFAULT_DASHBOARD_LAYOUT', 'success', { userId, found: false });
+        return res.json(null);
+      }
+      const result = {
+        ...layout,
+        createdAt: layout.createdAt.toISOString(),
+        updatedAt: layout.updatedAt.toISOString(),
+      };
+      logBackend('GET_DEFAULT_DASHBOARD_LAYOUT', 'success', { userId, layoutId: layout.id });
+      res.json(result);
+    } catch (err) {
+      logBackend('GET_DEFAULT_DASHBOARD_LAYOUT', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.get(api.dashboard.layouts.get.path, requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const id = parseInt(req.params.id, 10);
+    logBackend('GET_DASHBOARD_LAYOUT', 'start', { userId, layoutId: id });
+    try {
+      const layout = await storage.getDashboardLayout(id);
+      if (!layout) {
+        logBackend('GET_DASHBOARD_LAYOUT', 'error', { userId, layoutId: id, reason: 'not found' });
+        return res.status(404).json({ message: 'Dashboard layout not found' });
+      }
+      if (layout.userId !== userId) {
+        logBackend('GET_DASHBOARD_LAYOUT', 'error', { userId, layoutId: id, reason: 'unauthorized' });
+        return res.status(403).json({ message: 'Unauthorized' });
+      }
+      const result = {
+        ...layout,
+        createdAt: layout.createdAt.toISOString(),
+        updatedAt: layout.updatedAt.toISOString(),
+      };
+      logBackend('GET_DASHBOARD_LAYOUT', 'success', { userId, layoutId: id });
+      res.json(result);
+    } catch (err) {
+      logBackend('GET_DASHBOARD_LAYOUT', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.post(api.dashboard.layouts.create.path, requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    logBackend('CREATE_DASHBOARD_LAYOUT', 'start', { userId });
+    try {
+      const input = api.dashboard.layouts.create.input.parse(req.body);
+      const layout = await storage.createDashboardLayout(userId, input);
+      const result = {
+        ...layout,
+        createdAt: layout.createdAt.toISOString(),
+        updatedAt: layout.updatedAt.toISOString(),
+      };
+      await createAuditLog(userId, 'create', 'dashboardLayout', layout.id, { name: input.name }, req);
+      logBackend('CREATE_DASHBOARD_LAYOUT', 'success', { userId, layoutId: layout.id });
+      res.status(201).json(result);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('CREATE_DASHBOARD_LAYOUT', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('CREATE_DASHBOARD_LAYOUT', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.put(api.dashboard.layouts.update.path, requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const id = parseInt(req.params.id, 10);
+    logBackend('UPDATE_DASHBOARD_LAYOUT', 'start', { userId, layoutId: id });
+    try {
+      const layout = await storage.getDashboardLayout(id);
+      if (!layout) {
+        logBackend('UPDATE_DASHBOARD_LAYOUT', 'error', { userId, layoutId: id, reason: 'not found' });
+        return res.status(404).json({ message: 'Dashboard layout not found' });
+      }
+      if (layout.userId !== userId) {
+        logBackend('UPDATE_DASHBOARD_LAYOUT', 'error', { userId, layoutId: id, reason: 'unauthorized' });
+        return res.status(403).json({ message: 'Unauthorized' });
+      }
+      const input = api.dashboard.layouts.update.input.parse(req.body);
+      const updated = await storage.updateDashboardLayout(id, input);
+      const result = {
+        ...updated,
+        createdAt: updated.createdAt.toISOString(),
+        updatedAt: updated.updatedAt.toISOString(),
+      };
+      await createAuditLog(userId, 'update', 'dashboardLayout', id, {}, req);
+      logBackend('UPDATE_DASHBOARD_LAYOUT', 'success', { userId, layoutId: id });
+      res.json(result);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        logBackend('UPDATE_DASHBOARD_LAYOUT', 'error', { validation: err.errors[0].message });
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      logBackend('UPDATE_DASHBOARD_LAYOUT', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.delete(api.dashboard.layouts.delete.path, requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const id = parseInt(req.params.id, 10);
+    logBackend('DELETE_DASHBOARD_LAYOUT', 'start', { userId, layoutId: id });
+    try {
+      const layout = await storage.getDashboardLayout(id);
+      if (!layout) {
+        logBackend('DELETE_DASHBOARD_LAYOUT', 'error', { userId, layoutId: id, reason: 'not found' });
+        return res.status(404).json({ message: 'Dashboard layout not found' });
+      }
+      if (layout.userId !== userId) {
+        logBackend('DELETE_DASHBOARD_LAYOUT', 'error', { userId, layoutId: id, reason: 'unauthorized' });
+        return res.status(403).json({ message: 'Unauthorized' });
+      }
+      await storage.deleteDashboardLayout(id);
+      await createAuditLog(userId, 'delete', 'dashboardLayout', id, {}, req);
+      logBackend('DELETE_DASHBOARD_LAYOUT', 'success', { userId, layoutId: id });
+      res.json({ message: 'Dashboard layout deleted' });
+    } catch (err) {
+      logBackend('DELETE_DASHBOARD_LAYOUT', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  app.post(api.dashboard.layouts.setDefault.path, requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const id = parseInt(req.params.id, 10);
+    logBackend('SET_DEFAULT_DASHBOARD_LAYOUT', 'start', { userId, layoutId: id });
+    try {
+      const layout = await storage.getDashboardLayout(id);
+      if (!layout) {
+        logBackend('SET_DEFAULT_DASHBOARD_LAYOUT', 'error', { userId, layoutId: id, reason: 'not found' });
+        return res.status(404).json({ message: 'Dashboard layout not found' });
+      }
+      if (layout.userId !== userId) {
+        logBackend('SET_DEFAULT_DASHBOARD_LAYOUT', 'error', { userId, layoutId: id, reason: 'unauthorized' });
+        return res.status(403).json({ message: 'Unauthorized' });
+      }
+      await storage.setDefaultDashboardLayout(userId, id);
+      await createAuditLog(userId, 'update', 'dashboardLayout', id, { action: 'setDefault' }, req);
+      logBackend('SET_DEFAULT_DASHBOARD_LAYOUT', 'success', { userId, layoutId: id });
+      res.json({ message: 'Default dashboard layout updated' });
+    } catch (err) {
+      logBackend('SET_DEFAULT_DASHBOARD_LAYOUT', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
   // ==================== Item Routes ====================
   app.get(api.items.list.path, requireAuth, async (req, res) => {
     const userId = req.session.userId!;
@@ -455,7 +794,8 @@ export async function registerRoutes(
 
   app.put(api.items.update.path, requireAuth, async (req, res) => {
     const userId = req.session.userId!;
-    const id = Number(req.params.id);
+    const id = validateIdParam(req, res);
+    if (id === null) return; // Error response already sent
     logBackend('UPDATE_ITEM', 'start', { userId, id, body: req.body });
     try {
       const input = api.items.update.input.parse(req.body);
@@ -487,7 +827,8 @@ export async function registerRoutes(
 
   app.delete(api.items.delete.path, requireAuth, async (req, res) => {
     const userId = req.session.userId!;
-    const id = Number(req.params.id);
+    const id = validateIdParam(req, res);
+    if (id === null) return; // Error response already sent
     logBackend('DELETE_ITEM', 'start', { userId, id });
     try {
       const existing = await storage.getItem(id);
@@ -532,6 +873,7 @@ export async function registerRoutes(
     logBackend('UPDATE_USER_ROLE', 'start', { userId, targetUserId, body: req.body });
     try {
       const { role } = req.body;
+      // Allow all valid roles (tester is kept for backward compatibility but treated as user)
       if (!role || (role !== 'admin' && role !== 'user' && role !== 'tester')) {
         return res.status(400).json({ message: 'Invalid role' });
       }
@@ -723,7 +1065,8 @@ export async function registerRoutes(
     logBackend('CREATE_SUB_CATEGORY', 'start', { userId, body: req.body });
     try {
       const input = api.finance.subCategories.create.input.parse(req.body);
-      const category = await storage.getCategories(userId).then(cats => cats.find(c => c.id === input.categoryId));
+      const categories = await storage.getCategories(userId);
+      const category = categories.find(c => c.id === input.categoryId);
       if (!category) {
         return res.status(404).json({ message: 'Category not found' });
       }
@@ -743,14 +1086,15 @@ export async function registerRoutes(
 
   app.delete('/api/finance/sub-categories/:id', requireAuth, async (req, res) => {
     const userId = req.session.userId!;
-    const subCategoryId = Number(req.params.id);
-    logBackend('DELETE_SUB_CATEGORY', 'start', { userId, subCategoryId });
-    try {
-      const subCategory = await storage.getSubCategories(userId).then(subs => subs.find(s => s.id === subCategoryId));
-      if (!subCategory) {
-        return res.status(404).json({ message: 'SubCategory not found' });
-      }
-      await storage.deleteSubCategory(subCategoryId);
+      const subCategoryId = Number(req.params.id);
+      logBackend('DELETE_SUB_CATEGORY', 'start', { userId, subCategoryId });
+      try {
+        const subCategories = await storage.getSubCategories(userId);
+        const subCategory = subCategories.find(s => s.id === subCategoryId);
+        if (!subCategory) {
+          return res.status(404).json({ message: 'SubCategory not found' });
+        }
+        await storage.deleteSubCategory(subCategoryId);
       await createAuditLog(userId, 'delete', 'sub_category', subCategoryId, { name: subCategory.name }, req);
       logBackend('DELETE_SUB_CATEGORY', 'success', { subCategoryId });
       res.status(204).send();
@@ -1072,7 +1416,10 @@ export async function registerRoutes(
           const existing = await storage.getCategories(userId);
           const found = existing.find(c => c.name === category.name);
           if (!found) {
-            const created = await storage.createCategory(userId, { name: category.name });
+            const created = await storage.createCategory(userId, { 
+              name: category.name,
+              type: category.type || 'expense'
+            });
             categoryMap.set(category.name, created.id);
             importedCategories++;
           } else if (merge) {
@@ -1239,11 +1586,15 @@ export async function registerRoutes(
       const input = z.object({
         title: z.string().min(1),
         description: z.string().nullable().optional(),
-        priority: z.enum(['low', 'medium', 'high']).optional(),
+        priority: z.enum(['low', 'medium', 'high']).default('medium'),
         dueDate: z.string().nullable().optional(),
-        completed: z.boolean().optional(),
+        completed: z.boolean().default(false),
       }).parse(req.body);
-      const todo = await storage.createTodo(userId, input);
+      const todo = await storage.createTodo(userId, {
+        ...input,
+        completed: input.completed ?? false,
+        priority: input.priority ?? 'medium',
+      });
       await createAuditLog(userId, 'create', 'todo', todo.id, { title: todo.title }, req);
       logBackend('CREATE_TODO', 'success', { todoId: todo.id });
       res.status(201).json(todo);
@@ -1471,6 +1822,25 @@ export async function registerRoutes(
     }
   });
 
+  // Get word definition from Dictionary API
+  app.get(api.games.wordDefinition.path, requireAuth, async (req, res) => {
+    const userId = req.session.userId!;
+    const word = req.params.word;
+    logBackend('GET_WORD_DEFINITION', 'start', { userId, word });
+    try {
+      const { getWordDefinition } = await import('./games/word-api');
+      const definition = await getWordDefinition(word);
+      if (!definition) {
+        return res.status(404).json({ message: 'Word definition not found' });
+      }
+      logBackend('GET_WORD_DEFINITION', 'success', { word });
+      res.json(definition);
+    } catch (err) {
+      logBackend('GET_WORD_DEFINITION', 'error', { error: String(err) });
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
   // Start game session
   app.post(api.games.sessions.start.path, requireAuth, async (req, res) => {
     const userId = req.session.userId!;
@@ -1552,9 +1922,9 @@ export async function registerRoutes(
     const userId = req.session.userId!;
     logBackend('LIST_GAME_SESSIONS', 'start', { userId, query: req.query });
     try {
-      const filters: { gameType?: GameType; mode?: string; puzzleDate?: string } = {};
+      const filters: { gameType?: GameType; mode?: GameMode; puzzleDate?: string } = {};
       if (req.query.gameType) filters.gameType = req.query.gameType as GameType;
-      if (req.query.mode) filters.mode = req.query.mode as string;
+      if (req.query.mode) filters.mode = req.query.mode as GameMode;
       if (req.query.puzzleDate) filters.puzzleDate = req.query.puzzleDate as string;
       
       const sessions = await storage.getUserGameSessions(userId, filters);

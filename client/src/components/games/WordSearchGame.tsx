@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect } from "react";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { GameSession } from "@shared/schema";
@@ -17,6 +16,7 @@ interface WordSearchMove {
   type: 'select' | 'deselect' | 'submit';
   row?: number;
   col?: number;
+  selectedCells?: Array<{ row: number; col: number }>;
 }
 
 interface WordSearchGameProps {
@@ -134,6 +134,11 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
     if (isDragging && selectedCells.length > 0) {
       setIsDragging(false);
       dragStartRef.current = null;
+      // Auto-submit on mouse release if we have a valid selection
+      if (selectedCells.length > 0 && isValidPath(selectedCells)) {
+        onMove({ type: 'submit', selectedCells: [...selectedCells] } as WordSearchMove);
+        setSelectedCells([]);
+      }
     }
   };
 
@@ -157,8 +162,14 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
 
   const handleCellTouchEnd = (e: React.TouchEvent) => {
     e.preventDefault();
+    // Auto-submit on touch end if we have a valid selection
+    if (isDragging && selectedCells.length > 0 && isValidPath(selectedCells)) {
+      onMove({ type: 'submit', selectedCells: [...selectedCells] } as WordSearchMove);
+      setSelectedCells([]);
+    }
     lastTouchCellRef.current = null;
-    handleCellMouseUp();
+    setIsDragging(false);
+    dragStartRef.current = null;
   };
 
   // Handle mouse up globally to end drag
@@ -176,13 +187,6 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
     }
   }, [isDragging]);
 
-  const handleSubmit = () => {
-    if (selectedCells.length === 0) return;
-    onMove({ type: 'submit' } as WordSearchMove);
-    setSelectedCells([]);
-    setIsDragging(false);
-    dragStartRef.current = null;
-  };
 
   const handleCellClick = (row: number, col: number) => {
     if (disabled || session.completed || isDragging) return;
@@ -297,19 +301,6 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
           </div>
         </Card>
       </div>
-
-      {/* Submit Button */}
-      {!session.completed && selectedCells.length > 0 && (
-        <div className="flex justify-center">
-          <Button 
-            onClick={handleSubmit} 
-            disabled={disabled}
-            className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white shadow-lg font-semibold px-8 py-2"
-          >
-            Submit Word
-          </Button>
-        </div>
-      )}
 
       {session.completed && session.won && (
         <Card className="bg-gradient-to-r from-green-500 to-emerald-500 border-green-600 text-white">

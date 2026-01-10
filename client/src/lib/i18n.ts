@@ -231,7 +231,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
   en: {
     // Settings
     "settings.title": "Settings",
-    "settings.description": "Customize the appearance and behavior of your inventory app.",
+    "settings.description": "Customize the appearance and behavior of your tools.",
     "settings.account": "Account",
     "settings.appearance": "Appearance",
     "settings.theme": "Theme",
@@ -293,9 +293,9 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "auth.signIn": "Sign In",
     "auth.signOut": "Sign Out",
     "auth.invalidCredentials": "Invalid username or password",
-    "auth.appTitle": "Inventory Management",
+    "auth.appTitle": "Tools",
     "auth.createAccountDescription": "Create your account to get started",
-    "auth.signInDescription": "Sign in to access your inventory",
+    "auth.signInDescription": "Sign in to access your tools",
     "auth.continueWithGoogle": "Continue with Google",
     "auth.signingIn": "Signing in...",
     "auth.orContinueWith": "Or continue with",
@@ -456,7 +456,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
   de: {
     // Settings
     "settings.title": "Einstellungen",
-    "settings.description": "Passen Sie Aussehen und Funktionsweise Ihrer Inventar-App an.",
+    "settings.description": "Passen Sie Aussehen und Funktionsweise Ihrer Tools an.",
     "settings.account": "Konto",
     "settings.appearance": "Darstellung",
     "settings.theme": "Design",
@@ -518,9 +518,9 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "auth.signIn": "Anmelden",
     "auth.signOut": "Abmelden",
     "auth.invalidCredentials": "Benutzername oder Passwort ungültig",
-    "auth.appTitle": "Inventarverwaltung",
+    "auth.appTitle": "Tools",
     "auth.createAccountDescription": "Erstellen Sie Ihr Konto, um zu beginnen",
-    "auth.signInDescription": "Melden Sie sich an, um auf Ihr Inventar zuzugreifen",
+    "auth.signInDescription": "Melden Sie sich an, um auf Ihre Tools zuzugreifen",
     "auth.continueWithGoogle": "Mit Google fortfahren",
     "auth.signingIn": "Anmeldung läuft...",
     "auth.orContinueWith": "Oder fortfahren mit",
@@ -681,7 +681,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
   es: {
     // Settings
     "settings.title": "Configuración",
-    "settings.description": "Personaliza la apariencia y el comportamiento de tu aplicación de inventario.",
+    "settings.description": "Personaliza la apariencia y el comportamiento de tus herramientas.",
     "settings.account": "Cuenta",
     "settings.appearance": "Apariencia",
     "settings.theme": "Tema",
@@ -743,9 +743,9 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "auth.signIn": "Iniciar Sesión",
     "auth.signOut": "Cerrar Sesión",
     "auth.invalidCredentials": "Nombre de usuario o contraseña inválidos",
-    "auth.appTitle": "Gestión de Inventario",
+    "auth.appTitle": "Herramientas",
     "auth.createAccountDescription": "Crea tu cuenta para comenzar",
-    "auth.signInDescription": "Inicia sesión para acceder a tu inventario",
+    "auth.signInDescription": "Inicia sesión para acceder a tus herramientas",
     "auth.continueWithGoogle": "Continuar con Google",
     "auth.signingIn": "Iniciando sesión...",
     "auth.orContinueWith": "O continuar con",
@@ -905,10 +905,120 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
   },
 };
 
+/**
+ * Get all translation keys (for validation)
+ */
+export function getAllTranslationKeys(): TranslationKey[] {
+  return Object.keys(translations.en) as TranslationKey[];
+}
+
+/**
+ * Check for missing translations across all languages
+ * Returns a map of language -> missing keys
+ */
+export function findMissingTranslations(): Map<Language, TranslationKey[]> {
+  const missing = new Map<Language, TranslationKey[]>();
+  const allKeys = getAllTranslationKeys();
+  const languages: Language[] = ['en', 'de', 'es'];
+
+  for (const lang of languages) {
+    const langMissing: TranslationKey[] = [];
+    for (const key of allKeys) {
+      if (!translations[lang]?.[key] || translations[lang][key].trim() === '') {
+        langMissing.push(key);
+      }
+    }
+    if (langMissing.length > 0) {
+      missing.set(lang, langMissing);
+    }
+  }
+
+  return missing;
+}
+
+/**
+ * Validate that all languages have all keys
+ * Logs warnings in development mode
+ */
+export function validateTranslations(enableWarnings = true): boolean {
+  const missing = findMissingTranslations();
+  const isValid = missing.size === 0;
+
+  if (!isValid && enableWarnings && typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+    console.group('⚠️ Translation Validation: Missing keys detected');
+    missing.forEach((keys, lang) => {
+      console.warn(`  ${lang.toUpperCase()}: Missing ${keys.length} key(s)`);
+      console.warn(`    Keys:`, keys);
+    });
+    console.warn('  Run validateTranslations() to see details.');
+    console.groupEnd();
+  }
+
+  return isValid;
+}
+
+/**
+ * Get translation with fallback chain and development warnings
+ */
 export function getTranslation(language: Language, key: TranslationKey): string {
-  return translations[language]?.[key] || translations.en[key] || key;
+  // Try requested language first
+  if (translations[language]?.[key]) {
+    return translations[language][key];
+  }
+
+  // Fallback to English
+  if (translations.en?.[key]) {
+    if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+      console.warn(`⚠️ Missing translation for "${key}" in "${language}", using English fallback`);
+    }
+    return translations.en[key];
+  }
+
+  // Last resort: return the key itself
+  if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+    console.error(`❌ Missing translation for "${key}" in all languages, using key as fallback`);
+  }
+  return key;
+}
+
+/**
+ * Get translation statistics
+ */
+export function getTranslationStats(): {
+  totalKeys: number;
+  coverage: Record<Language, { count: number; percentage: number }>;
+  missing: Record<Language, TranslationKey[]>;
+} {
+  const allKeys = getAllTranslationKeys();
+  const languages: Language[] = ['en', 'de', 'es'];
+  const stats = {
+    totalKeys: allKeys.length,
+    coverage: {} as Record<Language, { count: number; percentage: number }>,
+    missing: {} as Record<Language, TranslationKey[]>,
+  };
+
+  for (const lang of languages) {
+    const langKeys = allKeys.filter(key => translations[lang]?.[key] && translations[lang][key].trim() !== '');
+    const missingKeys = allKeys.filter(key => !translations[lang]?.[key] || translations[lang][key].trim() === '');
+    
+    stats.coverage[lang] = {
+      count: langKeys.length,
+      percentage: Math.round((langKeys.length / allKeys.length) * 100),
+    };
+    stats.missing[lang] = missingKeys;
+  }
+
+  return stats;
 }
 
 export function useTranslation(language: Language) {
   return (key: TranslationKey) => getTranslation(language, key);
+}
+
+// Auto-validate translations in development mode on module load
+if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+  // Run validation after a short delay to allow all modules to load
+  setTimeout(() => {
+    validateTranslations(true);
+  }, 1000);
 }

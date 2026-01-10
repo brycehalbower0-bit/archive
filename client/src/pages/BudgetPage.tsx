@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePreferences } from "@/contexts/PreferencesContext";
@@ -14,6 +14,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import { 
   Wallet, 
   Plus, 
@@ -33,7 +35,11 @@ import {
   MoreVertical,
   ChevronDown,
   ChevronRight,
-  ArrowLeft
+  ArrowLeft,
+  Download,
+  Upload,
+  FileJson,
+  FileSpreadsheet
 } from "lucide-react";
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend, LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid } from "recharts";
 import { apiRequest } from "@/lib/queryClient";
@@ -72,6 +78,10 @@ export default function BudgetPage() {
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [transactionType, setTransactionType] = useState<'expense' | 'income'>('expense');
   const [expandedCategory, setExpandedCategory] = useState<number | null>(null);
+  const [exportImportDialogOpen, setExportImportDialogOpen] = useState(false);
+  const [importFormat, setImportFormat] = useState<'json' | 'csv'>('json');
+  const [importMerge, setImportMerge] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Filter and search states
   const [searchQuery, setSearchQuery] = useState("");
@@ -82,8 +92,9 @@ export default function BudgetPage() {
 
   // Form states
   const [accountForm, setAccountForm] = useState({ name: "", balance: 0 });
-  const [categoryForm, setCategoryForm] = useState({ name: "" });
+  const [categoryForm, setCategoryForm] = useState({ name: "", type: 'expense' as 'income' | 'expense' });
   const [subCategoryForm, setSubCategoryForm] = useState({ categoryId: 0, name: "" });
+  const [categoryViewType, setCategoryViewType] = useState<'all' | 'income' | 'expense'>('all');
   const [transactionForm, setTransactionForm] = useState({
     accountId: 0,
     amount: 0,
@@ -220,9 +231,12 @@ export default function BudgetPage() {
   const handleCreateCategory = async () => {
     try {
       // apiRequest throws on non-OK responses, so if we get here, the request succeeded
-      await apiRequest("POST", "/api/finance/categories", categoryForm);
+      await apiRequest("POST", "/api/finance/categories", {
+        name: categoryForm.name,
+        type: categoryForm.type,
+      });
       await loadData();
-      setCategoryForm({ name: "" });
+      setCategoryForm({ name: "", type: 'expense' });
       setCategoryDialogOpen(false);
       toast({ title: t("common.success"), description: t("messages.categoryCreated") });
     } catch (error: any) {
@@ -380,6 +394,20 @@ export default function BudgetPage() {
   };
 
   // Filtered and processed data
+  const incomeCategories = useMemo(() => {
+    return categories.filter(cat => cat.type === 'income');
+  }, [categories]);
+
+  const expenseCategories = useMemo(() => {
+    return categories.filter(cat => cat.type === 'expense');
+  }, [categories]);
+
+  const displayedCategories = useMemo(() => {
+    if (categoryViewType === 'income') return incomeCategories;
+    if (categoryViewType === 'expense') return expenseCategories;
+    return categories;
+  }, [categoryViewType, incomeCategories, expenseCategories, categories]);
+
   const expenseTransactions = useMemo(() => {
     return transactions.filter(t => t.amount < 0);
   }, [transactions]);
@@ -465,6 +493,24 @@ export default function BudgetPage() {
     }).sort((a, b) => b.value - a.value);
   }, [expenseTransactions, categories]);
 
+  const categoryIncomeData = useMemo(() => {
+    const categoryMap = new Map<number, number>();
+    incomeTransactions.forEach(trans => {
+      if (trans.categoryId) {
+        const current = categoryMap.get(trans.categoryId) || 0;
+        categoryMap.set(trans.categoryId, current + trans.amount);
+      }
+    });
+    
+    return Array.from(categoryMap.entries()).map(([categoryId, amount]) => {
+      const category = categories.find(c => c.id === categoryId);
+      return {
+        name: category?.name || "Uncategorized",
+        value: amount,
+      };
+    }).sort((a, b) => b.value - a.value);
+  }, [incomeTransactions, categories]);
+
   const spendingOverTimeData = useMemo(() => {
     const now = new Date();
     now.setHours(0, 0, 0, 0); // Reset to start of day for accurate comparison
@@ -515,6 +561,79 @@ export default function BudgetPage() {
     return sorted;
   }, [expenseTransactions, chartDateRange]);
 
+  const incomeExpenseComparisonData = useMemo(() => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    
+    // Filter transactions based on chart date range
+    let filteredExpenses = [...expenseTransactions];
+    let filteredIncome = [...incomeTransactions];
+    
+    if (chartDateRange !== 'all') {
+      const cutoffDate = new Date(now);
+      
+      if (chartDateRange === 'week') {
+        cutoffDate.setDate(now.getDate() - 7);
+      } else if (chartDateRange === 'month') {
+        cutoffDate.setDate(now.getDate() - 30);
+      } else if (chartDateRange === 'year') {
+        cutoffDate.setFullYear(now.getFullYear() - 1);
+      }
+      
+      cutoffDate.setHours(0, 0, 0, 0);
+      
+      filteredExpenses = filteredExpenses.filter(t => {
+        try {
+          const transDate = new Date(t.date);
+          transDate.setHours(0, 0, 0, 0);
+          return !isNaN(transDate.getTime()) && transDate >= cutoffDate;
+        } catch {
+          return false;
+        }
+      });
+
+      filteredIncome = filteredIncome.filter(t => {
+        try {
+          const transDate = new Date(t.date);
+          transDate.setHours(0, 0, 0, 0);
+          return !isNaN(transDate.getTime()) && transDate >= cutoffDate;
+        } catch {
+          return false;
+        }
+      });
+    }
+    
+    const dateMap = new Map<string, { income: number; expenses: number }>();
+    
+    // Process expenses
+    filteredExpenses.forEach(trans => {
+      try {
+        const date = trans.date.includes('T') ? trans.date.split('T')[0] : trans.date.split(' ')[0];
+        const current = dateMap.get(date) || { income: 0, expenses: 0 };
+        dateMap.set(date, { ...current, expenses: current.expenses + Math.abs(trans.amount) });
+      } catch (error) {
+        console.error("Error processing expense date:", error, trans);
+      }
+    });
+
+    // Process income
+    filteredIncome.forEach(trans => {
+      try {
+        const date = trans.date.includes('T') ? trans.date.split('T')[0] : trans.date.split(' ')[0];
+        const current = dateMap.get(date) || { income: 0, expenses: 0 };
+        dateMap.set(date, { ...current, income: current.income + trans.amount });
+      } catch (error) {
+        console.error("Error processing income date:", error, trans);
+      }
+    });
+    
+    const sorted = Array.from(dateMap.entries())
+      .map(([date, values]) => ({ date, ...values }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    
+    return sorted;
+  }, [expenseTransactions, incomeTransactions, chartDateRange]);
+
   const totalBalance = useMemo(() => {
     return accounts.reduce((sum, acc) => sum + acc.balance, 0);
   }, [accounts]);
@@ -561,6 +680,327 @@ export default function BudgetPage() {
       default:
         return 'Expense trends over the last 30 days';
     }
+  };
+
+  const handleExportJSON = async () => {
+    try {
+      const res = await apiRequest("GET", "/api/finance/export");
+      if (!res.ok) throw new Error("Export failed");
+      const data = await res.json();
+      
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `budget-export-${new Date().toISOString().split("T")[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      toast({ 
+        title: "Export Complete", 
+        description: "Budget data exported successfully to JSON" 
+      });
+    } catch (error: any) {
+      toast({
+        title: "Export Failed",
+        description: error?.message || "Failed to export budget data",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleExportCSV = async () => {
+    try {
+      const res = await apiRequest("GET", "/api/finance/export");
+      if (!res.ok) throw new Error("Export failed");
+      const data = await res.json();
+      
+      // Export transactions as CSV
+      if (data.transactions && data.transactions.length > 0) {
+        const headers = ["Date", "Account", "Amount", "Description", "Category", "SubCategory", "Type"];
+        const rows = [headers.join(",")];
+        
+        data.transactions.forEach((trans: Transaction) => {
+          const account = data.accounts?.find((a: Account) => a.id === trans.accountId);
+          const category = trans.categoryId ? data.categories?.find((c: Category) => c.id === trans.categoryId) : null;
+          const subCategory = trans.subCategoryId ? data.subCategories?.find((s: SubCategory) => s.id === trans.subCategoryId) : null;
+          const type = trans.amount >= 0 ? "Income" : "Expense";
+          
+          const row = [
+            trans.date,
+            account?.name || "",
+            Math.abs(trans.amount).toFixed(2),
+            `"${(trans.description || "").replace(/"/g, '""')}"`,
+            category?.name || "",
+            subCategory?.name || "",
+            type,
+          ];
+          rows.push(row.join(","));
+        });
+        
+        const csvContent = rows.join("\n");
+        const blob = new Blob([csvContent], { type: "text/csv" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `budget-transactions-${new Date().toISOString().split("T")[0]}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        toast({ 
+          title: "Export Complete", 
+          description: `Exported ${data.transactions.length} transactions to CSV` 
+        });
+      } else {
+        toast({
+          title: "No Data",
+          description: "No transactions to export",
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        title: "Export Failed",
+        description: error?.message || "Failed to export budget data",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleImportJSON = async (file: File) => {
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      
+      if (!data.accounts && !data.categories && !data.transactions) {
+        throw new Error("Invalid JSON format. Expected budget data.");
+      }
+      
+      const res = await apiRequest("POST", "/api/finance/import", {
+        accounts: data.accounts || [],
+        categories: data.categories || [],
+        subCategories: data.subCategories || [],
+        transactions: data.transactions || [],
+        recurringTransactions: data.recurringTransactions || [],
+        merge: importMerge,
+      });
+      
+      if (!res.ok) throw new Error("Import failed");
+      const result = await res.json();
+      
+      await loadData();
+      toast({
+        title: "Import Complete",
+        description: `Imported ${result.imported.accounts} accounts, ${result.imported.categories} categories, ${result.imported.transactions} transactions`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Import Failed",
+        description: error?.message || "Failed to import budget data",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleImportCSV = async (file: File) => {
+    try {
+      const text = await file.text();
+      const lines = text.split("\n").filter(line => line.trim());
+      if (lines.length < 2) {
+        throw new Error("CSV file must have headers and at least one data row");
+      }
+      
+      const headers = parseCSVLine(lines[0]).map(h => h.trim().toLowerCase());
+      const dateIdx = headers.findIndex(h => h.includes("date"));
+      const accountIdx = headers.findIndex(h => h.includes("account"));
+      const amountIdx = headers.findIndex(h => h.includes("amount"));
+      const descIdx = headers.findIndex(h => h.includes("description") || h.includes("desc"));
+      const categoryIdx = headers.findIndex(h => h.includes("category") && !h.includes("sub"));
+      const subCategoryIdx = headers.findIndex(h => h.includes("subcategory") || h.includes("sub-category"));
+      const typeIdx = headers.findIndex(h => h.includes("type"));
+      
+      if (dateIdx === -1 || amountIdx === -1 || descIdx === -1) {
+        throw new Error("CSV must contain Date, Amount, and Description columns");
+      }
+      
+      // Get existing accounts and categories for matching
+      const [accountsRes, categoriesRes, subCategoriesRes] = await Promise.all([
+        apiRequest("GET", "/api/finance/accounts"),
+        apiRequest("GET", "/api/finance/categories"),
+        apiRequest("GET", "/api/finance/sub-categories"),
+      ]);
+      
+      const existingAccounts: Account[] = await accountsRes.json();
+      const existingCategories: Category[] = await categoriesRes.json();
+      const existingSubCategories: SubCategory[] = await subCategoriesRes.json();
+      
+      if (existingAccounts.length === 0) {
+        throw new Error("Please create at least one account before importing transactions");
+      }
+      
+      let successCount = 0;
+      let errorCount = 0;
+      
+      for (let i = 1; i < lines.length; i++) {
+        try {
+          const values = parseCSVLine(lines[i]);
+          if (values.length === 0) continue;
+          
+          const date = values[dateIdx]?.trim();
+          const accountName = values[accountIdx]?.trim() || "";
+          const amountStr = values[amountIdx]?.trim();
+          const description = values[descIdx]?.replace(/^"|"$/g, "").replace(/""/g, '"') || "";
+          const categoryName = values[categoryIdx]?.trim();
+          const subCategoryName = values[subCategoryIdx]?.trim();
+          const type = values[typeIdx]?.trim().toLowerCase() || "expense";
+          
+          if (!date || !amountStr || !description) {
+            errorCount++;
+            continue;
+          }
+          
+          const amount = parseFloat(amountStr);
+          if (isNaN(amount) || amount <= 0) {
+            errorCount++;
+            continue;
+          }
+          
+          // Find account by name, or use first account
+          const account = accountName 
+            ? existingAccounts.find(a => a.name.toLowerCase() === accountName.toLowerCase())
+            : existingAccounts[0];
+          
+          if (!account) {
+            errorCount++;
+            continue;
+          }
+          
+          // Find or create category
+          let categoryId: number | null = null;
+          let subCategoryId: number | null = null;
+          
+          if (categoryName) {
+            let category = existingCategories.find(c => c.name.toLowerCase() === categoryName.toLowerCase());
+            
+            if (!category && importMerge) {
+              // Create category if merge mode
+              try {
+                const res = await apiRequest("POST", "/api/finance/categories", {
+                  name: categoryName,
+                  type: type === "income" ? "income" : "expense",
+                });
+                category = await res.json();
+                existingCategories.push(category);
+              } catch (err) {
+                console.error("Failed to create category:", err);
+              }
+            }
+            
+            if (category) {
+              categoryId = category.id;
+              
+              // Find or create subcategory
+              if (subCategoryName) {
+                let subCategory = existingSubCategories.find(
+                  s => s.name.toLowerCase() === subCategoryName.toLowerCase() && s.categoryId === category.id
+                );
+                
+                if (!subCategory && importMerge && categoryId) {
+                  try {
+                    const res = await apiRequest("POST", "/api/finance/sub-categories", {
+                      categoryId,
+                      name: subCategoryName,
+                    });
+                    subCategory = await res.json();
+                    existingSubCategories.push(subCategory);
+                  } catch (err) {
+                    console.error("Failed to create subcategory:", err);
+                  }
+                }
+                
+                if (subCategory) {
+                  subCategoryId = subCategory.id;
+                }
+              }
+            }
+          }
+          
+          const finalAmount = type === "income" ? Math.abs(amount) : -Math.abs(amount);
+          
+          await apiRequest("POST", "/api/finance/transactions", {
+            accountId: account.id,
+            amount: finalAmount,
+            description,
+            categoryId,
+            subCategoryId,
+            date,
+          });
+          
+          successCount++;
+        } catch (err) {
+          console.error(`Failed to import transaction on line ${i + 1}:`, err);
+          errorCount++;
+        }
+      }
+      
+      await loadData();
+      toast({
+        title: "Import Complete",
+        description: `Imported ${successCount} transaction(s)${errorCount > 0 ? `, ${errorCount} failed` : ''}`,
+        variant: errorCount > 0 ? "default" : "default",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Import Failed",
+        description: error?.message || "Failed to import CSV file",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const parseCSVLine = (line: string): string[] => {
+    const result: string[] = [];
+    let current = "";
+    let inQuotes = false;
+    
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      if (char === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (char === "," && !inQuotes) {
+        result.push(current.trim());
+        current = "";
+      } else {
+        current += char;
+      }
+    }
+    result.push(current.trim());
+    return result;
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    if (importFormat === "json") {
+      await handleImportJSON(file);
+    } else {
+      await handleImportCSV(file);
+    }
+    
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+    setExportImportDialogOpen(false);
   };
 
   // Show loading state only if user is authenticated and data is loading
@@ -626,6 +1066,103 @@ export default function BudgetPage() {
             <p className="text-sm text-muted-foreground hidden sm:block">{t("budget.description")}</p>
           </div>
         </div>
+        <Dialog open={exportImportDialogOpen} onOpenChange={setExportImportDialogOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline" size="sm">
+              <Download className="h-4 w-4 mr-2" />
+              Export/Import
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Export / Import Budget Data</DialogTitle>
+              <DialogDescription>
+                Export your budget data or import from a backup file
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-6 py-4">
+              {/* Export Section */}
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold">Export</h3>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={handleExportJSON}
+                    className="flex-1"
+                  >
+                    <FileJson className="h-4 w-4 mr-2" />
+                    Export JSON
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={handleExportCSV}
+                    className="flex-1"
+                  >
+                    <FileSpreadsheet className="h-4 w-4 mr-2" />
+                    Export CSV
+                  </Button>
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Import Section */}
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold">Import</h3>
+                <div className="space-y-3">
+                  <div className="flex gap-2">
+                    <Button
+                      variant={importFormat === "json" ? "default" : "outline"}
+                      onClick={() => setImportFormat("json")}
+                      className="flex-1"
+                    >
+                      <FileJson className="h-4 w-4 mr-2" />
+                      JSON
+                    </Button>
+                    <Button
+                      variant={importFormat === "csv" ? "default" : "outline"}
+                      onClick={() => setImportFormat("csv")}
+                      className="flex-1"
+                    >
+                      <FileSpreadsheet className="h-4 w-4 mr-2" />
+                      CSV
+                    </Button>
+                  </div>
+                  <div className="flex items-center justify-between space-x-2 p-3 rounded-lg border">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="import-merge" className="text-sm font-medium cursor-pointer">
+                        Merge with existing data
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        {importMerge ? "New data will be added to existing" : "Existing data will be replaced"}
+                      </p>
+                    </div>
+                    <Switch
+                      id="import-merge"
+                      checked={importMerge}
+                      onCheckedChange={setImportMerge}
+                    />
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="w-full"
+                  >
+                    <Upload className="h-4 w-4 mr-2" />
+                    Choose File
+                  </Button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept={importFormat === "json" ? ".json" : ".csv"}
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                </div>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Summary Cards - Responsive Grid */}
@@ -768,7 +1305,13 @@ export default function BudgetPage() {
                                 variant={transactionType === 'expense' ? 'default' : 'outline'}
                                 onClick={() => {
                                   setTransactionType('expense');
-                                  setTransactionForm({ ...transactionForm, categoryId: null, subCategoryId: null });
+                                  // Clear category if it's an income category
+                                  if (transactionForm.categoryId) {
+                                    const currentCategory = categories.find(c => c.id === transactionForm.categoryId);
+                                    if (currentCategory?.type === 'income') {
+                                      setTransactionForm({ ...transactionForm, categoryId: null, subCategoryId: null });
+                                    }
+                                  }
                                 }}
                                 className="flex items-center gap-2"
                               >
@@ -845,59 +1388,55 @@ export default function BudgetPage() {
                           />
                         </div>
 
-                        {transactionType === 'expense' && (
-                          <>
-                            <div className="space-y-2">
-                              <Label htmlFor="transaction-category">Category</Label>
-                              <Select
-                                value={transactionForm.categoryId?.toString() || "none"}
-                                onValueChange={(value) => {
-                                  setTransactionForm({ 
-                                    ...transactionForm, 
-                                    categoryId: value === "none" ? null : parseInt(value),
-                                    subCategoryId: null 
-                                  });
-                                }}
-                              >
-                                <SelectTrigger id="transaction-category">
-                                  <SelectValue placeholder={t("budget.selectCategoryOptional")} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="none">{t("budget.none")}</SelectItem>
-                                  {categories.map((category) => (
-                                    <SelectItem key={category.id} value={category.id.toString()}>
-                                      {category.name}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="transaction-category">Category</Label>
+                          <Select
+                            value={transactionForm.categoryId?.toString() || "none"}
+                            onValueChange={(value) => {
+                              setTransactionForm({ 
+                                ...transactionForm, 
+                                categoryId: value === "none" ? null : parseInt(value),
+                                subCategoryId: null 
+                              });
+                            }}
+                          >
+                            <SelectTrigger id="transaction-category">
+                              <SelectValue placeholder={t("budget.selectCategoryOptional")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">{t("budget.none")}</SelectItem>
+                              {(transactionType === 'income' ? incomeCategories : expenseCategories).map((category) => (
+                                <SelectItem key={category.id} value={category.id.toString()}>
+                                  {category.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
 
-                            {transactionForm.categoryId && (
-                              <div className="space-y-2">
-                                <Label htmlFor="transaction-subcategory">Sub-Category</Label>
-                                <Select
-                                  value={transactionForm.subCategoryId?.toString() || "none"}
-                                  onValueChange={(value) => setTransactionForm({ 
-                                    ...transactionForm, 
-                                    subCategoryId: value === "none" ? null : parseInt(value) 
-                                  })}
-                                >
-                                  <SelectTrigger id="transaction-subcategory">
-                                    <SelectValue placeholder={t("budget.selectSubCategoryOptional")} />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="none">{t("budget.none")}</SelectItem>
-                                    {getCategorySubCategories(transactionForm.categoryId).map((subCategory) => (
-                                      <SelectItem key={subCategory.id} value={subCategory.id.toString()}>
-                                        {subCategory.name}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                            )}
-                          </>
+                        {transactionForm.categoryId && (
+                          <div className="space-y-2">
+                            <Label htmlFor="transaction-subcategory">Sub-Category</Label>
+                            <Select
+                              value={transactionForm.subCategoryId?.toString() || "none"}
+                              onValueChange={(value) => setTransactionForm({ 
+                                ...transactionForm, 
+                                subCategoryId: value === "none" ? null : parseInt(value) 
+                              })}
+                            >
+                              <SelectTrigger id="transaction-subcategory">
+                                <SelectValue placeholder={t("budget.selectSubCategoryOptional")} />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="none">{t("budget.none")}</SelectItem>
+                                {getCategorySubCategories(transactionForm.categoryId).map((subCategory) => (
+                                  <SelectItem key={subCategory.id} value={subCategory.id.toString()}>
+                                    {subCategory.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
                         )}
 
                         <div className="space-y-2">
@@ -1374,11 +1913,18 @@ export default function BudgetPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <CardTitle>Categories</CardTitle>
-                    <CardDescription>Organize your expenses</CardDescription>
+                    <CardDescription>Organize your income and expenses</CardDescription>
                   </div>
+                  <Tabs value={categoryViewType} onValueChange={(v) => setCategoryViewType(v as 'all' | 'income' | 'expense')} className="w-full sm:w-auto">
+                    <TabsList className="grid w-full sm:w-auto grid-cols-3">
+                      <TabsTrigger value="all">All</TabsTrigger>
+                      <TabsTrigger value="expense">Expense</TabsTrigger>
+                      <TabsTrigger value="income">Income</TabsTrigger>
+                    </TabsList>
+                  </Tabs>
                   <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
                     <DialogTrigger asChild>
-                      <Button size="sm" onClick={() => setCategoryForm({ name: "" })} className="w-full sm:w-auto">
+                      <Button size="sm" onClick={() => setCategoryForm({ name: "", type: 'expense' })} className="w-full sm:w-auto">
                         <Plus className="h-4 w-4 mr-2" />
                         Add Category
                       </Button>
@@ -1386,15 +1932,38 @@ export default function BudgetPage() {
                     <DialogContent>
                       <DialogHeader>
                         <DialogTitle>{t("budget.createCategory")}</DialogTitle>
-                        <DialogDescription>Add a new spending category</DialogDescription>
+                        <DialogDescription>Add a new category for income or expenses</DialogDescription>
                       </DialogHeader>
                       <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="category-type">Category Type *</Label>
+                          <div className="flex gap-2">
+                            <Button
+                              type="button"
+                              variant={categoryForm.type === 'expense' ? 'default' : 'outline'}
+                              className="flex-1"
+                              onClick={() => setCategoryForm({ ...categoryForm, type: 'expense' })}
+                            >
+                              <ArrowDownRight className="h-4 w-4 mr-2" />
+                              Expense
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={categoryForm.type === 'income' ? 'default' : 'outline'}
+                              className="flex-1"
+                              onClick={() => setCategoryForm({ ...categoryForm, type: 'income' })}
+                            >
+                              <ArrowUpRight className="h-4 w-4 mr-2" />
+                              Income
+                            </Button>
+                          </div>
+                        </div>
                         <div className="space-y-2">
                           <Label htmlFor="category-name">Category Name *</Label>
                           <Input
                             id="category-name"
                             value={categoryForm.name}
-                            onChange={(e) => setCategoryForm({ name: e.target.value })}
+                            onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
                             placeholder={t("budget.categoryNamePlaceholder")}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter' && categoryForm.name.trim()) {
@@ -1413,14 +1982,16 @@ export default function BudgetPage() {
                 </div>
               </CardHeader>
               <CardContent>
-                {categories.length === 0 ? (
+                {displayedCategories.length === 0 ? (
                   <div className="text-center py-8 space-y-2">
                     <Filter className="h-10 w-10 mx-auto text-muted-foreground/50" />
-                    <p className="text-sm text-muted-foreground">No categories yet</p>
+                    <p className="text-sm text-muted-foreground">
+                      {categoryViewType === 'all' ? 'No categories yet' : `No ${categoryViewType} categories yet`}
+                    </p>
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {categories.map((category) => {
+                    {displayedCategories.map((category) => {
                       const categorySubs = getCategorySubCategories(category.id);
                       const categoryTransactions = transactions.filter(t => t.categoryId === category.id);
                       const categoryTotal = categoryTransactions.reduce((sum, t) => sum + Math.abs(t.amount), 0);
@@ -1435,6 +2006,9 @@ export default function BudgetPage() {
                             <div className="flex-1">
                               <div className="flex items-center gap-2">
                                 <p className="font-medium">{category.name}</p>
+                                <Badge variant={category.type === 'income' ? 'default' : 'secondary'} className="text-xs">
+                                  {category.type === 'income' ? 'Income' : 'Expense'}
+                                </Badge>
                                 <Badge variant="secondary" className="text-xs">
                                   {categorySubs.length} sub{categorySubs.length !== 1 ? 's' : ''}
                                 </Badge>
@@ -1652,12 +2226,12 @@ export default function BudgetPage() {
         {/* Charts Tab */}
         <TabsContent value="charts" className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Pie Chart */}
+            {/* Expense Pie Chart */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <PieChart className="h-5 w-5" />
-                  Spending by Category
+                  Expenses by Category
                 </CardTitle>
                 <CardDescription>Breakdown of expenses by category</CardDescription>
               </CardHeader>
@@ -1668,7 +2242,7 @@ export default function BudgetPage() {
                     <div>
                       <p className="font-medium mb-1">No spending data</p>
                       <p className="text-sm text-muted-foreground">
-                        Add transactions with categories to see spending breakdown
+                        Add expense transactions with categories to see spending breakdown
                       </p>
                     </div>
                   </div>
@@ -1702,14 +2276,64 @@ export default function BudgetPage() {
               </CardContent>
             </Card>
 
-            {/* Line Chart */}
+            {/* Income Pie Chart */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <PieChart className="h-5 w-5" />
+                  Income by Category
+                </CardTitle>
+                <CardDescription>Breakdown of income by category</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {categoryIncomeData.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-[300px] text-center space-y-3">
+                    <PieChart className="h-12 w-12 text-muted-foreground/50" />
+                    <div>
+                      <p className="font-medium mb-1">No income data</p>
+                      <p className="text-sm text-muted-foreground">
+                        Add income transactions with categories to see income breakdown
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <RechartsPieChart>
+                      <Pie
+                        data={categoryIncomeData}
+                        cx="50%"
+                        cy="50%"
+                        labelLine={false}
+                        label={({ name, percent }) => 
+                          isMobile ? `${(percent * 100).toFixed(0)}%` : `${name}: ${(percent * 100).toFixed(0)}%`
+                        }
+                        outerRadius={isMobile ? 60 : 80}
+                        fill="#00C49F"
+                        dataKey="value"
+                      >
+                        {categoryIncomeData.map((entry, index) => (
+                          <Cell key={`income-cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip 
+                        formatter={(value: number) => formatCurrency(value)}
+                        contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
+                      />
+                      {!isMobile && <Legend />}
+                    </RechartsPieChart>
+                  </ResponsiveContainer>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Expense Over Time Line Chart */}
             <Card>
               <CardHeader>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <CardTitle className="flex items-center gap-2">
                       <LineChart className="h-5 w-5" />
-                      Spending Over Time
+                      Expenses Over Time
                     </CardTitle>
                     <CardDescription>{getChartDescription()}</CardDescription>
                   </div>
@@ -1770,6 +2394,97 @@ export default function BudgetPage() {
                       <Line 
                         type="monotone" 
                         dataKey="amount" 
+                        stroke="hsl(var(--destructive))" 
+                        strokeWidth={2} 
+                        name="Expenses"
+                        dot={{ r: 3 }}
+                        activeDot={{ r: 5 }}
+                      />
+                    </RechartsLineChart>
+                  </ResponsiveContainer>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Income vs Expenses Comparison Chart */}
+            <Card>
+              <CardHeader>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <LineChart className="h-5 w-5" />
+                      Income vs Expenses
+                    </CardTitle>
+                    <CardDescription>Compare income and expenses over time</CardDescription>
+                  </div>
+                  <Select value={chartDateRange} onValueChange={(v: 'week' | 'month' | 'year' | 'all') => setChartDateRange(v)}>
+                    <SelectTrigger className="w-full sm:w-[140px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="week">{t("budget.filter.lastWeek")}</SelectItem>
+                      <SelectItem value="month">{t("budget.filter.lastMonth")}</SelectItem>
+                      <SelectItem value="year">{t("budget.filter.lastYear")}</SelectItem>
+                      <SelectItem value="all">{t("budget.filter.allTime")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {incomeExpenseComparisonData.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-[300px] text-center space-y-3">
+                    <LineChart className="h-12 w-12 text-muted-foreground/50" />
+                    <div>
+                      <p className="font-medium mb-1">No transaction data</p>
+                      <p className="text-sm text-muted-foreground">
+                        Add income and expense transactions to see comparison trends
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <RechartsLineChart data={incomeExpenseComparisonData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted))" />
+                      <XAxis 
+                        dataKey="date" 
+                        tick={{ fontSize: 12 }}
+                        tickFormatter={(date) => {
+                          const d = new Date(date);
+                          return isMobile 
+                            ? `${d.getMonth() + 1}/${d.getDate()}`
+                            : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                        }}
+                      />
+                      <YAxis 
+                        tick={{ fontSize: 12 }}
+                        tickFormatter={(value) => `$${value}`}
+                        width={isMobile ? 40 : 60}
+                      />
+                      <Tooltip 
+                        formatter={(value: number, name: string) => {
+                          return [formatCurrency(value), name === 'income' ? 'Income' : 'Expenses'];
+                        }}
+                        labelFormatter={(date) => new Date(date).toLocaleDateString('en-US', { 
+                          weekday: 'short',
+                          month: 'short', 
+                          day: 'numeric',
+                          year: 'numeric'
+                        })}
+                        contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
+                      />
+                      {!isMobile && <Legend />}
+                      <Line 
+                        type="monotone" 
+                        dataKey="income" 
+                        stroke="hsl(142, 71%, 45%)" 
+                        strokeWidth={2} 
+                        name="Income"
+                        dot={{ r: 3 }}
+                        activeDot={{ r: 5 }}
+                      />
+                      <Line 
+                        type="monotone" 
+                        dataKey="expenses" 
                         stroke="hsl(var(--destructive))" 
                         strokeWidth={2} 
                         name="Expenses"

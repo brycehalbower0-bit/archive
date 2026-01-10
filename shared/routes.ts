@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertItemSchema, updateItemSchema, loginSchema, insertAccountSchema, updateAccountSchema, insertCategorySchema, insertSubCategorySchema, insertTransactionSchema, updateTransactionSchema, insertRecurringTransactionSchema, updateRecurringTransactionSchema, insertGameSessionSchema, updateGameSessionSchema, createGameMoveSchema, updateDailyGauntletSchema } from './schema';
+import { insertItemSchema, updateItemSchema, loginSchema, insertAccountSchema, updateAccountSchema, insertCategorySchema, insertSubCategorySchema, insertTransactionSchema, updateTransactionSchema, insertRecurringTransactionSchema, updateRecurringTransactionSchema, insertGameSessionSchema, updateGameSessionSchema, createGameMoveSchema, updateDailyGauntletSchema, insertToolSettingsSchema, updateToolSettingsSchema, insertDashboardLayoutSchema, updateDashboardLayoutSchema } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -182,6 +182,225 @@ export const api = {
             background: z.string().optional(),
           }).nullable(),
         }),
+      },
+    },
+  },
+  toolSettings: {
+    get: {
+      method: 'GET' as const,
+      path: '/api/tool-settings/:toolId',
+      responses: {
+        200: z.object({
+          id: z.number(),
+          userId: z.number(),
+          toolId: z.string(),
+          settings: z.record(z.unknown()),
+          updatedAt: z.string(),
+        }),
+        404: errorSchemas.notFound,
+      },
+    },
+    getAll: {
+      method: 'GET' as const,
+      path: '/api/tool-settings',
+      responses: {
+        200: z.array(z.object({
+          id: z.number(),
+          userId: z.number(),
+          toolId: z.string(),
+          settings: z.record(z.unknown()),
+          updatedAt: z.string(),
+        })),
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/tool-settings',
+      input: insertToolSettingsSchema,
+      responses: {
+        201: z.object({
+          id: z.number(),
+          userId: z.number(),
+          toolId: z.string(),
+          settings: z.record(z.unknown()),
+          updatedAt: z.string(),
+        }),
+        400: errorSchemas.validation,
+      },
+    },
+    update: {
+      method: 'PUT' as const,
+      path: '/api/tool-settings/:toolId',
+      input: updateToolSettingsSchema,
+      responses: {
+        200: z.object({
+          id: z.number(),
+          userId: z.number(),
+          toolId: z.string(),
+          settings: z.record(z.unknown()),
+          updatedAt: z.string(),
+        }),
+        404: errorSchemas.notFound,
+      },
+    },
+  },
+  dashboard: {
+    layouts: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/dashboard/layouts',
+        responses: {
+          200: z.array(z.object({
+            id: z.number(),
+            userId: z.number(),
+            name: z.string(),
+            widgets: z.array(z.object({
+              id: z.string(),
+              widgetId: z.string(),
+              toolId: z.string(),
+              props: z.record(z.unknown()),
+              position: z.object({
+                row: z.number().int(),
+                col: z.number().int(),
+                width: z.number().int(),
+                height: z.number().int(),
+              }),
+            })),
+            columns: z.number().int(),
+            isDefault: z.boolean(),
+            createdAt: z.string(),
+            updatedAt: z.string(),
+          })),
+        },
+      },
+      get: {
+        method: 'GET' as const,
+        path: '/api/dashboard/layouts/:id',
+        responses: {
+          200: z.object({
+            id: z.number(),
+            userId: z.number(),
+            name: z.string(),
+            widgets: z.array(z.object({
+              id: z.string(),
+              widgetId: z.string(),
+              toolId: z.string(),
+              props: z.record(z.unknown()),
+              position: z.object({
+                row: z.number().int(),
+                col: z.number().int(),
+                width: z.number().int(),
+                height: z.number().int(),
+              }),
+            })),
+            columns: z.number().int(),
+            isDefault: z.boolean(),
+            createdAt: z.string(),
+            updatedAt: z.string(),
+          }),
+          404: errorSchemas.notFound,
+        },
+      },
+      default: {
+        method: 'GET' as const,
+        path: '/api/dashboard/layouts/default',
+        responses: {
+          200: z.object({
+            id: z.number(),
+            userId: z.number(),
+            name: z.string(),
+            widgets: z.array(z.object({
+              id: z.string(),
+              widgetId: z.string(),
+              toolId: z.string(),
+              props: z.record(z.unknown()),
+              position: z.object({
+                row: z.number().int(),
+                col: z.number().int(),
+                width: z.number().int(),
+                height: z.number().int(),
+              }),
+            })),
+            columns: z.number().int(),
+            isDefault: z.boolean(),
+            createdAt: z.string(),
+            updatedAt: z.string(),
+          }).nullable(),
+        },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/dashboard/layouts',
+        input: insertDashboardLayoutSchema,
+        responses: {
+          201: z.object({
+            id: z.number(),
+            userId: z.number(),
+            name: z.string(),
+            widgets: z.array(z.object({
+              id: z.string(),
+              widgetId: z.string(),
+              toolId: z.string(),
+              props: z.record(z.unknown()),
+              position: z.object({
+                row: z.number().int(),
+                col: z.number().int(),
+                width: z.number().int(),
+                height: z.number().int(),
+              }),
+            })),
+            columns: z.number().int(),
+            isDefault: z.boolean(),
+            createdAt: z.string(),
+            updatedAt: z.string(),
+          }),
+          400: errorSchemas.validation,
+        },
+      },
+      update: {
+        method: 'PUT' as const,
+        path: '/api/dashboard/layouts/:id',
+        input: updateDashboardLayoutSchema,
+        responses: {
+          200: z.object({
+            id: z.number(),
+            userId: z.number(),
+            name: z.string(),
+            widgets: z.array(z.object({
+              id: z.string(),
+              widgetId: z.string(),
+              toolId: z.string(),
+              props: z.record(z.unknown()),
+              position: z.object({
+                row: z.number().int(),
+                col: z.number().int(),
+                width: z.number().int(),
+                height: z.number().int(),
+              }),
+            })),
+            columns: z.number().int(),
+            isDefault: z.boolean(),
+            createdAt: z.string(),
+            updatedAt: z.string(),
+          }),
+          404: errorSchemas.notFound,
+        },
+      },
+      delete: {
+        method: 'DELETE' as const,
+        path: '/api/dashboard/layouts/:id',
+        responses: {
+          200: z.object({ message: z.string() }),
+          404: errorSchemas.notFound,
+        },
+      },
+      setDefault: {
+        method: 'POST' as const,
+        path: '/api/dashboard/layouts/:id/set-default',
+        responses: {
+          200: z.object({ message: z.string() }),
+          404: errorSchemas.notFound,
+        },
       },
     },
   },
@@ -565,6 +784,28 @@ export const api = {
           difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
           config: z.record(z.unknown()),
         })),
+        404: errorSchemas.notFound,
+      },
+    },
+    wordDefinition: {
+      method: 'GET' as const,
+      path: '/api/games/words/:word/definition',
+      responses: {
+        200: z.object({
+          word: z.string(),
+          phonetic: z.string().optional(),
+          meanings: z.array(z.object({
+            partOfSpeech: z.string(),
+            definitions: z.array(z.object({
+              definition: z.string(),
+              example: z.string().optional(),
+              synonyms: z.array(z.string()).optional(),
+              antonyms: z.array(z.string()).optional(),
+            })),
+            synonyms: z.array(z.string()).optional(),
+            antonyms: z.array(z.string()).optional(),
+          })),
+        }).nullable(),
         404: errorSchemas.notFound,
       },
     },
