@@ -42,7 +42,7 @@ export class MemoryGame implements IGame {
     };
   }
   
-  validateMove(state: GameState, move: unknown): MoveValidationResult {
+  async validateMove(state: GameState, move: unknown): Promise<MoveValidationResult> {
     const memoryState = state as MemoryGameState;
     const memoryMove = move as MemoryGameMove;
     

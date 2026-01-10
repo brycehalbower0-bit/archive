@@ -85,7 +85,7 @@ export class CrosswordGame implements IGame {
     };
   }
   
-  validateMove(state: GameState, move: unknown): MoveValidationResult {
+  async validateMove(state: GameState, move: unknown): Promise<MoveValidationResult> {
     const crosswordState = state as CrosswordState;
     const crosswordMove = move as CrosswordMove;
     

@@ -131,7 +131,7 @@ export class GameEngine {
     }
     
     // Validate move
-    const validation = game.validateMove(session.state, move);
+    const validation = await game.validateMove(session.state, move);
     if (!validation.valid) {
       throw new Error(validation.error || 'Invalid move');
     }

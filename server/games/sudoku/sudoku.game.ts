@@ -35,7 +35,7 @@ export class SudokuGame implements IGame {
     };
   }
   
-  validateMove(state: GameState, move: unknown): MoveValidationResult {
+  async validateMove(state: GameState, move: unknown): Promise<MoveValidationResult> {
     const sudokuState = state as SudokuState;
     const sudokuMove = move as SudokuMove;
     

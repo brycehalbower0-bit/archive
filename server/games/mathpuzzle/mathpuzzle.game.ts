@@ -78,7 +78,7 @@ export class MathPuzzleGame implements IGame {
     };
   }
   
-  validateMove(state: GameState, move: unknown): MoveValidationResult {
+  async validateMove(state: GameState, move: unknown): Promise<MoveValidationResult> {
     const mathState = state as MathPuzzleState;
     const mathMove = move as MathPuzzleMove;
     

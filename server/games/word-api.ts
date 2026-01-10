@@ -180,8 +180,7 @@ function getFallbackWords(length: number, count: number): string[] {
 
 /**
  * Validate if a word is valid (exists in dictionary).
- * For now, we check against the word list.
- * In a full implementation, this could use a dictionary API.
+ * Checks against the cached word list from the API.
  * 
  * @param word - Word to validate
  * @param length - Expected word length
@@ -192,16 +191,20 @@ export async function isValidWord(word: string, length: number = word.length): P
     return false;
   }
   
+  const upperWord = word.toUpperCase().trim();
+  
   // Check format (only letters, uppercase)
-  if (!/^[A-Z]+$/.test(word.toUpperCase())) {
+  if (!/^[A-Z]+$/.test(upperWord)) {
     return false;
   }
   
-  // For now, we consider any word of correct format as valid
-  // In a full implementation, we'd check against a dictionary API
-  // For production, you might want to use a dictionary API like WordsAPI
+  // Check against cached word list
+  // We fetch a larger word list to validate against
+  // This ensures we check against the same word pool used for puzzle generation
+  const wordList = await getWordList(length, 1000);
   
-  return true;
+  // Check if the word exists in the word list
+  return wordList.includes(upperWord);
 }
 
 /**

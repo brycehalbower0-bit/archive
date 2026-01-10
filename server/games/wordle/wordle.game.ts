@@ -51,7 +51,7 @@ export class WordleGame implements IGame {
     };
   }
   
-  validateMove(state: GameState, move: unknown): MoveValidationResult {
+  async validateMove(state: GameState, move: unknown): Promise<MoveValidationResult> {
     const wordleState = state as WordleState;
     const wordleMove = move as WordleMove;
     
@@ -84,9 +84,11 @@ export class WordleGame implements IGame {
       return { valid: false, error: 'Maximum attempts reached' };
     }
     
-    // Note: In a full implementation, we'd validate against a dictionary
-    // For now, we accept any word of correct length
-    // Could add async validation: await isValidWord(guess, wordleState.wordLength);
+    // Validate against word list
+    const isValid = await isValidWord(guess, wordleState.wordLength);
+    if (!isValid) {
+      return { valid: false, error: 'Word not found in dictionary' };
+    }
     
     return { valid: true };
   }

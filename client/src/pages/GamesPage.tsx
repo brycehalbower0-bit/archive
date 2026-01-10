@@ -24,15 +24,16 @@ interface GameInfo {
   description: string;
   icon: string;
   color: string;
+  available: boolean;
 }
 
 const games: GameInfo[] = [
-  { gameType: 'wordle', name: 'Wordle', description: 'Guess the hidden word', icon: '📝', color: 'from-green-500 to-emerald-500' },
-  { gameType: 'crossword', name: 'Crossword', description: 'Fill in the crossword puzzle', icon: '🔤', color: 'from-blue-500 to-cyan-500' },
-  { gameType: 'wordsearch', name: 'Word Search', description: 'Find hidden words in the grid', icon: '🔍', color: 'from-purple-500 to-pink-500' },
-  { gameType: 'sudoku', name: 'Sudoku', description: 'Fill the 9x9 grid with numbers', icon: '🔢', color: 'from-orange-500 to-red-500' },
-  { gameType: 'mathpuzzle', name: 'Math Puzzle', description: 'Solve mathematical equations', icon: '➕', color: 'from-yellow-500 to-amber-500' },
-  { gameType: 'memorygame', name: 'Memory Game', description: 'Remember and repeat the sequence', icon: '🧠', color: 'from-indigo-500 to-purple-500' },
+  { gameType: 'wordle', name: 'Wordle', description: 'Guess the hidden word', icon: '📝', color: 'from-green-500 to-emerald-500', available: true },
+  { gameType: 'crossword', name: 'Crossword', description: 'Fill in the crossword puzzle', icon: '🔤', color: 'from-blue-500 to-cyan-500', available: false },
+  { gameType: 'wordsearch', name: 'Word Search', description: 'Find hidden words in the grid', icon: '🔍', color: 'from-purple-500 to-pink-500', available: true },
+  { gameType: 'sudoku', name: 'Sudoku', description: 'Fill the 9x9 grid with numbers', icon: '🔢', color: 'from-orange-500 to-red-500', available: true },
+  { gameType: 'mathpuzzle', name: 'Math Puzzle', description: 'Solve mathematical equations', icon: '➕', color: 'from-yellow-500 to-amber-500', available: false },
+  { gameType: 'memorygame', name: 'Memory Game', description: 'Remember and repeat the sequence', icon: '🧠', color: 'from-indigo-500 to-purple-500', available: false },
 ];
 
 export default function GamesPage() {
@@ -86,6 +87,16 @@ export default function GamesPage() {
   };
 
   const handlePlayGame = (gameType: GameType, mode: 'daily' | 'practice' = 'daily') => {
+    const game = games.find(g => g.gameType === gameType);
+    if (!game || !game.available) {
+      toast({
+        title: "Coming Soon",
+        description: `${game?.name || gameType} is not available yet. Check back soon!`,
+        variant: "default",
+      });
+      return;
+    }
+    
     if (mode === 'practice') {
       const difficulty = practiceConfig[gameType];
       navigate(`/games/${gameType}?mode=practice&difficulty=${difficulty}`);
@@ -234,12 +245,23 @@ export default function GamesPage() {
                   return (
                     <Card
                       key={game.gameType}
-                      className="relative overflow-hidden border-2 transition-all duration-300 cursor-pointer hover:border-primary/50 hover:shadow-xl"
-                      onClick={() => handlePlayGame(game.gameType, 'daily')}
+                      className={`relative overflow-hidden border-2 transition-all duration-300 ${
+                        game.available 
+                          ? 'cursor-pointer hover:border-primary/50 hover:shadow-xl' 
+                          : 'opacity-75 cursor-not-allowed'
+                      }`}
+                      onClick={() => game.available && handlePlayGame(game.gameType, 'daily')}
                     >
                       <div className={`absolute inset-0 bg-gradient-to-br ${game.color} opacity-0 transition-opacity duration-300 group-hover:opacity-10`} />
+                      {!game.available && (
+                        <div className="absolute top-2 right-2 z-10">
+                          <Badge variant="secondary" className="bg-amber-500 text-white">
+                            Coming Soon
+                          </Badge>
+                        </div>
+                      )}
                       <CardHeader>
-                        <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${game.color} flex items-center justify-center text-white shadow-lg text-3xl mb-4`}>
+                        <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${game.color} flex items-center justify-center text-white shadow-lg text-3xl mb-4 ${!game.available ? 'opacity-60' : ''}`}>
                           {game.icon}
                         </div>
                       </CardHeader>
@@ -247,7 +269,7 @@ export default function GamesPage() {
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
                             <CardTitle className="text-xl font-bold">{game.name}</CardTitle>
-                            {gameStats && gameStats.currentStreak > 0 && (
+                            {game.available && gameStats && gameStats.currentStreak > 0 && (
                               <Badge variant="secondary" className="flex items-center gap-1">
                                 <Flame className="h-3 w-3" />
                                 {gameStats.currentStreak}
@@ -257,68 +279,81 @@ export default function GamesPage() {
                           <CardDescription className="text-base">
                             {game.description}
                           </CardDescription>
-                          <div className="flex gap-2 pt-2">
-                            <Button
-                              variant="default"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handlePlayGame(game.gameType, 'daily');
-                              }}
-                            >
-                              <Play className="mr-2 h-4 w-4" />
-                              Daily
-                            </Button>
-                            <Dialog open={configDialogOpen === game.gameType} onOpenChange={(open) => setConfigDialogOpen(open ? game.gameType : null)}>
-                              <DialogTrigger asChild>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setConfigDialogOpen(game.gameType);
-                                  }}
-                                >
-                                  <Settings className="mr-2 h-4 w-4" />
-                                  Practice
-                                </Button>
-                              </DialogTrigger>
-                              <DialogContent>
-                                <DialogHeader>
-                                  <DialogTitle>Practice Mode Settings</DialogTitle>
-                                  <DialogDescription>
-                                    Configure difficulty for {game.name} practice mode
-                                  </DialogDescription>
-                                </DialogHeader>
-                                <div className="space-y-4 py-4">
-                                  <div className="space-y-2">
-                                    <Label>Difficulty</Label>
-                                    <Select
-                                      value={practiceConfig[game.gameType]}
-                                      onValueChange={(value) => savePracticeConfig(game.gameType, value as Difficulty)}
-                                    >
-                                      <SelectTrigger>
-                                        <SelectValue />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        <SelectItem value="easy">Easy</SelectItem>
-                                        <SelectItem value="medium">Medium</SelectItem>
-                                        <SelectItem value="hard">Hard</SelectItem>
-                                        <SelectItem value="expert">Expert</SelectItem>
-                                      </SelectContent>
-                                    </Select>
-                                  </div>
+                          {game.available ? (
+                            <div className="flex gap-2 pt-2">
+                              <Button
+                                variant="default"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handlePlayGame(game.gameType, 'daily');
+                                }}
+                              >
+                                <Play className="mr-2 h-4 w-4" />
+                                Daily
+                              </Button>
+                              <Dialog open={configDialogOpen === game.gameType} onOpenChange={(open) => setConfigDialogOpen(open ? game.gameType : null)}>
+                                <DialogTrigger asChild>
                                   <Button
-                                    onClick={() => handlePlayGame(game.gameType, 'practice')}
-                                    className="w-full"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setConfigDialogOpen(game.gameType);
+                                    }}
                                   >
-                                    <Play className="mr-2 h-4 w-4" />
-                                    Start Practice Game
+                                    <Settings className="mr-2 h-4 w-4" />
+                                    Practice
                                   </Button>
-                                </div>
-                              </DialogContent>
-                            </Dialog>
-                          </div>
+                                </DialogTrigger>
+                                <DialogContent>
+                                  <DialogHeader>
+                                    <DialogTitle>Practice Mode Settings</DialogTitle>
+                                    <DialogDescription>
+                                      Configure difficulty for {game.name} practice mode
+                                    </DialogDescription>
+                                  </DialogHeader>
+                                  <div className="space-y-4 py-4">
+                                    <div className="space-y-2">
+                                      <Label>Difficulty</Label>
+                                      <Select
+                                        value={practiceConfig[game.gameType]}
+                                        onValueChange={(value) => savePracticeConfig(game.gameType, value as Difficulty)}
+                                      >
+                                        <SelectTrigger>
+                                          <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="easy">Easy</SelectItem>
+                                          <SelectItem value="medium">Medium</SelectItem>
+                                          <SelectItem value="hard">Hard</SelectItem>
+                                          <SelectItem value="expert">Expert</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                    <Button
+                                      onClick={() => handlePlayGame(game.gameType, 'practice')}
+                                      className="w-full"
+                                    >
+                                      <Play className="mr-2 h-4 w-4" />
+                                      Start Practice Game
+                                    </Button>
+                                  </div>
+                                </DialogContent>
+                              </Dialog>
+                            </div>
+                          ) : (
+                            <div className="pt-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled
+                                className="w-full"
+                              >
+                                Coming Soon
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       </CardContent>
                     </Card>

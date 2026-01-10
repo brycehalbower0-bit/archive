@@ -77,7 +77,7 @@ export interface IGame {
    * @param move - The move/guess to validate
    * @returns Validation result with error message if invalid
    */
-  validateMove(state: GameState, move: unknown): MoveValidationResult;
+  validateMove(state: GameState, move: unknown): Promise<MoveValidationResult>;
   
   /**
    * Process a move and return the new game state.

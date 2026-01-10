@@ -50,7 +50,7 @@ export class WordSearchGame implements IGame {
     };
   }
   
-  validateMove(state: GameState, move: unknown): MoveValidationResult {
+  async validateMove(state: GameState, move: unknown): Promise<MoveValidationResult> {
     const wordSearchState = state as WordSearchState;
     const wordSearchMove = move as WordSearchMove;
     
