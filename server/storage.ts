@@ -43,9 +43,7 @@ import {
 } from "@shared/schema";
 import { promises as fs } from "fs";
 import { join } from "path";
-import { createRequire } from "module";
-const require = createRequire(import.meta.url);
-const bcrypt = require("bcryptjs");
+import { getBcrypt } from "./bcrypt-wrapper";
 
 export interface IStorage {
   // User operations
@@ -1343,6 +1341,7 @@ export class FileStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     // Hash password before storing
+    const bcrypt = await getBcrypt();
     const hashedPassword = await bcrypt.hash(insertUser.password, 10);
     
     const user: User = {

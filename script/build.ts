@@ -29,6 +29,7 @@ const allowlist = [
   "zod",
   "zod-validation-error",
 ];
+// Note: bcryptjs is intentionally NOT in allowlist so it's external and available via require() in production
 
 async function buildAll() {
   await rm("dist", { recursive: true, force: true });
@@ -54,8 +55,10 @@ async function buildAll() {
       "process.env.NODE_ENV": '"production"',
     },
     minify: true,
-    external: externals,
+    external: [...externals, "bcryptjs"], // Ensure bcryptjs is definitely external
     logLevel: "info",
+    // Exclude vite-related code from production build since it's only used in development
+    // The conditional import in server/index.ts already handles this, but explicit exclusion helps
   });
 }
 

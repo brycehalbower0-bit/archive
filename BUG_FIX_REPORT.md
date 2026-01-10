@@ -102,6 +102,18 @@ The following TypeScript errors remain but don't affect runtime functionality:
 3. Test game move error handling by simulating network failures
 4. Verify todo creation with missing optional fields works correctly
 
+## Production Build Fix
+
+### 10. Bcrypt Import Error in Production Build (CRITICAL)
+**File**: `server/routes.ts`, `server/storage.ts`, `server/bcrypt-wrapper.ts`, `script/build.ts`
+**Issue**: `createRequire(import.meta.url)` fails in production because `import.meta.url` is undefined in CommonJS builds
+**Fix**: 
+- Created `bcrypt-wrapper.ts` module that handles both ESM (dev) and CommonJS (production)
+- Uses `typeof require !== 'undefined'` runtime check to detect CommonJS context
+- Falls back to dynamic import for ESM (development)
+- Ensured bcryptjs is external in build config (not bundled)
+**Impact**: Critical - Production builds were failing to start
+
 ## Conclusion
 
-All critical runtime bugs have been fixed. The remaining TypeScript errors are primarily related to type system strictness and don't affect runtime behavior. The codebase is now more secure with proper password hashing and has better error handling throughout.
+All critical runtime bugs have been fixed. The remaining TypeScript errors are primarily related to type system strictness and don't affect runtime behavior. The codebase is now more secure with proper password hashing and has better error handling throughout. The production build now correctly handles bcryptjs imports in both ESM (development) and CommonJS (production) contexts.

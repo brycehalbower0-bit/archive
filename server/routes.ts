@@ -8,9 +8,7 @@ import { rateLimit } from "./rateLimit";
 import "./games"; // Import games module to register all games
 import { gameEngine } from "./games";
 import { GameLogger } from "./games/logger";
-import { createRequire } from "module";
-const require = createRequire(import.meta.url);
-const bcrypt = require("bcryptjs");
+import { getBcrypt } from "./bcrypt-wrapper";
 
 // ==================== Helper Functions ====================
 
@@ -161,6 +159,7 @@ export async function registerRoutes(
 
       // Verify password using bcrypt
       // Handle migration: if password is not hashed (doesn't start with $2a$, $2b$, or $2y$), compare plain text and migrate
+      const bcrypt = await getBcrypt();
       let passwordMatch = false;
       
       if (user.password) {
