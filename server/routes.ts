@@ -8,6 +8,7 @@ import { rateLimit } from "./rateLimit";
 import "./games"; // Import games module to register all games
 import { gameEngine } from "./games";
 import { GameLogger } from "./games/logger";
+import { gameWebSocketManager } from "./websocket";
 import { getBcrypt } from "./bcrypt-wrapper";
 
 // ==================== Helper Functions ====================
@@ -1900,6 +1901,25 @@ export async function registerRoutes(
       const input = api.games.sessions.update.input.parse(req.body);
       const result = await gameEngine.makeMove(userId, sessionId, input.move);
       await createAuditLog(userId, 'move', 'gameSession', sessionId, { gameType: result.session.gameType }, req);
+      
+      // Broadcast game state update via WebSocket
+      gameWebSocketManager.broadcastGameStateUpdate(sessionId, {
+        session: result.session,
+        feedback: result.feedback,
+        won: result.won,
+        lost: result.lost,
+      });
+      
+      // Broadcast completion if game is over
+      if (result.won || result.lost) {
+        const finalSession = await storage.getGameSession(sessionId);
+        gameWebSocketManager.broadcastGameCompleted(sessionId, {
+          won: result.won,
+          attempts: result.session.attempts,
+          duration: finalSession?.duration || null,
+        });
+      }
+      
       logBackend('UPDATE_GAME_SESSION', 'success', { sessionId, won: result.won, lost: result.lost });
       res.json(result);
     } catch (err) {
@@ -1945,6 +1965,10 @@ export async function registerRoutes(
     try {
       const hint = await gameEngine.getHint(userId, sessionId);
       await createAuditLog(userId, 'hint', 'gameSession', sessionId, {}, req);
+      
+      // Send hint via WebSocket to the requesting user
+      gameWebSocketManager.sendHint(userId, sessionId, hint);
+      
       logBackend('GET_GAME_HINT', 'success', { sessionId });
       res.json({ hint });
     } catch (err) {

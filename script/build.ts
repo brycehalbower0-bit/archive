@@ -55,7 +55,7 @@ async function buildAll() {
       "process.env.NODE_ENV": '"production"',
     },
     minify: true,
-    external: [...externals, "bcryptjs"], // Ensure bcryptjs is definitely external
+    external: [...externals, "bcryptjs", "ws"], // Ensure bcryptjs and ws are external (ws has optional native deps)
     logLevel: "info",
     // Exclude vite-related code from production build since it's only used in development
     // The conditional import in server/index.ts already handles this, but explicit exclusion helps

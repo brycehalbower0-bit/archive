@@ -9,7 +9,7 @@ import { Trophy, Medal, Award, Loader2, ArrowLeft, Crown, Users, TrendingUp } fr
 import { useQuery } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 import { apiRequest } from "@/lib/queryClient";
-import type { GameType, Difficulty, GameMode, LeaderboardPeriod } from "@shared/schema";
+import type { GameType, Difficulty, GameMode, LeaderboardPeriod, LeaderboardEntry } from "@shared/schema";
 
 const gameNames: Record<GameType, string> = {
   wordle: 'Wordle',
@@ -50,7 +50,7 @@ export default function LeaderboardPage() {
   const [period, setPeriod] = useState<LeaderboardPeriod>('all-time');
   const [limit, setLimit] = useState(100);
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error } = useQuery<{ entries: LeaderboardEntry[]; userRank: number | null; totalEntries: number }>({
     queryKey: ['/api/games/leaderboard', { gameType, mode, difficulty, period, limit }],
     queryFn: async () => {
       const params = new URLSearchParams();
@@ -72,7 +72,7 @@ export default function LeaderboardPage() {
     },
   });
 
-  const { data: userRankData } = useQuery({
+  const { data: userRankData } = useQuery<{ rank: number | null; entry: LeaderboardEntry | null; totalEntries: number }>({
     queryKey: ['/api/games/leaderboard/rank', { gameType, mode, difficulty, period }],
     queryFn: async () => {
       const params = new URLSearchParams();
@@ -121,7 +121,8 @@ export default function LeaderboardPage() {
   const userRank = data?.userRank || null;
   const totalEntries = data?.totalEntries || 0;
 
-  const getRankIcon = (rank: number) => {
+  const getRankIcon = (rank: number | undefined) => {
+    if (!rank) return null;
     if (rank === 1) return <Crown className="h-5 w-5 text-yellow-500" />;
     if (rank === 2) return <Medal className="h-5 w-5 text-gray-400" />;
     if (rank === 3) return <Medal className="h-5 w-5 text-orange-400" />;
@@ -239,7 +240,7 @@ export default function LeaderboardPage() {
                 {userRankData.entry && (
                   <div className="text-right space-y-1">
                     <p className="text-sm text-muted-foreground">
-                      {gameNames[userRankData.entry.gameType]} • {userRankData.entry.difficulty}
+                      {(gameNames[userRankData.entry.gameType] || userRankData.entry.gameType)} • {userRankData.entry.difficulty}
                     </p>
                     <p className="text-sm font-medium">
                       {userRankData.entry.attempts} attempts
@@ -291,7 +292,7 @@ export default function LeaderboardPage() {
               </div>
             ) : (
               <div className="space-y-2">
-                {entries.map((entry: any, index: number) => {
+                {entries.map((entry: LeaderboardEntry, index: number) => {
                   const isCurrentUser = user && entry.userId === user.id;
                   return (
                     <div
@@ -299,16 +300,16 @@ export default function LeaderboardPage() {
                       className={`
                         p-4 rounded-lg border transition-colors
                         ${isCurrentUser ? 'bg-primary/10 border-primary' : 'bg-muted/30 border-border'}
-                        ${entry.rank === 1 ? 'bg-gradient-to-r from-yellow-500/10 to-yellow-500/5 border-yellow-500/30' : ''}
-                        ${entry.rank === 2 ? 'bg-gradient-to-r from-gray-400/10 to-gray-400/5 border-gray-400/30' : ''}
-                        ${entry.rank === 3 ? 'bg-gradient-to-r from-orange-400/10 to-orange-400/5 border-orange-400/30' : ''}
+                        ${(entry.rank ?? 0) === 1 ? 'bg-gradient-to-r from-yellow-500/10 to-yellow-500/5 border-yellow-500/30' : ''}
+                        ${(entry.rank ?? 0) === 2 ? 'bg-gradient-to-r from-gray-400/10 to-gray-400/5 border-gray-400/30' : ''}
+                        ${(entry.rank ?? 0) === 3 ? 'bg-gradient-to-r from-orange-400/10 to-orange-400/5 border-orange-400/30' : ''}
                       `}
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4 flex-1">
                           <div className="flex items-center justify-center w-12 h-12 rounded-full bg-background border-2 border-border">
                             {getRankIcon(entry.rank) || (
-                              <span className="text-lg font-bold">#{entry.rank}</span>
+                              <span className="text-lg font-bold">#{entry.rank || index + 1}</span>
                             )}
                           </div>
                           <div className="flex-1">
@@ -321,11 +322,11 @@ export default function LeaderboardPage() {
                               </p>
                             </div>
                             <div className="flex items-center gap-2 mt-1">
-                              <Badge className={difficultyColors[entry.difficulty]}>
+                              <Badge className={difficultyColors[entry.difficulty] || 'bg-gray-500'}>
                                 {entry.difficulty}
                               </Badge>
                               <span className="text-sm text-muted-foreground">
-                                {gameNames[entry.gameType]} • {entry.mode}
+                                {gameNames[entry.gameType] || entry.gameType} • {entry.mode}
                               </span>
                             </div>
                           </div>

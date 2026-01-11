@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToolSettings } from "@/contexts/ToolSettingsContext";
 import { useGameSession, useStartGameSession, useMakeGameMove, useGetGameHint } from "@/hooks/use-game-session";
 import { useCompleteGauntletGame, useCurrentGauntlet } from "@/hooks/use-daily-gauntlet";
+import { useWebSocket } from "@/hooks/use-websocket";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@shared/routes";
 import { Button } from "@/components/ui/button";
@@ -73,10 +74,88 @@ export default function GameContainer({
   
   const queryClient = useQueryClient();
   const startGame = useStartGameSession();
-  const { data: session, isLoading: sessionLoading } = useGameSession(sessionId);
+  const { data: session, isLoading: sessionLoading, refetch: refetchSession } = useGameSession(sessionId);
   const makeMove = useMakeGameMove();
   const getHint = useGetGameHint();
   const completeGauntletGame = useCompleteGauntletGame();
+
+  // Adaptive difficulty calculation for practice mode
+  const calculateNextDifficulty = (currentDifficulty: Difficulty, won: boolean, recentWins: number, recentLosses: number): Difficulty => {
+    if (mode !== 'practice') return currentDifficulty;
+    
+    const totalRecent = recentWins + recentLosses;
+    // Use sliding window of last 5 games for adaptation
+    const windowSize = 5;
+    const winsToConsider = Math.min(recentWins, windowSize);
+    const lossesToConsider = Math.min(recentLosses, windowSize);
+    const totalInWindow = winsToConsider + lossesToConsider;
+    
+    if (totalInWindow < 3) return currentDifficulty; // Need at least 3 games in window
+    
+    const winRate = winsToConsider / totalInWindow;
+    const difficultyOrder: Difficulty[] = ['easy', 'medium', 'hard', 'expert'];
+    const currentIndex = difficultyOrder.indexOf(currentDifficulty);
+    
+    // If win rate > 70% and not already at expert, increase difficulty
+    if (winRate > 0.7 && currentIndex < difficultyOrder.length - 1) {
+      return difficultyOrder[currentIndex + 1];
+    }
+    // If win rate < 30% and not already at easy, decrease difficulty
+    if (winRate < 0.3 && currentIndex > 0) {
+      return difficultyOrder[currentIndex - 1];
+    }
+    
+    return currentDifficulty;
+  };
+
+  // WebSocket connection for real-time game updates
+  const { isConnected: wsConnected } = useWebSocket({
+    sessionId,
+    enabled: !!sessionId && !!user && !session?.completed,
+    onGameStateUpdate: (data) => {
+      // Update session when game state changes via WebSocket
+      if (data?.session) {
+        queryClient.setQueryData(
+          [api.games.sessions.get.path, sessionId],
+          data.session
+        );
+        // Refetch to ensure consistency
+        refetchSession();
+      }
+    },
+    onGameCompleted: (data) => {
+      // Handle game completion from WebSocket
+      if (sessionId && data) {
+        refetchSession().then(() => {
+          // Trigger completion dialog for practice mode
+          if (mode === 'practice' && data.won) {
+            setLastGameResult({ won: data.won, attempts: data.attempts });
+            const newWins = practiceScore.wins + 1;
+            const newLosses = practiceScore.losses;
+            const nextDifficulty = calculateNextDifficulty(
+              practiceScore.currentDifficulty,
+              data.won,
+              newWins,
+              newLosses
+            );
+            setPracticeScore({ wins: newWins, losses: newLosses, currentDifficulty: nextDifficulty });
+            setShowCompletionDialog(true);
+          }
+        });
+      }
+    },
+    onHintReceived: (hint) => {
+      // Receive hint via WebSocket
+      if (hint) {
+        setHint(hint);
+        setShowHintDialog(true);
+      }
+    },
+    onError: (error) => {
+      console.error('[GameContainer] WebSocket error:', error);
+      // Don't show error toast - WebSocket is optional enhancement
+    },
+  });
 
   // Check if hints are enabled for this game type (default: false)
   const hintsEnabled = useMemo(() => {
@@ -95,7 +174,7 @@ export default function GameContainer({
   // Get gauntlet puzzle ID if in gauntlet mode
   const { data: gauntlet, isLoading: gauntletLoading } = useCurrentGauntlet();
   const gauntletPuzzleId = mode === 'gauntlet' && gauntletId !== undefined && gameOrder !== undefined && gauntlet
-    ? gauntlet.games.find(g => g.order === gameOrder)?.puzzleId
+    ? gauntlet.games.find((g: { order: number; puzzleId: string }) => g.order === gameOrder)?.puzzleId
     : undefined;
 
   // Reload practice score when mode/gameType changes (but not on initial mount)
@@ -170,35 +249,6 @@ export default function GameContainer({
       });
     }
   }, [user, gameType, mode, difficulty, puzzleDate, gauntletPuzzleId, gauntletLoading, practiceScore.currentDifficulty, sessionId, startGame.isPending, startGame.isSuccess, showCompletionDialog, isTransitioning]);
-
-  // Adaptive difficulty calculation for practice mode
-  const calculateNextDifficulty = (currentDifficulty: Difficulty, won: boolean, recentWins: number, recentLosses: number): Difficulty => {
-    if (mode !== 'practice') return currentDifficulty;
-    
-    const totalRecent = recentWins + recentLosses;
-    // Use sliding window of last 5 games for adaptation
-    const windowSize = 5;
-    const winsToConsider = Math.min(recentWins, windowSize);
-    const lossesToConsider = Math.min(recentLosses, windowSize);
-    const totalInWindow = winsToConsider + lossesToConsider;
-    
-    if (totalInWindow < 3) return currentDifficulty; // Need at least 3 games in window
-    
-    const winRate = winsToConsider / totalInWindow;
-    const difficultyOrder: Difficulty[] = ['easy', 'medium', 'hard', 'expert'];
-    const currentIndex = difficultyOrder.indexOf(currentDifficulty);
-    
-    // If win rate > 70% and not already at expert, increase difficulty
-    if (winRate > 0.7 && currentIndex < difficultyOrder.length - 1) {
-      return difficultyOrder[currentIndex + 1];
-    }
-    // If win rate < 30% and not already at easy, decrease difficulty
-    if (winRate < 0.3 && currentIndex > 0) {
-      return difficultyOrder[currentIndex - 1];
-    }
-    
-    return currentDifficulty;
-  };
 
   const handleMove = async (move: unknown) => {
     if (!sessionId) return;

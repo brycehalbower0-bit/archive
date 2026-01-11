@@ -26,7 +26,10 @@ export class CrosswordGame implements IGame {
     
     // Use deterministic word selection for daily puzzles
     const words = await getDeterministicWordList(5, wordCount, puzzleId);
-    const clues = {
+    const clues: {
+      across: Array<{ number: number; clue: string; answer: string; positions: Array<{ row: number; col: number }> }>;
+      down: Array<{ number: number; clue: string; answer: string; positions: Array<{ row: number; col: number }> }>;
+    } = {
       across: [],
       down: [],
     };

@@ -4,6 +4,7 @@ import MemoryStore from "memorystore";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import { gameWebSocketManager } from "./websocket";
 
 const app = express();
 const httpServer = createServer(app);
@@ -95,6 +96,9 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Initialize WebSocket server
+  gameWebSocketManager.initialize(httpServer);
+
   await registerRoutes(httpServer, app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
@@ -127,4 +131,14 @@ app.use((req, res, next) => {
       log(`serving on port ${port}`);
     },
   );
+
+  // Graceful shutdown
+  process.on('SIGTERM', () => {
+    log('SIGTERM received, closing WebSocket server...');
+    gameWebSocketManager.close();
+    httpServer.close(() => {
+      log('HTTP server closed');
+      process.exit(0);
+    });
+  });
 })();

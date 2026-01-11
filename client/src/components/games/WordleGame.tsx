@@ -46,7 +46,7 @@ export default function WordleGame({ session, onMove, onHint, disabled }: Wordle
   };
   const [currentGuess, setCurrentGuess] = useState('');
   const [usedLetters, setUsedLetters] = useState<Map<string, LetterFeedback>>(new Map());
-  const [wordDefinition, setWordDefinition] = useState<{ word: string; phonetic?: string; meanings: Array<{ partOfSpeech: string; definitions: Array<{ definition: string; example?: string }> }> } | null>(null);
+  const [wordDefinition, setWordDefinition] = useState<{ word: string; phonetic?: string; meanings: Array<{ partOfSpeech: string; definitions: Array<{ definition: string; example?: string }>; synonyms?: string[] }> } | null>(null);
   const [loadingDefinition, setLoadingDefinition] = useState(false);
   const [showDefinition, setShowDefinition] = useState(false);
 

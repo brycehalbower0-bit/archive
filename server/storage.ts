@@ -160,7 +160,7 @@ export interface IStorage {
   getGameLogs(filters?: { userId?: number; sessionId?: number; gameType?: GameType; limit?: number }): Promise<GameLog[]>;
   
   // Leaderboards
-  createLeaderboardEntry(entry: Omit<LeaderboardEntry, "id" | "createdAt" | "rank">): Promise<LeaderboardEntry>;
+  createLeaderboardEntry(entry: Omit<LeaderboardEntry, "id" | "createdAt" | "rank" | "username">): Promise<LeaderboardEntry>;
   getLeaderboardEntries(filters?: { 
     gameType?: GameType; 
     mode?: GameMode; 
@@ -2788,7 +2788,7 @@ export class FileStorage implements IStorage {
   }
 
   // Leaderboards
-  async createLeaderboardEntry(entryData: Omit<LeaderboardEntry, "id" | "createdAt" | "rank">): Promise<LeaderboardEntry> {
+  async createLeaderboardEntry(entryData: Omit<LeaderboardEntry, "id" | "createdAt" | "rank" | "username">): Promise<LeaderboardEntry> {
     await this.ensureInitialized();
     
     // Get user for username
@@ -2797,10 +2797,20 @@ export class FileStorage implements IStorage {
       throw new Error(`User ${entryData.userId} not found`);
     }
     
+    // Create entry with username from user lookup (username not in entryData)
     const entry: LeaderboardEntry = {
       id: this.data.nextLeaderboardEntryId++,
-      ...entryData,
-      username: user.username,
+      userId: entryData.userId,
+      username: user.username, // Set from user lookup, not from input
+      gameType: entryData.gameType,
+      mode: entryData.mode,
+      difficulty: entryData.difficulty,
+      puzzleDate: entryData.puzzleDate,
+      score: entryData.score,
+      attempts: entryData.attempts,
+      duration: entryData.duration,
+      won: entryData.won,
+      submittedAt: entryData.submittedAt,
       rank: 0, // Will be calculated when retrieved
       createdAt: new Date().toISOString(),
     };
