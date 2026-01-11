@@ -68,7 +68,9 @@ export class SudokuGame implements IGame {
     const sudokuState = state as SudokuState;
     const sudokuMove = move as SudokuMove;
     
-    const newUserGrid = sudokuState.userGrid.map(row => [...row]);
+    // Optimize: Only clone the affected row instead of entire grid
+    const newUserGrid = [...sudokuState.userGrid];
+    newUserGrid[sudokuMove.row] = [...sudokuState.userGrid[sudokuMove.row]];
     newUserGrid[sudokuMove.row][sudokuMove.col] = sudokuMove.value;
     
     // Validate move (check row, column, and box constraints)
@@ -80,7 +82,7 @@ export class SudokuGame implements IGame {
     };
     
     // Check if puzzle is complete and correct
-    const won = this.checkWin({ ...newState, userGrid: newUserGrid } as GameState);
+    const won = this.checkWin(newState as GameState);
     
     return {
       newState,

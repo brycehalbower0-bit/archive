@@ -132,15 +132,15 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
   };
 
   const handleCellMouseUp = () => {
-    if (isDragging && selectedCells.length > 0) {
-      setIsDragging(false);
-      dragStartRef.current = null;
-      // Auto-submit on mouse release if we have a valid selection
-      if (selectedCells.length > 0 && isValidPath(selectedCells)) {
-        onMove({ type: 'submit', selectedCells: [...selectedCells] } as WordSearchMove);
-        setSelectedCells([]);
-      }
+    // Always check for valid selection on mouse up, even if dragging flag is already false
+    if (selectedCells.length > 0 && isValidPath(selectedCells)) {
+      // Submit the word
+      onMove({ type: 'submit', selectedCells: [...selectedCells] } as WordSearchMove);
+      setSelectedCells([]);
     }
+    // Reset dragging state
+    setIsDragging(false);
+    dragStartRef.current = null;
   };
 
   // Handle touch events for mobile - track last touched cell
@@ -164,7 +164,7 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
   const handleCellTouchEnd = (e: React.TouchEvent) => {
     e.preventDefault();
     // Auto-submit on touch end if we have a valid selection
-    if (isDragging && selectedCells.length > 0 && isValidPath(selectedCells)) {
+    if (selectedCells.length > 0 && isValidPath(selectedCells)) {
       onMove({ type: 'submit', selectedCells: [...selectedCells] } as WordSearchMove);
       setSelectedCells([]);
     }
@@ -173,20 +173,23 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
     dragStartRef.current = null;
   };
 
-  // Handle mouse up globally to end drag
+  // Handle mouse up globally to end drag and submit
   useEffect(() => {
     const handleGlobalMouseUp = () => {
-      if (isDragging) {
-        setIsDragging(false);
-        dragStartRef.current = null;
+      // Submit if we have a valid selection when mouse is released globally
+      if (selectedCells.length > 0 && isValidPath(selectedCells)) {
+        onMove({ type: 'submit', selectedCells: [...selectedCells] } as WordSearchMove);
+        setSelectedCells([]);
       }
+      setIsDragging(false);
+      dragStartRef.current = null;
     };
 
     if (isDragging) {
       window.addEventListener('mouseup', handleGlobalMouseUp);
       return () => window.removeEventListener('mouseup', handleGlobalMouseUp);
     }
-  }, [isDragging]);
+  }, [isDragging, selectedCells]);
 
 
   const handleCellClick = (row: number, col: number) => {
@@ -225,11 +228,11 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Word List */}
-      <Card className="p-4 bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 border-purple-200 dark:border-purple-800">
-        <h3 className="font-semibold mb-3 text-foreground">Words to Find:</h3>
-        <div className="flex flex-wrap gap-2">
+      <Card className="p-3 sm:p-4 bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 border-purple-200 dark:border-purple-800">
+        <h3 className="font-semibold mb-2 sm:mb-3 text-sm sm:text-base text-foreground">Words to Find:</h3>
+        <div className="flex flex-wrap gap-1.5 sm:gap-2">
           {state.words.map((word, index) => {
             const isFound = state.foundWords.has(word);
             return (
@@ -241,7 +244,9 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
                     ? 'bg-gradient-to-r from-green-500 to-emerald-500 text-white border-green-600 shadow-md' 
                     : 'bg-background/80 border-purple-300 dark:border-purple-700 text-foreground hover:border-purple-400 dark:hover:border-purple-600'
                   }
-                  transition-all duration-200 font-semibold px-3 py-1
+                  transition-all duration-200 font-semibold 
+                  px-2 py-0.5 sm:px-3 sm:py-1
+                  text-xs sm:text-sm
                 `}
               >
                 {word}
@@ -252,10 +257,10 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
       </Card>
 
       {/* Grid */}
-      <div className="flex justify-center">
-        <Card className="p-4 bg-gradient-to-br from-slate-50 to-purple-50 dark:from-slate-900/50 dark:to-purple-950/30 border-2 border-purple-200 dark:border-purple-800">
+      <div className="flex justify-center overflow-x-auto">
+        <Card className="p-2 sm:p-4 bg-gradient-to-br from-slate-50 to-purple-50 dark:from-slate-900/50 dark:to-purple-950/30 border-2 border-purple-200 dark:border-purple-800">
           <div 
-            className="grid gap-1.5 select-none" 
+            className="grid gap-1 sm:gap-1.5 select-none" 
             style={{ gridTemplateColumns: `repeat(${state.gridSize}, minmax(0, 1fr))` }}
             onMouseUp={handleCellMouseUp}
             onMouseLeave={handleCellMouseUp}
@@ -281,8 +286,11 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
                     onTouchEnd={handleCellTouchEnd}
                     disabled={disabled || session.completed}
                     className={`
-                      w-12 h-12 border-2 text-center font-bold text-lg
+                      w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 
+                      border-2 text-center font-bold 
+                      text-xs sm:text-sm md:text-lg
                       rounded-lg transition-all duration-200
+                      flex items-center justify-center
                       ${selected
                         ? cellIndex === 0
                           ? 'bg-gradient-to-br from-purple-500 to-pink-500 text-white border-purple-600 shadow-lg scale-105 z-10'

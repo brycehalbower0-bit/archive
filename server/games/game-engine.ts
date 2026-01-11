@@ -58,16 +58,40 @@ export class GameEngine {
       throw new Error(`Game type ${gameType} is not registered`);
     }
     
-    // Generate puzzle ID deterministically for daily mode
+    // For practice mode, always create a new session (never reuse)
+    // For daily mode, check if a session already exists for today
     if (mode === 'daily') {
       const date = puzzleDate || new Date().toISOString().split('T')[0];
       puzzleId = puzzleId || `${gameType}-${date}`;
+      
+      // Check for existing daily session
+      const existingSessions = await storage.getUserGameSessions(userId, {
+        gameType,
+        mode: 'daily',
+        puzzleDate: date,
+      });
+      
+      // Only reuse if session is not completed
+      const incompleteSession = existingSessions.find(s => !s.completed);
+      if (incompleteSession) {
+        return incompleteSession;
+      }
+    } else if (mode === 'practice') {
+      // Practice mode: Always generate a completely new random puzzle ID
+      // Never reuse sessions - each practice game is independent
+      const randomBytes = Array.from({ length: 8 }, () => 
+        Math.floor(Math.random() * 256).toString(16).padStart(2, '0')
+      ).join('');
+      puzzleId = `${gameType}-practice-${Date.now()}-${randomBytes}-${Math.random().toString(36).substring(2, 15)}`;
     } else if (!puzzleId) {
-      // For practice mode, generate a unique puzzle ID
-      puzzleId = `${gameType}-practice-${Date.now()}-${Math.random().toString(36).substring(7)}`;
+      // Gauntlet or other modes - use provided puzzleId or generate unique one
+      const randomBytes = Array.from({ length: 8 }, () => 
+        Math.floor(Math.random() * 256).toString(16).padStart(2, '0')
+      ).join('');
+      puzzleId = `${gameType}-${mode}-${Date.now()}-${randomBytes}`;
     }
     
-    // Generate puzzle
+    // Generate puzzle (will be different each time for practice mode)
     const puzzle = await game.generatePuzzle(puzzleId, difficulty);
     
     // Get difficulty config to determine max attempts

@@ -18,10 +18,11 @@ export class WordleGame implements IGame {
     const wordLength = config.params.wordLength as number || 5;
     
     // For daily puzzles, use deterministic word selection based on puzzleId
-    // For practice mode, use random word
+    // For practice mode, ALWAYS use random word (never reuse)
     // Check if puzzleId contains a date (YYYY-MM-DD format) or is for daily mode
+    const isPractice = puzzleId.includes('-practice-');
     const dateMatch = puzzleId.match(/\d{4}-\d{2}-\d{2}/);
-    const isDaily = dateMatch !== null || puzzleId.includes('-daily-');
+    const isDaily = !isPractice && (dateMatch !== null || puzzleId.includes('-daily-'));
     
     let word: string;
     if (isDaily) {
@@ -29,7 +30,8 @@ export class WordleGame implements IGame {
       // This ensures the same puzzleId always generates the same word
       word = await getDeterministicWord(wordLength, puzzleId);
     } else {
-      // For practice mode, generate a random word
+      // For practice mode, ALWAYS generate a completely random word
+      // Each practice game gets a fresh random word
       word = await getRandomWord(wordLength);
     }
     
