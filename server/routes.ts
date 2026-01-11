@@ -752,7 +752,8 @@ export async function registerRoutes(
 
   app.get(api.items.get.path, requireAuth, async (req, res) => {
     const userId = req.session.userId!;
-    const id = Number(req.params.id);
+    const id = validateIdParam(req, res, 'id');
+    if (id === null) return; // Error response already sent
     logBackend('GET_ITEM', 'start', { userId, id });
     try {
       const item = await storage.getItem(id);
@@ -1874,7 +1875,8 @@ export async function registerRoutes(
   // Get game session
   app.get(api.games.sessions.get.path, requireAuth, async (req, res) => {
     const userId = req.session.userId!;
-    const sessionId = Number(req.params.sessionId);
+    const sessionId = validateIdParam(req, res, 'sessionId');
+    if (sessionId === null) return; // Error response already sent
     logBackend('GET_GAME_SESSION', 'start', { userId, sessionId });
     try {
       const session = await storage.getGameSession(sessionId);
@@ -1895,7 +1897,8 @@ export async function registerRoutes(
   // Update game session (make a move)
   app.put(api.games.sessions.update.path, requireAuth, async (req, res) => {
     const userId = req.session.userId!;
-    const sessionId = Number(req.params.sessionId);
+    const sessionId = validateIdParam(req, res, 'sessionId');
+    if (sessionId === null) return; // Error response already sent
     logBackend('UPDATE_GAME_SESSION', 'start', { userId, sessionId, body: req.body });
     try {
       const input = api.games.sessions.update.input.parse(req.body);

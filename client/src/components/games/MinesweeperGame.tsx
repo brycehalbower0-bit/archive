@@ -181,8 +181,8 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
             gridTemplateColumns: `repeat(${state.cols}, minmax(0, 1fr))`,
           }}
         >
-          {state.grid.map((row, rowIndex) =>
-            row.map((cell, colIndex) => {
+          {state.grid && state.grid.length > 0 ? state.grid.map((row, rowIndex) =>
+            row && row.length > 0 ? row.map((cell, colIndex) => {
               const isRevealed = cell.state === 'revealed' || cell.state === 'exploded';
               const isFlagged = cell.state === 'flagged';
               const isExploded = cell.state === 'exploded';
@@ -216,8 +216,8 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
                   </span>
                 </button>
               );
-            })
-          )}
+            }) : null
+          ) : null}
         </div>
       </div>
 

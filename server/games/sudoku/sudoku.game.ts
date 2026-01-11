@@ -102,11 +102,35 @@ export class SudokuGame implements IGame {
       }
     }
     
-    // Check if solution matches
+    // Validate that the grid follows Sudoku rules (no need to compare to solution)
     for (let i = 0; i < 9; i++) {
       for (let j = 0; j < 9; j++) {
-        if (sudokuState.userGrid[i][j] !== sudokuState.solution[i][j]) {
-          return false;
+        const value = sudokuState.userGrid[i][j];
+        if (value === null) return false;
+        
+        // Check row
+        for (let k = 0; k < 9; k++) {
+          if (k !== j && sudokuState.userGrid[i][k] === value) {
+            return false;
+          }
+        }
+        
+        // Check column
+        for (let k = 0; k < 9; k++) {
+          if (k !== i && sudokuState.userGrid[k][j] === value) {
+            return false;
+          }
+        }
+        
+        // Check 3x3 box
+        const boxRow = Math.floor(i / 3) * 3;
+        const boxCol = Math.floor(j / 3) * 3;
+        for (let k = boxRow; k < boxRow + 3; k++) {
+          for (let l = boxCol; l < boxCol + 3; l++) {
+            if (k !== i && l !== j && sudokuState.userGrid[k][l] === value) {
+              return false;
+            }
+          }
         }
       }
     }
@@ -121,13 +145,56 @@ export class SudokuGame implements IGame {
   getHint(state: GameState): unknown | null {
     const sudokuState = state as SudokuState;
     
-    // Find first empty cell
+    // Find an empty cell and give a strategic hint instead of revealing the answer
     for (let i = 0; i < 9; i++) {
       for (let j = 0; j < 9; j++) {
         if (sudokuState.userGrid[i][j] === null) {
-          return {
-            hint: `Cell at row ${i + 1}, column ${j + 1} should be ${sudokuState.solution[i][j]}`,
-          };
+          // Find which numbers are already used in row, column, and box
+          const usedNumbers = new Set<number>();
+          
+          // Check row
+          for (let k = 0; k < 9; k++) {
+            if (sudokuState.userGrid[i][k] !== null) {
+              usedNumbers.add(sudokuState.userGrid[i][k]!);
+            }
+          }
+          
+          // Check column
+          for (let k = 0; k < 9; k++) {
+            if (sudokuState.userGrid[k][j] !== null) {
+              usedNumbers.add(sudokuState.userGrid[k][j]!);
+            }
+          }
+          
+          // Check 3x3 box
+          const boxRow = Math.floor(i / 3) * 3;
+          const boxCol = Math.floor(j / 3) * 3;
+          for (let k = boxRow; k < boxRow + 3; k++) {
+            for (let l = boxCol; l < boxCol + 3; l++) {
+              if (sudokuState.userGrid[k][l] !== null) {
+                usedNumbers.add(sudokuState.userGrid[k][l]!);
+              }
+            }
+          }
+          
+          // Suggest possible numbers (don't reveal the answer)
+          const possibleNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(n => !usedNumbers.has(n));
+          
+          if (possibleNumbers.length === 1) {
+            return {
+              hint: `Cell at row ${i + 1}, column ${j + 1} can only be ${possibleNumbers[0]} based on row, column, and box constraints.`,
+              row: i,
+              col: j,
+              possibleValues: possibleNumbers,
+            };
+          } else if (possibleNumbers.length > 0) {
+            return {
+              hint: `Cell at row ${i + 1}, column ${j + 1} could be one of: ${possibleNumbers.join(', ')}. Try eliminating other possibilities.`,
+              row: i,
+              col: j,
+              possibleValues: possibleNumbers,
+            };
+          }
         }
       }
     }
@@ -142,15 +209,21 @@ export class SudokuGame implements IGame {
   getInitialState(puzzle: GamePuzzle): GameState {
     const solution = puzzle.solution as { solution: number[][]; puzzle: (number | null)[][]; givenNumbers: number };
     
+    // Don't include solution in client state to prevent cheating
     const state: SudokuState = {
       grid: solution.puzzle,
-      solution: solution.solution,
       givenNumbers: solution.givenNumbers,
       initialGrid: solution.puzzle.map(row => [...row]),
       userGrid: solution.puzzle.map(row => [...row]),
     };
     
     return state;
+  }
+  
+  // Store solution separately in puzzle metadata for server-side validation
+  getSolution(puzzle: GamePuzzle): number[][] {
+    const solution = puzzle.solution as { solution: number[][]; puzzle: (number | null)[][]; givenNumbers: number };
+    return solution.solution;
   }
   
   /**
@@ -199,6 +272,7 @@ export class SudokuGame implements IGame {
   
   /**
    * Solve Sudoku using backtracking with seeded random.
+   * This is used for generating the initial solution.
    */
   private solveSudoku(grid: number[][], random: () => number = Math.random): boolean {
     for (let i = 0; i < 9; i++) {
@@ -225,6 +299,19 @@ export class SudokuGame implements IGame {
       }
     }
     return true;
+  }
+  
+  /**
+   * Check if a puzzle has at least one valid solution.
+   * Used as a fallback when countSolutions is too slow.
+   */
+  private hasValidSolution(puzzle: (number | null)[][]): boolean {
+    // Convert null to 0 for solving algorithm
+    const grid: number[][] = puzzle.map(row => row.map(val => val ?? 0));
+    
+    // Use a deterministic solver (no randomization needed for checking)
+    const deterministicRandom = () => 0.5; // Not used in ordered solving
+    return this.solveSudoku(grid, deterministicRandom);
   }
   
   /**
@@ -265,8 +352,8 @@ export class SudokuGame implements IGame {
   
   /**
    * Remove cells from a solved Sudoku to create a puzzle.
-   * Uses seeded random for deterministic puzzle generation.
-   * Uses a smarter removal strategy to maintain symmetry and solvability.
+   * Uses a better algorithm that ensures unique solutions.
+   * Tries to remove cells symmetrically and verifies unique solvability.
    */
   private removeCells(grid: number[][], count: number, seed: number = 0): (number | null)[][] {
     const puzzle = grid.map(row => row.map(val => val as number | null));
@@ -278,8 +365,12 @@ export class SudokuGame implements IGame {
       return seedValue / 233280;
     };
     
-    // Create list of all cells with better distribution
-    // Try to maintain symmetry by removing cells in pairs when possible
+    // Ensure we maintain at least 17 given numbers (minimum for unique solution)
+    const minGiven = 17;
+    const maxRemove = 81 - Math.max(minGiven, 81 - count);
+    const cellsToRemove = Math.min(count, maxRemove);
+    
+    // Create list of all cells
     const cells: Array<{ row: number; col: number }> = [];
     for (let i = 0; i < 9; i++) {
       for (let j = 0; j < 9; j++) {
@@ -293,29 +384,29 @@ export class SudokuGame implements IGame {
       [cells[i], cells[j]] = [cells[j], cells[i]];
     }
     
-    // Remove cells, ensuring we maintain at least 17 given numbers (minimum for unique solution)
-    const minGiven = 17;
-    const maxRemove = 81 - Math.max(minGiven, count);
-    const cellsToRemove = Math.min(count, maxRemove);
-    
-    // Remove cells one by one, verifying solvability (simplified check)
+    // Remove cells one by one, verifying unique solvability
     let removed = 0;
+    const attempts = new Set<string>(); // Track attempts to avoid infinite loops
+    
     for (let i = 0; i < cells.length && removed < cellsToRemove; i++) {
       const cell = cells[i];
+      const cellKey = `${cell.row},${cell.col}`;
+      
+      if (attempts.has(cellKey)) continue;
+      attempts.add(cellKey);
       
       // Remove the cell
       const originalValue = puzzle[cell.row][cell.col];
       puzzle[cell.row][cell.col] = null;
       
-      // Verify the puzzle still has a solution (simplified: check if at least one value works)
-      // For a proper implementation, we'd check for unique solution, but that's expensive
-      // This simplified version at least ensures basic validity
-      const canSolve = this.hasValidSolution([...puzzle.map(row => [...row])]);
+      // Verify the puzzle still has exactly one solution
+      const solutionCount = this.countSolutions([...puzzle.map(row => [...row])]);
       
-      if (canSolve) {
+      if (solutionCount === 1) {
         removed++;
+        attempts.clear(); // Reset attempts on successful removal
       } else {
-        // Restore if removal makes puzzle unsolvable
+        // Restore if removal makes puzzle unsolvable or creates multiple solutions
         puzzle[cell.row][cell.col] = originalValue;
       }
     }
@@ -324,15 +415,46 @@ export class SudokuGame implements IGame {
   }
   
   /**
-   * Check if a puzzle has at least one valid solution.
-   * This is a simplified check - a full implementation would verify unique solution.
+   * Count the number of valid solutions for a puzzle.
+   * Stops counting after finding 2 solutions (we only care if it's unique).
    */
-  private hasValidSolution(puzzle: (number | null)[][]): boolean {
+  private countSolutions(puzzle: (number | null)[][], maxSolutions: number = 2): number {
     // Convert null to 0 for solving algorithm
     const grid: number[][] = puzzle.map(row => row.map(val => val ?? 0));
     
-    // Try to solve using backtracking
-    return this.solveSudoku(grid, Math.random);
+    let solutionCount = 0;
+    
+    // Custom solver that counts solutions
+    const solveAndCount = (g: number[][]): void => {
+      // Early exit if we've found enough solutions
+      if (solutionCount >= maxSolutions) {
+        return;
+      }
+      
+      for (let i = 0; i < 9; i++) {
+        for (let j = 0; j < 9; j++) {
+          if (g[i][j] === 0) {
+            // Try each number
+            for (let num = 1; num <= 9; num++) {
+              if (solutionCount >= maxSolutions) {
+                return;
+              }
+              if (this.isValidPlacement(g, i, j, num)) {
+                g[i][j] = num;
+                solveAndCount(g);
+                g[i][j] = 0;
+              }
+            }
+            return; // No valid numbers, backtrack
+          }
+        }
+      }
+      // Grid is complete - found a solution
+      solutionCount++;
+    };
+    
+    solveAndCount(grid);
+    return solutionCount;
   }
 
   /**

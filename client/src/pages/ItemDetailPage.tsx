@@ -87,7 +87,7 @@ export default function ItemDetailPage() {
         location: item.location,
         imageUrl: item.imageUrl,
         replenishmentLink: item.replenishmentLink,
-        tags: [...item.tags],
+        tags: [...(item.tags || [])],
         acquiredAt: item.acquiredAt,
         disposedAt: item.disposedAt,
       });

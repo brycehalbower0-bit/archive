@@ -5,10 +5,10 @@ import { CompletionIndicator } from "./CompletionIndicator";
 
 interface SudokuState {
   grid: (number | null)[][];
-  solution: number[][];
   givenNumbers: number;
   initialGrid: (number | null)[][];
   userGrid: (number | null)[][];
+  // Note: solution is NOT included in client state to prevent cheating
 }
 
 interface SudokuMove {
@@ -47,7 +47,6 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
   
   const state: SudokuState = {
     grid: Array.isArray(rawState.grid) ? rawState.grid : initialGrid.map(row => [...row]),
-    solution: Array.isArray(rawState.solution) ? rawState.solution : Array(9).fill(0).map(() => Array(9).fill(0)),
     givenNumbers: rawState.givenNumbers || 36,
     initialGrid,
     userGrid,
@@ -212,7 +211,8 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
             const isBoxTopBorder = row % 3 === 0;
             const isBoxLeftBorder = col % 3 === 0;
             const isValid = value === null || isValidValue(row, col, value);
-            const isIncorrect = value !== null && !isInitial && !isValid && state.solution[row]?.[col] !== value;
+            // Don't compare to solution - only check if value violates Sudoku rules
+            const isIncorrect = value !== null && !isInitial && !isValid;
 
             return (
               <button
@@ -232,8 +232,9 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
                   ${isSelected ? 'ring-2 ring-primary ring-offset-2 z-10 bg-primary/10' : ''}
                   ${isBoxTopBorder ? 'border-t-2 border-t-foreground' : ''}
                   ${isBoxLeftBorder ? 'border-l-2 border-l-foreground' : ''}
-                  ${isIncorrect && !isInitial ? 'bg-red-500/20 text-red-600 dark:text-red-400' : ''}
+                  ${isIncorrect && !isInitial ? 'bg-red-500/20 text-red-600 dark:text-red-400 ring-1 ring-red-500/50' : ''}
                   ${!isInitial && isValid && value !== null ? 'text-blue-600 dark:text-blue-400' : ''}
+                  ${!isInitial && value === null ? 'text-muted-foreground/50' : ''}
                 `}
                 style={{ minWidth: '3rem', minHeight: '3rem' }}
               >
@@ -253,10 +254,35 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
             <>
               <p className="text-center text-sm text-muted-foreground">
                 Selected: Row {selectedCell.row + 1}, Column {selectedCell.col + 1}
+                {state.userGrid[selectedCell.row]?.[selectedCell.col] !== null && (
+                  <span className="ml-2">
+                    {isValidValue(selectedCell.row, selectedCell.col, state.userGrid[selectedCell.row]?.[selectedCell.col] ?? null)
+                      ? '✓ Valid' 
+                      : '✗ Invalid (conflict detected)'}
+                  </span>
+                )}
               </p>
               <div className="flex flex-wrap justify-center gap-2 max-w-md mx-auto">
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => {
                   const isValid = isValidValue(selectedCell.row, selectedCell.col, num);
+                  const isUsedInRow = Array.from({ length: 9 }).some((_, j) => 
+                    j !== selectedCell.col && state.userGrid[selectedCell.row]?.[j] === num
+                  );
+                  const isUsedInCol = Array.from({ length: 9 }).some((_, i) => 
+                    i !== selectedCell.row && state.userGrid[i]?.[selectedCell.col] === num
+                  );
+                  const boxRow = Math.floor(selectedCell.row / 3) * 3;
+                  const boxCol = Math.floor(selectedCell.col / 3) * 3;
+                  const isUsedInBox = Array.from({ length: 3 }).some((_, i) =>
+                    Array.from({ length: 3 }).some((_, j) => {
+                      const r = boxRow + i;
+                      const c = boxCol + j;
+                      return (r !== selectedCell.row || c !== selectedCell.col) && 
+                             state.userGrid[r]?.[c] === num;
+                    })
+                  );
+                  const isConflict = isUsedInRow || isUsedInCol || isUsedInBox;
+                  
                   return (
                     <Button
                       key={num}
@@ -264,7 +290,14 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
                       size="lg"
                       onClick={() => handleNumberInput(num)}
                       disabled={disabled}
-                      className="w-12 h-12 text-lg font-bold"
+                      className={`w-12 h-12 text-lg font-bold ${
+                        isConflict ? 'opacity-50' : ''
+                      }`}
+                      title={
+                        isConflict 
+                          ? `Cannot use ${num} - already used in ${isUsedInRow ? 'row' : ''}${isUsedInRow && isUsedInCol ? ', ' : ''}${isUsedInCol ? 'column' : ''}${(isUsedInRow || isUsedInCol) && isUsedInBox ? ', ' : ''}${isUsedInBox ? 'box' : ''}`
+                          : `Place ${num}`
+                      }
                     >
                       {num}
                     </Button>
@@ -283,13 +316,18 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
             </>
           )}
           {!selectedCell && (
-            <p className="text-center text-sm text-muted-foreground">
-              Click on a cell to select it, then choose a number from 1-9
-            </p>
+            <div className="text-center space-y-1">
+              <p className="text-sm text-muted-foreground">
+                Click on a cell to select it, then choose a number from 1-9
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Red numbers indicate conflicts with row, column, or box
+              </p>
+            </div>
           )}
           {/* Keyboard shortcuts hint */}
           <p className="text-center text-xs text-muted-foreground">
-            Tip: You can also use keyboard numbers 1-9 to input values
+            Tip: Use keyboard numbers 1-9 to input values | Arrow keys to navigate | Delete/Backspace to clear
           </p>
         </div>
       )}
