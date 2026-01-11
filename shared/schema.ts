@@ -299,7 +299,7 @@ export const updateCalendarEventSchema = z.object({
 });
 
 // Games schemas
-export type GameType = 'wordle' | 'crossword' | 'wordsearch' | 'sudoku' | 'mathpuzzle' | 'memorygame';
+export type GameType = 'wordle' | 'crossword' | 'wordsearch' | 'sudoku' | 'mathpuzzle' | 'memorygame' | 'minesweeper';
 export type GameMode = 'daily' | 'practice' | 'gauntlet';
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
@@ -403,7 +403,7 @@ export interface LeaderboardSubmission {
 export type LeaderboardPeriod = 'daily' | 'weekly' | 'monthly' | 'all-time';
 
 export const insertGameSessionSchema = z.object({
-  gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+  gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
   mode: z.enum(['daily', 'practice', 'gauntlet']),
   difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
   puzzleDate: z.string().optional(), // For daily mode
@@ -427,7 +427,7 @@ export const createGameMoveSchema = z.object({
 
 export const updateDailyGauntletSchema = z.object({
   games: z.array(z.object({
-    gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+    gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
     puzzleId: z.string(),
     difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
     order: z.number().int().min(0).max(3),

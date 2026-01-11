@@ -63,7 +63,7 @@ function GameRoute() {
     return <GamesPage />;
   }
 
-  const validGameTypes = ['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame'];
+  const validGameTypes = ['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper'];
   if (!validGameTypes.includes(params.gameType)) {
     return <GamesPage />;
   }

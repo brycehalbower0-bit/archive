@@ -8,6 +8,7 @@ import { wordSearchGame } from "./wordsearch/wordsearch.game";
 import { sudokuGame } from "./sudoku/sudoku.game";
 import { mathPuzzleGame } from "./mathpuzzle/mathpuzzle.game";
 import { memoryGame } from "./memorygame/memorygame.game";
+import { minesweeperGame } from "./minesweeper/minesweeper.game";
 
 // Register all games with the game engine
 gameEngine.registerGame(wordleGame);
@@ -16,6 +17,7 @@ gameEngine.registerGame(wordSearchGame);
 gameEngine.registerGame(sudokuGame);
 gameEngine.registerGame(mathPuzzleGame);
 gameEngine.registerGame(memoryGame);
+gameEngine.registerGame(minesweeperGame);
 
 export { gameEngine } from "./game-engine";
 export { GameLogger } from "./logger";

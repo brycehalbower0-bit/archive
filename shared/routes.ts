@@ -758,7 +758,7 @@ export const api = {
       path: '/api/games',
       responses: {
         200: z.array(z.object({
-          gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+          gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
           name: z.string(),
           description: z.string(),
         })),
@@ -769,7 +769,7 @@ export const api = {
       path: '/api/games/:gameType/info',
       responses: {
         200: z.object({
-          gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+          gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
           name: z.string(),
           description: z.string(),
         }),
@@ -823,7 +823,7 @@ export const api = {
           201: z.object({
             id: z.number(),
             userId: z.number(),
-            gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+            gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
             mode: z.enum(['daily', 'practice', 'gauntlet']),
             difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
             puzzleDate: z.string().optional(),
@@ -849,7 +849,7 @@ export const api = {
           200: z.object({
             id: z.number(),
             userId: z.number(),
-            gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+            gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
             mode: z.enum(['daily', 'practice', 'gauntlet']),
             difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
             puzzleDate: z.string().optional(),
@@ -877,7 +877,7 @@ export const api = {
             session: z.object({
               id: z.number(),
               userId: z.number(),
-              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
               mode: z.enum(['daily', 'practice', 'gauntlet']),
               difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
               puzzleDate: z.string().optional(),
@@ -905,7 +905,7 @@ export const api = {
         method: 'GET' as const,
         path: '/api/games/sessions',
         input: z.object({
-          gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']).optional(),
+          gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']).optional(),
           mode: z.enum(['daily', 'practice', 'gauntlet']).optional(),
           puzzleDate: z.string().optional(),
         }).optional(),
@@ -913,7 +913,7 @@ export const api = {
           200: z.array(z.object({
             id: z.number(),
             userId: z.number(),
-            gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+            gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
             mode: z.enum(['daily', 'practice', 'gauntlet']),
             difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
             puzzleDate: z.string().optional(),
@@ -950,7 +950,7 @@ export const api = {
           200: z.array(z.object({
             id: z.number(),
             userId: z.number(),
-            gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+            gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
             totalGames: z.number(),
             gamesWon: z.number(),
             currentStreak: z.number(),
@@ -974,7 +974,7 @@ export const api = {
           200: z.object({
             id: z.number(),
             userId: z.number(),
-            gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+            gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
             totalGames: z.number(),
             gamesWon: z.number(),
             currentStreak: z.number(),
@@ -1003,7 +1003,7 @@ export const api = {
             userId: z.number(),
             date: z.string(),
             games: z.array(z.object({
-              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
               puzzleId: z.string(),
               difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
               order: z.number(),
@@ -1028,7 +1028,7 @@ export const api = {
             userId: z.number(),
             date: z.string(),
             games: z.array(z.object({
-              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
               puzzleId: z.string(),
               difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
               order: z.number(),
@@ -1054,7 +1054,7 @@ export const api = {
             userId: z.number(),
             date: z.string(),
             games: z.array(z.object({
-              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
               puzzleId: z.string(),
               difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
               order: z.number(),
@@ -1085,7 +1085,7 @@ export const api = {
             userId: z.number(),
             date: z.string(),
             games: z.array(z.object({
-              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
               puzzleId: z.string(),
               difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
               order: z.number(),
@@ -1112,7 +1112,7 @@ export const api = {
             id: z.number(),
             userId: z.number(),
             sessionId: z.number(),
-            gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+            gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
             action: z.string(),
             details: z.record(z.unknown()),
             timestamp: z.string(),
@@ -1125,7 +1125,7 @@ export const api = {
         path: '/api/games/logs',
         input: z.object({
           sessionId: z.number().optional(),
-          gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']).optional(),
+          gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']).optional(),
           limit: z.number().optional(),
         }).optional(),
         responses: {
@@ -1133,7 +1133,7 @@ export const api = {
             id: z.number(),
             userId: z.number(),
             sessionId: z.number(),
-            gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+            gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
             action: z.string(),
             details: z.record(z.unknown()),
             timestamp: z.string(),
@@ -1146,7 +1146,7 @@ export const api = {
         method: 'GET' as const,
         path: '/api/games/leaderboard',
         input: z.object({
-          gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']).optional(),
+          gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']).optional(),
           mode: z.enum(['daily', 'practice', 'gauntlet']).optional(),
           difficulty: z.enum(['easy', 'medium', 'hard', 'expert']).optional(),
           period: z.enum(['daily', 'weekly', 'monthly', 'all-time']).default('all-time'),
@@ -1158,7 +1158,7 @@ export const api = {
               id: z.number(),
               userId: z.number(),
               username: z.string(),
-              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
               mode: z.enum(['daily', 'practice', 'gauntlet']),
               difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
               puzzleDate: z.string().optional(),
@@ -1196,7 +1196,7 @@ export const api = {
         method: 'GET' as const,
         path: '/api/games/leaderboard/rank',
         input: z.object({
-          gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']).optional(),
+          gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']).optional(),
           mode: z.enum(['daily', 'practice', 'gauntlet']).optional(),
           difficulty: z.enum(['easy', 'medium', 'hard', 'expert']).optional(),
           period: z.enum(['daily', 'weekly', 'monthly', 'all-time']).default('all-time'),
@@ -1208,7 +1208,7 @@ export const api = {
               id: z.number(),
               userId: z.number(),
               username: z.string(),
-              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame']),
+              gameType: z.enum(['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper']),
               mode: z.enum(['daily', 'practice', 'gauntlet']),
               difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
               puzzleDate: z.string().optional(),

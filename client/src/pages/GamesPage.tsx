@@ -34,6 +34,7 @@ const games: GameInfo[] = [
   { gameType: 'sudoku', name: 'Sudoku', description: 'Fill the 9x9 grid with numbers', icon: '🔢', color: 'from-orange-500 to-red-500', available: true },
   { gameType: 'mathpuzzle', name: 'Math Puzzle', description: 'Solve mathematical equations', icon: '➕', color: 'from-yellow-500 to-amber-500', available: false },
   { gameType: 'memorygame', name: 'Memory Game', description: 'Remember and repeat the sequence', icon: '🧠', color: 'from-indigo-500 to-purple-500', available: false },
+  { gameType: 'minesweeper', name: 'Minesweeper', description: 'Reveal all cells without mines', icon: '💣', color: 'from-red-500 to-orange-500', available: true },
 ];
 
 export default function GamesPage() {
@@ -50,6 +51,7 @@ export default function GamesPage() {
     sudoku: 'medium',
     mathpuzzle: 'medium',
     memorygame: 'medium',
+    minesweeper: 'medium',
   });
   const [configDialogOpen, setConfigDialogOpen] = useState<GameType | null>(null);
 
@@ -60,6 +62,7 @@ export default function GamesPage() {
     sudoku: 'Sudoku',
     mathpuzzle: 'Math Puzzle',
     memorygame: 'Memory Game',
+    minesweeper: 'Minesweeper',
   };
 
   // Load practice configs from localStorage

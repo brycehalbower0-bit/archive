@@ -89,10 +89,11 @@ export function ToolSettingsProvider({ children }: { children: ReactNode }) {
               sudoku: false,
               mathpuzzle: false,
               memorygame: false,
+              minesweeper: false,
             };
           } else {
             // Ensure all game types exist with defaults
-            const gameTypes = ['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame'];
+            const gameTypes = ['wordle', 'crossword', 'wordsearch', 'sudoku', 'mathpuzzle', 'memorygame', 'minesweeper'];
             gameTypes.forEach(gameType => {
               if (typeof (updatedSettings.hints as Record<string, unknown>)[gameType] === 'undefined') {
                 (updatedSettings.hints as Record<string, unknown>)[gameType] = false;

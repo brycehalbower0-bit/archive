@@ -285,6 +285,48 @@ export function getMemoryGameDifficultyConfig(difficulty: Difficulty): Difficult
 }
 
 /**
+ * Minesweeper difficulty configuration.
+ */
+export function getMinesweeperDifficultyConfig(difficulty: Difficulty): DifficultyConfig {
+  const configs: Record<Difficulty, DifficultyConfig> = {
+    easy: {
+      difficulty: 'easy',
+      params: {
+        rows: 9,
+        cols: 9,
+        totalMines: 10, // Classic beginner
+      },
+    },
+    medium: {
+      difficulty: 'medium',
+      params: {
+        rows: 16,
+        cols: 16,
+        totalMines: 40, // Classic intermediate
+      },
+    },
+    hard: {
+      difficulty: 'hard',
+      params: {
+        rows: 16,
+        cols: 30,
+        totalMines: 99, // Classic expert
+      },
+    },
+    expert: {
+      difficulty: 'expert',
+      params: {
+        rows: 20,
+        cols: 30,
+        totalMines: 150, // Extra challenging
+      },
+    },
+  };
+  
+  return configs[difficulty];
+}
+
+/**
  * Get difficulty configuration for a specific game type.
  * 
  * @param gameType - Type of game
@@ -305,6 +347,8 @@ export function getDifficultyConfig(gameType: string, difficulty: Difficulty): D
       return getMathPuzzleDifficultyConfig(difficulty);
     case 'memorygame':
       return getMemoryGameDifficultyConfig(difficulty);
+    case 'minesweeper':
+      return getMinesweeperDifficultyConfig(difficulty);
     default:
       // Default to easy if game type not recognized
       return {

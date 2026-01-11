@@ -18,6 +18,7 @@ import WordSearchGame from "./WordSearchGame";
 import SudokuGame from "./SudokuGame";
 import MathPuzzleGame from "./MathPuzzleGame";
 import MemoryGame from "./MemoryGame";
+import MinesweeperGame from "./MinesweeperGame";
 import { GameTimer } from "./GameTimer";
 
 interface GameContainerProps {
@@ -360,6 +361,8 @@ export default function GameContainer({
         return <MathPuzzleGame {...commonProps} />;
       case 'memorygame':
         return <MemoryGame {...commonProps} />;
+      case 'minesweeper':
+        return <MinesweeperGame {...commonProps} />;
       default:
         return <div>Game not implemented</div>;
     }
