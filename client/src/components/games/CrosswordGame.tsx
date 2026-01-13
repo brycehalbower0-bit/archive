@@ -99,7 +99,11 @@ export default function CrosswordGame({ session, onMove, disabled }: CrosswordGa
                 const isCorrect = userAnswer === clue.answer;
 
                 return (
-                  <Card key={clue.number} className="p-3">
+                  <Card 
+                    key={clue.number} 
+                    className={`p-3 cursor-pointer transition-colors ${selectedClue === clueId ? 'bg-primary/10 border-primary' : 'hover:bg-muted/50'}`}
+                    onClick={() => !disabled && !session.completed && setSelectedClue(clueId)}
+                  >
                     <div className="flex items-start gap-2">
                       <span className="font-bold">{clue.number}.</span>
                       <div className="flex-1">
@@ -126,7 +130,11 @@ export default function CrosswordGame({ session, onMove, disabled }: CrosswordGa
                 const isCorrect = userAnswer === clue.answer;
 
                 return (
-                  <Card key={clue.number} className="p-3">
+                  <Card 
+                    key={clue.number} 
+                    className={`p-3 cursor-pointer transition-colors ${selectedClue === clueId ? 'bg-primary/10 border-primary' : 'hover:bg-muted/50'}`}
+                    onClick={() => !disabled && !session.completed && setSelectedClue(clueId)}
+                  >
                     <div className="flex items-start gap-2">
                       <span className="font-bold">{clue.number}.</span>
                       <div className="flex-1">

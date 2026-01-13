@@ -165,7 +165,19 @@ export class WordSearchGame implements IGame {
     const wordSearchState = state as WordSearchState;
     const wordSearchMove = move as WordSearchMove;
     
-    let newState = { ...wordSearchState };
+    // Ensure foundWords is a Set (handle deserialization from JSON)
+    const foundWordsSet = wordSearchState.foundWords instanceof Set
+      ? wordSearchState.foundWords
+      : new Set(Array.isArray(wordSearchState.foundWords) 
+          ? wordSearchState.foundWords 
+          : wordSearchState.foundWords 
+            ? Object.values(wordSearchState.foundWords) 
+            : []);
+    
+    let newState = { 
+      ...wordSearchState,
+      foundWords: foundWordsSet,
+    };
     
     if (wordSearchMove.type === 'select') {
       const cell = { row: wordSearchMove.row!, col: wordSearchMove.col! };
@@ -197,8 +209,14 @@ export class WordSearchGame implements IGame {
     
     const won = newState.foundWords.size === newState.words.length;
     
+    // Convert Set to array for JSON serialization
+    const serializableState = {
+      ...newState,
+      foundWords: Array.from(newState.foundWords),
+    };
+    
     return {
-      newState,
+      newState: serializableState as unknown as GameState,
       feedback: { foundWords: Array.from(newState.foundWords) },
       won,
       lost: false,
@@ -207,7 +225,11 @@ export class WordSearchGame implements IGame {
   
   checkWin(state: GameState): boolean {
     const wordSearchState = state as WordSearchState;
-    return wordSearchState.foundWords.size === wordSearchState.words.length;
+    // Handle both Set and array formats
+    const foundWords = wordSearchState.foundWords instanceof Set
+      ? wordSearchState.foundWords
+      : new Set(Array.isArray(wordSearchState.foundWords) ? wordSearchState.foundWords : []);
+    return foundWords.size === wordSearchState.words.length;
   }
   
   checkLoss(state: GameState): boolean {
@@ -216,7 +238,11 @@ export class WordSearchGame implements IGame {
   
   getHint(state: GameState): unknown | null {
     const wordSearchState = state as WordSearchState;
-    const unfoundWords = wordSearchState.words.filter(w => !wordSearchState.foundWords.has(w));
+    // Handle both Set and array formats
+    const foundWords = wordSearchState.foundWords instanceof Set
+      ? wordSearchState.foundWords
+      : new Set(Array.isArray(wordSearchState.foundWords) ? wordSearchState.foundWords : []);
+    const unfoundWords = wordSearchState.words.filter(w => !foundWords.has(w));
     
     if (unfoundWords.length === 0) {
       return null;
@@ -235,16 +261,17 @@ export class WordSearchGame implements IGame {
     const solution = puzzle.solution as { grid: string[][]; words: string[] };
     const metadata = puzzle.metadata || {};
     
-    const state: WordSearchState = {
+    // Return array for foundWords to ensure proper JSON serialization
+    const state = {
       grid: solution.grid,
       words: solution.words,
-      foundWords: new Set(),
-      selectedCells: [],
+      foundWords: [] as string[], // Store as array for JSON serialization
+      selectedCells: [] as Array<{ row: number; col: number }>,
       gridSize: metadata.gridSize as number || 10,
       allowDiagonal: metadata.allowDiagonal as boolean || false,
     };
     
-    return state;
+    return state as unknown as GameState;
   }
   
   private getWordFromSelection(state: WordSearchState): string | null {

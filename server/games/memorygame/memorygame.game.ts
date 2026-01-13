@@ -43,7 +43,7 @@ export class MemoryGame implements IGame {
   }
   
   async validateMove(state: GameState, move: unknown): Promise<MoveValidationResult> {
-    const memoryState = state as MemoryGameState;
+    const memoryState = state as unknown as MemoryGameState;
     const memoryMove = move as MemoryGameMove;
     
     if (!memoryMove || typeof memoryMove.value !== 'number') {
@@ -62,7 +62,7 @@ export class MemoryGame implements IGame {
   }
   
   processMove(state: GameState, move: unknown): MoveResult {
-    const memoryState = state as MemoryGameState;
+    const memoryState = state as unknown as MemoryGameState;
     const memoryMove = move as MemoryGameMove;
     const value = memoryMove.value;
     
@@ -91,7 +91,7 @@ export class MemoryGame implements IGame {
     };
     
     return {
-      newState,
+      newState: newState as unknown as GameState,
       feedback: { isCorrect, position: currentPosition, expected: memoryState.sequence[currentPosition] },
       won,
       lost,
@@ -99,7 +99,7 @@ export class MemoryGame implements IGame {
   }
   
   checkWin(state: GameState): boolean {
-    const memoryState = state as MemoryGameState;
+    const memoryState = state as unknown as MemoryGameState;
     if (memoryState.userInput.length !== memoryState.sequence.length) {
       return false;
     }
@@ -108,7 +108,7 @@ export class MemoryGame implements IGame {
   }
   
   checkLoss(state: GameState): boolean {
-    const memoryState = state as MemoryGameState;
+    const memoryState = state as unknown as MemoryGameState;
     if (memoryState.userInput.length === 0) {
       return false;
     }
@@ -142,7 +142,7 @@ export class MemoryGame implements IGame {
       colors: metadata.colors as number || 4,
     };
     
-    return state;
+    return state as unknown as GameState;
   }
 }
 

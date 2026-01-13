@@ -139,8 +139,21 @@ export class CrosswordGame implements IGame {
     };
   }
   
+  /**
+   * Helper to convert userAnswers to Map (handles JSON deserialization)
+   */
+  private getUserAnswersMap(userAnswers: Map<string, string> | Record<string, string> | undefined): Map<string, string> {
+    if (userAnswers instanceof Map) {
+      return new Map(userAnswers);
+    }
+    if (userAnswers && typeof userAnswers === 'object') {
+      return new Map(Object.entries(userAnswers));
+    }
+    return new Map();
+  }
+
   async validateMove(state: GameState, move: unknown): Promise<MoveValidationResult> {
-    const crosswordState = state as CrosswordState;
+    const crosswordState = state as unknown as CrosswordState;
     const crosswordMove = move as CrosswordMove;
     
     if (!crosswordMove || typeof crosswordMove.type !== 'string') {
@@ -155,11 +168,11 @@ export class CrosswordGame implements IGame {
   }
   
   processMove(state: GameState, move: unknown): MoveResult {
-    const crosswordState = state as CrosswordState;
+    const crosswordState = state as unknown as CrosswordState;
     const crosswordMove = move as CrosswordMove;
     
     let newState = { ...crosswordState };
-    const newAnswers = new Map(crosswordState.userAnswers);
+    const newAnswers = this.getUserAnswersMap(crosswordState.userAnswers);
     
     // Helper function to generate consistent clue ID
     const getClueId = (clue: { number: number; positions: Array<{ row: number; col: number }> }): string => {
@@ -208,7 +221,7 @@ export class CrosswordGame implements IGame {
     });
     
     return {
-      newState,
+      newState: newState as unknown as GameState,
       feedback: { correctClues: allClues.filter(clue => {
         const clueId = getClueId(clue);
         const userAnswer = newAnswers.get(clueId);
@@ -220,7 +233,7 @@ export class CrosswordGame implements IGame {
   }
   
   checkWin(state: GameState): boolean {
-    const crosswordState = state as CrosswordState;
+    const crosswordState = state as unknown as CrosswordState;
     const allClues = [...crosswordState.clues.across, ...crosswordState.clues.down];
     
     // Helper function to generate consistent clue ID
@@ -228,9 +241,11 @@ export class CrosswordGame implements IGame {
       return `${clue.number}-${clue.positions[0].row}-${clue.positions[0].col}`;
     };
     
+    const userAnswers = this.getUserAnswersMap(crosswordState.userAnswers);
+    
     return allClues.every(clue => {
       const clueId = getClueId(clue);
-      const userAnswer = crosswordState.userAnswers.get(clueId);
+      const userAnswer = userAnswers.get(clueId);
       return userAnswer === clue.answer;
     });
   }
@@ -240,7 +255,7 @@ export class CrosswordGame implements IGame {
   }
   
   getHint(state: GameState): unknown | null {
-    const crosswordState = state as CrosswordState;
+    const crosswordState = state as unknown as CrosswordState;
     const allClues = [...crosswordState.clues.across, ...crosswordState.clues.down];
     
     // Helper function to generate consistent clue ID
@@ -248,9 +263,11 @@ export class CrosswordGame implements IGame {
       return `${clue.number}-${clue.positions[0].row}-${clue.positions[0].col}`;
     };
     
+    const userAnswers = this.getUserAnswersMap(crosswordState.userAnswers);
+    
     const unansweredClue = allClues.find(clue => {
       const clueId = getClueId(clue);
-      const userAnswer = crosswordState.userAnswers.get(clueId);
+      const userAnswer = userAnswers.get(clueId);
       return !userAnswer || userAnswer !== clue.answer;
     });
     
@@ -278,7 +295,7 @@ export class CrosswordGame implements IGame {
       gridSize: metadata.gridSize as number || 7,
     };
     
-    return state;
+    return state as unknown as GameState;
   }
 }
 

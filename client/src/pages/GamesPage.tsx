@@ -29,11 +29,11 @@ interface GameInfo {
 
 const games: GameInfo[] = [
   { gameType: 'wordle', name: 'Wordle', description: 'Guess the hidden word', icon: '📝', color: 'from-green-500 to-emerald-500', available: true },
-  { gameType: 'crossword', name: 'Crossword', description: 'Fill in the crossword puzzle', icon: '🔤', color: 'from-blue-500 to-cyan-500', available: false },
+  { gameType: 'crossword', name: 'Crossword', description: 'Fill in the crossword puzzle', icon: '🔤', color: 'from-blue-500 to-cyan-500', available: true },
   { gameType: 'wordsearch', name: 'Word Search', description: 'Find hidden words in the grid', icon: '🔍', color: 'from-purple-500 to-pink-500', available: true },
   { gameType: 'sudoku', name: 'Sudoku', description: 'Fill the 9x9 grid with numbers', icon: '🔢', color: 'from-orange-500 to-red-500', available: true },
-  { gameType: 'mathpuzzle', name: 'Math Puzzle', description: 'Solve mathematical equations', icon: '➕', color: 'from-yellow-500 to-amber-500', available: false },
-  { gameType: 'memorygame', name: 'Memory Game', description: 'Remember and repeat the sequence', icon: '🧠', color: 'from-indigo-500 to-purple-500', available: false },
+  { gameType: 'mathpuzzle', name: 'Math Puzzle', description: 'Solve mathematical equations', icon: '➕', color: 'from-yellow-500 to-amber-500', available: true },
+  { gameType: 'memorygame', name: 'Memory Game', description: 'Remember and repeat the sequence', icon: '🧠', color: 'from-indigo-500 to-purple-500', available: true },
   { gameType: 'minesweeper', name: 'Minesweeper', description: 'Reveal all cells without mines', icon: '💣', color: 'from-red-500 to-orange-500', available: true },
 ];
 

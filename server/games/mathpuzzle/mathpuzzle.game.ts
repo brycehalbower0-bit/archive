@@ -79,7 +79,7 @@ export class MathPuzzleGame implements IGame {
   }
   
   async validateMove(state: GameState, move: unknown): Promise<MoveValidationResult> {
-    const mathState = state as MathPuzzleState;
+    const mathState = state as unknown as MathPuzzleState;
     const mathMove = move as MathPuzzleMove;
     
     if (!mathMove || typeof mathMove.answer !== 'number') {
@@ -98,7 +98,7 @@ export class MathPuzzleGame implements IGame {
   }
   
   processMove(state: GameState, move: unknown): MoveResult {
-    const mathState = state as MathPuzzleState;
+    const mathState = state as unknown as MathPuzzleState;
     const mathMove = move as MathPuzzleMove;
     const answer = mathMove.answer;
     const equationIndex = mathMove.equationIndex;
@@ -120,7 +120,7 @@ export class MathPuzzleGame implements IGame {
     };
     
     return {
-      newState,
+      newState: newState as unknown as GameState,
       feedback: { isCorrect, expected: equation.answer },
       won: allCorrect,
       lost: false, // Math puzzles typically don't have a loss condition, just incomplete
@@ -128,7 +128,7 @@ export class MathPuzzleGame implements IGame {
   }
   
   checkWin(state: GameState): boolean {
-    const mathState = state as MathPuzzleState;
+    const mathState = state as unknown as MathPuzzleState;
     if (mathState.userAnswers.length !== mathState.equations.length) {
       return false;
     }
@@ -146,7 +146,7 @@ export class MathPuzzleGame implements IGame {
   }
   
   getHint(state: GameState): unknown | null {
-    const mathState = state as MathPuzzleState;
+    const mathState = state as unknown as MathPuzzleState;
     const unansweredIndex = mathState.userAnswers.findIndex(ans => ans === null || ans === undefined);
     
     if (unansweredIndex === -1) {
@@ -174,7 +174,7 @@ export class MathPuzzleGame implements IGame {
       currentEquation: 0,
     };
     
-    return state;
+    return state as unknown as GameState;
   }
 }
 
