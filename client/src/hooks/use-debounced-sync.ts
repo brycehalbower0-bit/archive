@@ -1,5 +1,6 @@
 import { useRef, useCallback, useEffect } from "react";
-import { apiRequest, buildUrl, api } from "@shared/routes";
+import { apiRequest } from "@/lib/queryClient";
+import { buildUrl, api } from "@shared/routes";
 
 interface PendingSync {
   sessionId: number;
