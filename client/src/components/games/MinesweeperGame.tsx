@@ -250,43 +250,44 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
               gridTemplateColumns: `repeat(${state.cols}, minmax(0, 1fr))`,
             }}
           >
-            {state.grid.map((row, rowIndex) =>
-              row && row.length > 0 ? row.map((cell, colIndex) => {
-              const isRevealed = cell.state === 'revealed' || cell.state === 'exploded';
-              const isFlagged = cell.state === 'flagged';
-              const isExploded = cell.state === 'exploded';
-              const isMine = cell.isMine && (isRevealed || session.completed);
-              
-              return (
-                <button
-                  key={`${rowIndex}-${colIndex}`}
-                  onClick={() => handleCellClick(rowIndex, colIndex)}
-                  onContextMenu={(e) => handleCellRightClick(e, rowIndex, colIndex)}
-                  disabled={disabled || session.completed || isRevealed}
-                  className={`
-                    w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12
-                    border border-foreground/20
-                    flex items-center justify-center
-                    font-bold text-sm sm:text-base md:text-lg
-                    transition-colors
-                    ${isRevealed
-                      ? 'bg-muted/50 cursor-default'
-                      : isFlagged
-                      ? 'bg-yellow-500/20 hover:bg-yellow-500/30 cursor-pointer'
-                      : 'bg-background hover:bg-muted/30 cursor-pointer active:bg-muted/50'
-                    }
-                    ${isExploded ? 'bg-red-500/50' : ''}
-                    ${isMine && !isExploded ? 'bg-red-500/30' : ''}
-                  `}
-                  style={{ minWidth: '2rem', minHeight: '2rem' }}
-                >
-                  <span className={`flex items-center justify-center w-full h-full ${isRevealed && !isMine ? getCellColor(cell.adjacentMines) : ''}`}>
-                    {getCellDisplay(cell)}
-                  </span>
-                </button>
-              );
-            }) : null
-          )}
+            {state.grid.map((row, rowIndex) => {
+              if (!row || row.length === 0) return null;
+              return row.map((cell, colIndex) => {
+                const isRevealed = cell.state === 'revealed' || cell.state === 'exploded';
+                const isFlagged = cell.state === 'flagged';
+                const isExploded = cell.state === 'exploded';
+                const isMine = cell.isMine && (isRevealed || session.completed);
+                
+                return (
+                  <button
+                    key={`${rowIndex}-${colIndex}`}
+                    onClick={() => handleCellClick(rowIndex, colIndex)}
+                    onContextMenu={(e) => handleCellRightClick(e, rowIndex, colIndex)}
+                    disabled={disabled || session.completed || isRevealed}
+                    className={`
+                      w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12
+                      border border-foreground/20
+                      flex items-center justify-center
+                      font-bold text-sm sm:text-base md:text-lg
+                      transition-colors
+                      ${isRevealed
+                        ? 'bg-muted/50 cursor-default'
+                        : isFlagged
+                        ? 'bg-yellow-500/20 hover:bg-yellow-500/30 cursor-pointer'
+                        : 'bg-background hover:bg-muted/30 cursor-pointer active:bg-muted/50'
+                      }
+                      ${isExploded ? 'bg-red-500/50' : ''}
+                      ${isMine && !isExploded ? 'bg-red-500/30' : ''}
+                    `}
+                    style={{ minWidth: '2rem', minHeight: '2rem' }}
+                  >
+                    <span className={`flex items-center justify-center w-full h-full ${isRevealed && !isMine ? getCellColor(cell.adjacentMines) : ''}`}>
+                      {getCellDisplay(cell)}
+                    </span>
+                  </button>
+                );
+              });
+            })}
         </div>
       )}
 
