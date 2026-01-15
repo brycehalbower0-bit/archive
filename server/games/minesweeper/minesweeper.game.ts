@@ -158,17 +158,20 @@ export class MinesweeperGame implements IGame {
       // For practice mode, generate mines on first click (excluding the clicked position)
       // For daily mode, mines are already generated and first click is already handled in initial state
       if (firstClick) {
-        // Check if this is practice mode by checking if any cell is a mine
-        // If no mines exist, we're in practice mode
+        // Check if this is practice mode by checking puzzleId or if any cell is a mine
+        // Practice mode is detected by puzzleId containing '-practice-' OR by absence of mines
+        const puzzleId = minesweeperState.puzzleId || '';
+        const isPracticeMode = puzzleId.includes('-practice-');
         const hasMines = newGrid.some(row => row.some(cell => cell.isMine));
         
-        if (!hasMines) {
+        // Defensive check: If puzzleId indicates practice mode OR no mines exist, generate mines
+        if (isPracticeMode || !hasMines) {
           // Practice mode: Generate mines excluding the first click position
           // Use puzzleId-based seed for unique game generation per practice session
-          const puzzleId = minesweeperState.puzzleId || 
+          const effectivePuzzleId = puzzleId || 
             `${minesweeperState.rows}-${minesweeperState.cols}-${Date.now()}`;
           const exclusionSeed = this.hashStringToNumber(
-            `${puzzleId}-${minesweeperMove.row}-${minesweeperMove.col}`
+            `${effectivePuzzleId}-${minesweeperMove.row}-${minesweeperMove.col}`
           );
           
           const newMinePositions = this.generateMinePositionsExcluding(
@@ -179,6 +182,18 @@ export class MinesweeperGame implements IGame {
             [{ row: minesweeperMove.row, col: minesweeperMove.col }]
           );
           
+          // Validate mine positions were generated
+          if (newMinePositions.length !== minesweeperState.totalMines) {
+            console.error('[MINESWEEPER] Mine generation failed:', {
+              expected: minesweeperState.totalMines,
+              actual: newMinePositions.length,
+              rows: minesweeperState.rows,
+              cols: minesweeperState.cols,
+              clickedRow: minesweeperMove.row,
+              clickedCol: minesweeperMove.col
+            });
+          }
+          
           // Optimize: Build mine position set for O(1) lookup
           const minePositionSet = new Set<string>();
           for (const pos of newMinePositions) {
@@ -188,18 +203,54 @@ export class MinesweeperGame implements IGame {
           // Rebuild grid with new mine positions
           const rows = minesweeperState.rows;
           const cols = minesweeperState.cols;
+          let minesPlaced = 0;
           for (let i = 0; i < rows; i++) {
             const row = newGrid[i];
             for (let j = 0; j < cols; j++) {
-              row[j].isMine = minePositionSet.has(`${i},${j}`);
+              const isMine = minePositionSet.has(`${i},${j}`);
+              row[j].isMine = isMine;
+              if (isMine) minesPlaced++;
             }
           }
+          
+          // Verify mines were actually placed
+          if (minesPlaced !== minesweeperState.totalMines) {
+            console.error('[MINESWEEPER] Mine placement count mismatch:', {
+              expected: minesweeperState.totalMines,
+              actual: minesPlaced,
+              minePositions: newMinePositions.length
+            });
+          }
+          
+          console.log('[MINESWEEPER] Practice mode mines generated:', {
+            totalMines: minesweeperState.totalMines,
+            minesPlaced,
+            clickedCell: { row: minesweeperMove.row, col: minesweeperMove.col },
+            puzzleId: effectivePuzzleId
+          });
           
           // Recalculate adjacent mines for all cells (cache row/col access)
           for (let i = 0; i < rows; i++) {
             const row = newGrid[i];
             for (let j = 0; j < cols; j++) {
               row[j].adjacentMines = this.countAdjacentMines(newGrid, i, j, rows, cols);
+            }
+          }
+          
+          // Verify the clicked cell is not a mine (should be excluded)
+          if (newGrid[minesweeperMove.row][minesweeperMove.col].isMine) {
+            console.error('[MINESWEEPER] ERROR: Clicked cell is a mine after generation!', {
+              row: minesweeperMove.row,
+              col: minesweeperMove.col
+            });
+            // Safety: Remove mine from clicked cell
+            newGrid[minesweeperMove.row][minesweeperMove.col].isMine = false;
+            // Recalculate adjacent mines again after fixing
+            for (let i = 0; i < rows; i++) {
+              const row = newGrid[i];
+              for (let j = 0; j < cols; j++) {
+                row[j].adjacentMines = this.countAdjacentMines(newGrid, i, j, rows, cols);
+              }
             }
           }
         } else {
@@ -249,13 +300,19 @@ export class MinesweeperGame implements IGame {
       firstClick = false;
       
       // Reveal the cell
-      if (newGrid[minesweeperMove.row][minesweeperMove.col].isMine) {
+      const clickedCell = newGrid[minesweeperMove.row][minesweeperMove.col];
+      if (clickedCell.isMine) {
         // Clicked on a mine - game over
-        newGrid[minesweeperMove.row][minesweeperMove.col].state = 'exploded';
+        clickedCell.state = 'exploded';
         lost = true;
+        console.log('[MINESWEEPER] Game lost: clicked on mine', {
+          row: minesweeperMove.row,
+          col: minesweeperMove.col
+        });
       } else {
         // Reveal cell and adjacent cells if it's a zero
         // Track how many cells were revealed in this operation without full grid scans
+        const clickedAdjacentMines = clickedCell.adjacentMines;
         const newlyRevealed = this.revealCells(
           newGrid,
           minesweeperMove.row,
@@ -265,10 +322,28 @@ export class MinesweeperGame implements IGame {
         );
         cellsRevealed = minesweeperState.cellsRevealed + newlyRevealed;
         
+        console.log('[MINESWEEPER] Cell revealed:', {
+          row: minesweeperMove.row,
+          col: minesweeperMove.col,
+          adjacentMines: clickedAdjacentMines,
+          newlyRevealed,
+          totalRevealed: cellsRevealed,
+          firstClick
+        });
+        
         // Check win condition: all non-mine cells revealed
         const totalCells = minesweeperState.rows * minesweeperState.cols;
         const nonMineCells = totalCells - minesweeperState.totalMines;
         won = cellsRevealed === nonMineCells;
+        
+        if (won) {
+          console.log('[MINESWEEPER] Game won!', {
+            cellsRevealed,
+            nonMineCells,
+            totalCells,
+            totalMines: minesweeperState.totalMines
+          });
+        }
       }
     } else if (minesweeperMove.type === 'flag') {
       cell.state = 'flagged';
@@ -592,6 +667,7 @@ export class MinesweeperGame implements IGame {
     const cellsToReveal: Array<{ row: number; col: number }> = [];
     cellsToReveal.push({ row, col });
     let revealedCount = 0;
+    let minesEncountered = 0;
     
     while (cellsToReveal.length > 0) {
       const { row: r, col: c } = cellsToReveal.pop()!;
@@ -599,6 +675,13 @@ export class MinesweeperGame implements IGame {
       
       // Skip if already revealed or flagged
       if (cell.state === 'revealed' || cell.state === 'flagged') {
+        continue;
+      }
+      
+      // Safety check: Never reveal a mine
+      if (cell.isMine) {
+        minesEncountered++;
+        console.warn('[MINESWEEPER] Attempted to reveal mine at', { row: r, col: c });
         continue;
       }
       
@@ -620,12 +703,25 @@ export class MinesweeperGame implements IGame {
           for (let j = colStart; j <= colEnd; j++) {
             if (i === r && j === c) continue;
             const adjacentCell = gridRow[j];
+            // Only add hidden, non-mine cells to the reveal queue
             if (adjacentCell.state === 'hidden' && !adjacentCell.isMine) {
               cellsToReveal.push({ row: i, col: j });
             }
           }
         }
       }
+    }
+    
+    if (minesEncountered > 0) {
+      console.error('[MINESWEEPER] Mines encountered during reveal cascade:', minesEncountered);
+    }
+    
+    if (revealedCount > rows * cols * 0.5) {
+      console.warn('[MINESWEEPER] Large cascade reveal:', {
+        revealedCount,
+        totalCells: rows * cols,
+        percentage: (revealedCount / (rows * cols) * 100).toFixed(1) + '%'
+      });
     }
 
     return revealedCount;
