@@ -269,7 +269,7 @@ export class GameEngine {
   /**
    * Update game statistics after a game is completed.
    */
-  private async updateGameStatistics(
+  async updateGameStatistics(
     userId: number,
     gameType: GameType,
     difficulty: Difficulty,

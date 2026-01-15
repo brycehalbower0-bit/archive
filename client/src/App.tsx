@@ -20,6 +20,13 @@ import GameStatsPage from "@/pages/GameStatsPage";
 import LeaderboardPage from "@/pages/LeaderboardPage";
 import DailyGauntlet from "@/components/games/DailyGauntlet";
 import GameContainer from "@/components/games/GameContainer";
+import WordlePage from "@/pages/WordlePage";
+import CrosswordPage from "@/pages/CrosswordPage";
+import SudokuPage from "@/pages/SudokuPage";
+import WordSearchPage from "@/pages/WordSearchPage";
+import MathPuzzlePage from "@/pages/MathPuzzlePage";
+import MemoryGamePage from "@/pages/MemoryGamePage";
+import MinesweeperPage from "@/pages/MinesweeperPage";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
 import { useRoute, useLocation } from "wouter";
@@ -142,6 +149,13 @@ function AppContent() {
             <Route path="/games/gauntlet" component={() => <ProtectedRoute component={DailyGauntlet} />} />
             <Route path="/games/stats" component={() => <ProtectedRoute component={GameStatsPage} />} />
             <Route path="/games/leaderboard" component={() => <ProtectedRoute component={LeaderboardPage} />} />
+            <Route path="/wordle" component={() => <ProtectedRoute component={WordlePage} />} />
+            <Route path="/crossword" component={() => <ProtectedRoute component={CrosswordPage} />} />
+            <Route path="/sudoku" component={() => <ProtectedRoute component={SudokuPage} />} />
+            <Route path="/wordsearch" component={() => <ProtectedRoute component={WordSearchPage} />} />
+            <Route path="/mathpuzzle" component={() => <ProtectedRoute component={MathPuzzlePage} />} />
+            <Route path="/memorygame" component={() => <ProtectedRoute component={MemoryGamePage} />} />
+            <Route path="/minesweeper" component={() => <ProtectedRoute component={MinesweeperPage} />} />
             <Route path="/games/:gameType" component={GameRoute} />
             <Route path="/games" component={() => <ProtectedRoute component={GamesPage} />} />
             <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />

@@ -1965,6 +1965,12 @@ export class FileStorage implements IStorage {
   async getTransactions(userId: number, filters?: { accountId?: number; categoryId?: number; startDate?: string; endDate?: string }): Promise<Transaction[]> {
     let transactions = this.data.transactions.filter(trans => trans.userId === userId);
     
+    // Ensure backward compatibility: add tags field if missing
+    transactions = transactions.map(trans => ({
+      ...trans,
+      tags: trans.tags || [],
+    }));
+    
     if (filters?.accountId) {
       transactions = transactions.filter(trans => trans.accountId === filters.accountId);
     }
@@ -1988,7 +1994,9 @@ export class FileStorage implements IStorage {
   }
 
   async getTransaction(id: number): Promise<Transaction | undefined> {
-    return this.data.transactions.find(trans => trans.id === id);
+    const transaction = this.data.transactions.find(trans => trans.id === id);
+    // Ensure backward compatibility: add tags field if missing
+    return transaction ? { ...transaction, tags: transaction.tags || [] } : undefined;
   }
 
   async createTransaction(userId: number, transaction: CreateTransactionRequest): Promise<Transaction> {
@@ -2043,6 +2051,7 @@ export class FileStorage implements IStorage {
       description: transaction.description,
       categoryId: finalCategoryId,
       subCategoryId: transaction.subCategoryId ?? null,
+      tags: transaction.tags ?? [],
       date: transaction.date,
       createdAt: now,
       updatedAt: now,

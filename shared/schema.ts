@@ -157,6 +157,7 @@ export interface Transaction {
   description: string;
   categoryId: number | null;
   subCategoryId: number | null;
+  tags: string[];
   date: string;
   createdAt: string;
   updatedAt: string;
@@ -205,6 +206,7 @@ export const insertTransactionSchema = z.object({
   description: z.string().min(1),
   categoryId: z.number().int().nullable().optional(),
   subCategoryId: z.number().int().nullable().optional(),
+  tags: z.array(z.string()).default([]),
   date: z.string(),
 });
 
@@ -214,6 +216,7 @@ export const updateTransactionSchema = z.object({
   description: z.string().min(1).optional(),
   categoryId: z.number().int().nullable().optional(),
   subCategoryId: z.number().int().nullable().optional(),
+  tags: z.array(z.string()).optional(),
   date: z.string().optional(),
 });
 

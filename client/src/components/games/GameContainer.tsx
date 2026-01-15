@@ -76,7 +76,7 @@ export default function GameContainer({
   const queryClient = useQueryClient();
   const startGame = useStartGameSession();
   const { data: session, isLoading: sessionLoading, refetch: refetchSession } = useGameSession(sessionId);
-  const makeMove = useMakeGameMove();
+  const makeMove = useMakeGameMove(gameType);
   const getHint = useGetGameHint();
   const completeGauntletGame = useCompleteGauntletGame();
 
@@ -252,9 +252,15 @@ export default function GameContainer({
   }, [user, gameType, mode, difficulty, puzzleDate, gauntletPuzzleId, gauntletLoading, practiceScore.currentDifficulty, sessionId, startGame.isPending, startGame.isSuccess, showCompletionDialog, isTransitioning]);
 
   const handleMove = async (move: unknown) => {
-    if (!sessionId) return;
+    if (!sessionId || !session) return;
     
-    makeMove.mutate({ sessionId, move }, {
+    makeMove.mutate({ 
+      sessionId, 
+      move, 
+      currentState: session.state,
+      currentAttempts: session.attempts,
+      currentGuesses: session.guesses,
+    }, {
       onSuccess: async (data) => {
         if (data.won || data.lost) {
           // If in practice mode, show completion dialog and allow next game

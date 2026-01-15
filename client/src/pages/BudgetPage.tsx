@@ -101,6 +101,7 @@ export default function BudgetPage() {
     description: "",
     categoryId: null as number | null,
     subCategoryId: null as number | null,
+    tags: [] as string[],
     date: new Date().toISOString().split('T')[0],
   });
 
@@ -305,6 +306,7 @@ export default function BudgetPage() {
       await apiRequest("POST", "/api/finance/transactions", {
         ...transactionForm,
         amount,
+        tags: transactionType === 'income' ? transactionForm.tags : [],
       });
       await loadData();
       setTransactionForm({
@@ -313,6 +315,7 @@ export default function BudgetPage() {
         description: "",
         categoryId: null,
         subCategoryId: null,
+        tags: [],
         date: new Date().toISOString().split('T')[0],
       });
       setTransactionDialogOpen(false);
@@ -338,6 +341,7 @@ export default function BudgetPage() {
       await apiRequest("PUT", `/api/finance/transactions/${editingTransaction.id}`, {
         ...transactionForm,
         amount,
+        tags: transactionType === 'income' ? transactionForm.tags : [],
       });
       await loadData();
       setEditingTransaction(null);
@@ -348,6 +352,7 @@ export default function BudgetPage() {
         description: "",
         categoryId: null,
         subCategoryId: null,
+        tags: [],
         date: new Date().toISOString().split('T')[0],
       });
       setTransactionDialogOpen(false);
@@ -401,6 +406,17 @@ export default function BudgetPage() {
   const expenseCategories = useMemo(() => {
     return categories.filter(cat => cat.type === 'expense');
   }, [categories]);
+
+  // Collect all unique tags from income transactions
+  const allIncomeTags = useMemo(() => {
+    const tagSet = new Set<string>();
+    transactions
+      .filter(t => t.amount > 0 && t.tags)
+      .forEach(t => {
+        t.tags.forEach(tag => tagSet.add(tag));
+      });
+    return Array.from(tagSet).sort();
+  }, [transactions]);
 
   const displayedCategories = useMemo(() => {
     if (categoryViewType === 'income') return incomeCategories;
@@ -1260,6 +1276,7 @@ export default function BudgetPage() {
                           description: "",
                           categoryId: null,
                           subCategoryId: null,
+                          tags: [],
                           date: new Date().toISOString().split('T')[0],
                         });
                       }
@@ -1277,6 +1294,7 @@ export default function BudgetPage() {
                             description: "",
                             categoryId: null,
                             subCategoryId: null,
+                            tags: [],
                             date: new Date().toISOString().split('T')[0],
                           });
                         }}
@@ -1449,6 +1467,77 @@ export default function BudgetPage() {
                           />
                         </div>
 
+                        {/* Tags - Only for income transactions */}
+                        {transactionType === 'income' && (
+                          <div className="space-y-2">
+                            <Label htmlFor="transaction-tags">Tags</Label>
+                            <div className="flex flex-wrap gap-2 mb-2">
+                              {transactionForm.tags.map((tag) => (
+                                <Badge
+                                  key={tag}
+                                  variant="secondary"
+                                  className="cursor-pointer hover:bg-destructive/20 hover:border-destructive/50 hover:text-destructive transition-colors"
+                                  onClick={() => {
+                                    setTransactionForm({
+                                      ...transactionForm,
+                                      tags: transactionForm.tags.filter(t => t !== tag),
+                                    });
+                                  }}
+                                >
+                                  {tag}
+                                  <X className="ml-1 h-3 w-3" />
+                                </Badge>
+                              ))}
+                            </div>
+                            <div className="flex gap-2">
+                              <Input
+                                id="transaction-tags"
+                                placeholder="Type tag and press Enter, or select from existing"
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    const input = e.currentTarget;
+                                    const tag = input.value.trim();
+                                    if (tag && !transactionForm.tags.includes(tag)) {
+                                      setTransactionForm({
+                                        ...transactionForm,
+                                        tags: [...transactionForm.tags, tag],
+                                      });
+                                      input.value = '';
+                                    }
+                                  }
+                                }}
+                              />
+                              {allIncomeTags.filter(t => !transactionForm.tags.includes(t)).length > 0 && (
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button variant="outline" size="sm">
+                                      <Plus className="h-4 w-4" />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="start" className="max-h-48 overflow-y-auto">
+                                    {allIncomeTags
+                                      .filter(t => !transactionForm.tags.includes(t))
+                                      .map(tag => (
+                                        <DropdownMenuItem
+                                          key={tag}
+                                          onClick={() => {
+                                            setTransactionForm({
+                                              ...transactionForm,
+                                              tags: [...transactionForm.tags, tag],
+                                            });
+                                          }}
+                                        >
+                                          {tag}
+                                        </DropdownMenuItem>
+                                      ))}
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
                         <Button
                           onClick={editingTransaction ? handleUpdateTransaction : handleCreateTransaction}
                           className="w-full"
@@ -1558,6 +1647,15 @@ export default function BudgetPage() {
                                     {subCategory && <Badge variant="secondary" className="text-xs">{subCategory.name}</Badge>}
                                   </div>
                                 )}
+                                {isIncome && transaction.tags && transaction.tags.length > 0 && (
+                                  <div className="flex gap-1 flex-wrap mt-1">
+                                    {transaction.tags.map((tag) => (
+                                      <Badge key={tag} variant="secondary" className="text-xs">
+                                        {tag}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                )}
                               </div>
                             </div>
                             <div className="flex flex-col items-end gap-2">
@@ -1582,6 +1680,7 @@ export default function BudgetPage() {
                                         description: transaction.description,
                                         categoryId: transaction.categoryId,
                                         subCategoryId: transaction.subCategoryId,
+                                        tags: transaction.tags || [],
                                         date: transaction.date.split('T')[0],
                                       });
                                       setEditingTransaction(transaction);
@@ -1639,14 +1738,25 @@ export default function BudgetPage() {
                             <TableCell>{account?.name || "Unknown"}</TableCell>
                             <TableCell>{transaction.description}</TableCell>
                             <TableCell>
-                              {category ? (
-                                <div className="flex gap-1">
-                                  <Badge variant="outline">{category.name}</Badge>
-                                  {subCategory && <Badge variant="secondary">{subCategory.name}</Badge>}
-                                </div>
-                              ) : (
-                                <span className="text-muted-foreground text-sm">Uncategorized</span>
-                              )}
+                              <div className="space-y-1">
+                                {category ? (
+                                  <div className="flex gap-1">
+                                    <Badge variant="outline">{category.name}</Badge>
+                                    {subCategory && <Badge variant="secondary">{subCategory.name}</Badge>}
+                                  </div>
+                                ) : (
+                                  <span className="text-muted-foreground text-sm">Uncategorized</span>
+                                )}
+                                {isIncome && transaction.tags && transaction.tags.length > 0 && (
+                                  <div className="flex gap-1 flex-wrap">
+                                    {transaction.tags.map((tag) => (
+                                      <Badge key={tag} variant="secondary" className="text-xs">
+                                        {tag}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
                             </TableCell>
                             <TableCell className={`text-right font-semibold ${isIncome ? 'text-green-600' : 'text-red-600'}`}>
                               <div className="flex items-center justify-end gap-1">
@@ -1669,6 +1779,7 @@ export default function BudgetPage() {
                                       description: transaction.description,
                                       categoryId: transaction.categoryId,
                                       subCategoryId: transaction.subCategoryId,
+                                      tags: transaction.tags || [],
                                       date: transaction.date.split('T')[0],
                                     });
                                     setEditingTransaction(transaction);

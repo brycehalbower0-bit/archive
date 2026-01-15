@@ -1895,36 +1895,111 @@ export async function registerRoutes(
   });
 
   // Update game session (make a move)
+  // New flow: Client processes moves and sends updated state
+  // Old flow: Server processes moves (for backward compatibility)
   app.put(api.games.sessions.update.path, requireAuth, async (req, res) => {
     const userId = req.session.userId!;
     const sessionId = validateIdParam(req, res, 'sessionId');
     if (sessionId === null) return; // Error response already sent
     logBackend('UPDATE_GAME_SESSION', 'start', { userId, sessionId, body: req.body });
     try {
-      const input = api.games.sessions.update.input.parse(req.body);
-      const result = await gameEngine.makeMove(userId, sessionId, input.move);
-      await createAuditLog(userId, 'move', 'gameSession', sessionId, { gameType: result.session.gameType }, req);
+      const session = await storage.getGameSession(sessionId);
+      if (!session) {
+        return res.status(404).json({ message: 'Game session not found' });
+      }
+      if (session.userId !== userId) {
+        return res.status(403).json({ message: 'Access denied' });
+      }
+      if (session.completed) {
+        return res.status(400).json({ message: 'Game session is already completed' });
+      }
+
+      // Check if client sent state directly (new flow) or move (old flow)
+      const body = req.body as { move?: unknown; state?: Record<string, unknown>; guesses?: unknown[]; attempts?: number; completed?: boolean; won?: boolean; completedAt?: string | null };
+      
+      let updatedSession;
+      let won = false;
+      let lost = false;
+      let feedback: unknown = undefined;
+
+      if (body.state !== undefined) {
+        // New flow: Client processed the move and sent updated state
+        const updateData: {
+          state: Record<string, unknown>;
+          guesses?: unknown[];
+          attempts?: number;
+          completed?: boolean;
+          won?: boolean;
+          completedAt?: string | null;
+        } = {
+          state: body.state,
+        };
+
+        if (body.guesses !== undefined) updateData.guesses = body.guesses;
+        if (body.attempts !== undefined) updateData.attempts = body.attempts;
+        if (body.completed !== undefined) updateData.completed = body.completed;
+        if (body.won !== undefined) {
+          updateData.won = body.won;
+          won = body.won;
+        }
+        if (body.completedAt !== undefined) updateData.completedAt = body.completedAt;
+
+        // Determine lost state
+        lost = body.completed === true && body.won === false;
+
+        updatedSession = await storage.updateGameSession(sessionId, updateData);
+      } else if (body.move !== undefined) {
+        // Old flow: Server processes the move (backward compatibility)
+        const input = api.games.sessions.update.input.parse(req.body);
+        const result = await gameEngine.makeMove(userId, sessionId, input.move);
+        updatedSession = result.session;
+        won = result.won;
+        lost = result.lost;
+        feedback = result.feedback;
+      } else {
+        return res.status(400).json({ message: 'Must provide either move or state' });
+      }
+
+      await createAuditLog(userId, 'move', 'gameSession', sessionId, { gameType: updatedSession.gameType }, req);
       
       // Broadcast game state update via WebSocket
       gameWebSocketManager.broadcastGameStateUpdate(sessionId, {
-        session: result.session,
-        feedback: result.feedback,
-        won: result.won,
-        lost: result.lost,
+        session: updatedSession,
+        feedback,
+        won,
+        lost,
       });
       
       // Broadcast completion if game is over
-      if (result.won || result.lost) {
+      if (won || lost) {
         const finalSession = await storage.getGameSession(sessionId);
         gameWebSocketManager.broadcastGameCompleted(sessionId, {
-          won: result.won,
-          attempts: result.session.attempts,
+          won,
+          attempts: updatedSession.attempts,
           duration: finalSession?.duration || null,
         });
+
+        // Update statistics (only for daily mode)
+        if (updatedSession.mode === 'daily') {
+          await gameEngine.updateGameStatistics(
+            userId,
+            updatedSession.gameType,
+            updatedSession.difficulty,
+            won,
+            updatedSession.attempts,
+            updatedSession.mode,
+            finalSession?.duration || null
+          );
+        }
       }
       
-      logBackend('UPDATE_GAME_SESSION', 'success', { sessionId, won: result.won, lost: result.lost });
-      res.json(result);
+      logBackend('UPDATE_GAME_SESSION', 'success', { sessionId, won, lost });
+      res.json({
+        session: updatedSession,
+        feedback,
+        won,
+        lost,
+      });
     } catch (err) {
       if (err instanceof z.ZodError) {
         logBackend('UPDATE_GAME_SESSION', 'error', { validation: err.errors[0].message });
