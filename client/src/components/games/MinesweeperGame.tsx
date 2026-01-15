@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import type { GameSession } from "@shared/schema";
 import { CompletionIndicator } from "./CompletionIndicator";
 import { Flag, Bomb } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 interface MinesweeperCell {
   isMine: boolean;
@@ -23,6 +24,11 @@ interface MinesweeperState {
   limitedFlags?: boolean;
   maxFlags?: number;
   sequentialReveal?: boolean;
+  hiddenNumbersPercentage?: number;
+  flagPenalty?: boolean;
+  mineCountHidden?: boolean;
+  mineCountRange?: { min: number; max: number };
+  actualMineCount?: number;
 }
 
 interface MinesweeperMove {
@@ -39,6 +45,7 @@ interface MinesweeperGameProps {
 }
 
 export default function MinesweeperGame({ session, onMove, disabled }: MinesweeperGameProps) {
+  const { toast } = useToast();
   const rawState = session.state as any;
   
   // Validate and normalize state with defensive checks
@@ -120,6 +127,10 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
     maxFlags: typeof rawState?.maxFlags === 'number' ? rawState.maxFlags : (storedSettings?.maxFlags || totalMines),
     sequentialReveal: rawState?.sequentialReveal ?? storedSettings?.sequentialReveal ?? false,
     hiddenNumbersPercentage: typeof rawState?.hiddenNumbersPercentage === 'number' ? rawState.hiddenNumbersPercentage : (storedSettings?.hiddenNumbersPercentage || 0),
+    flagPenalty: rawState?.flagPenalty ?? storedSettings?.flagPenalty ?? false,
+    mineCountHidden: rawState?.mineCountHidden ?? storedSettings?.mineCountHidden ?? false,
+    mineCountRange: rawState?.mineCountRange,
+    actualMineCount: typeof rawState?.actualMineCount === 'number' ? rawState.actualMineCount : undefined,
   };
 
   const [rightClickMode, setRightClickMode] = useState(false);
@@ -200,7 +211,12 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
           }
           
           if (!hasAdjacentRevealed) {
-            // Show error or prevent click - for now just return
+            // Show error message to user
+            toast({
+              title: "Sequential Reveal",
+              description: "You can only reveal cells adjacent to already revealed cells.",
+              variant: "destructive",
+            });
             return;
           }
         }

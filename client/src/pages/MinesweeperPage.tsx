@@ -310,44 +310,89 @@ export default function MinesweeperPage() {
 
   const handleStartGame = (mode: 'daily' | 'practice') => {
     if (!user) return;
-    // Use adaptive difficulty for practice mode, or user-selected difficulty if no practice history
-    const difficulty = mode === 'practice' 
-      ? practiceScore.currentDifficulty 
-      : 'medium';
-    const puzzleDate = mode === 'daily' ? new Date().toISOString().split('T')[0] : undefined;
     
     // Prepare custom settings for Minesweeper
-    // Include preset, grid settings, and all game settings
-    const customSettings: Record<string, unknown> = {
-      preset: settings.preset,
-      rows: settings.customRows,
-      cols: settings.customCols,
-      totalMines: settings.mineCountRandom 
-        ? { min: settings.mineCountMin, max: settings.mineCountMax, random: true }
-        : settings.customMineCount,
-      mineCountHidden: settings.mineCountHidden,
-      hiddenNumbersPercentage: settings.hiddenNumbersPercentage,
-      ensureWinnable: settings.ensureWinnable,
-      requireAdvancedLogic: settings.requireAdvancedLogic,
-      minLogicalSteps: settings.minLogicalSteps,
-      noObviousMoves: settings.noObviousMoves,
-      limitedFlags: settings.limitedFlags,
-      maxFlags: settings.maxFlags,
-      flagPenalty: settings.flagPenalty,
-      sequentialReveal: settings.sequentialReveal,
-    };
+    const customSettings: Record<string, unknown> = {};
     
-    startGame.mutate({
-      gameType,
-      mode,
-      difficulty,
-      puzzleDate,
-      customSettings,
-    }, {
-      onSuccess: (data) => {
-        setSessionId(data.id);
-      },
-    });
+    if (mode === 'practice') {
+      // Practice mode: Use user-selected settings
+      // Use adaptive difficulty or user-selected difficulty
+      const difficulty = practiceScore.currentDifficulty;
+      
+      // Determine grid size based on preset or classic difficulty
+      let rows: number;
+      let cols: number;
+      let totalMines: number | { min: number; max: number; random: true };
+      
+      if (settings.preset === 'custom') {
+        // Custom preset: use custom grid settings
+        rows = settings.customRows;
+        cols = settings.customCols;
+        totalMines = settings.mineCountRandom 
+          ? { min: settings.mineCountMin, max: settings.mineCountMax, random: true }
+          : settings.customMineCount;
+      } else {
+        // Preset selected: use preset grid sizes
+        const presetConfig = presetConfigs[settings.preset];
+        rows = presetConfig.customRows!;
+        cols = presetConfig.customCols!;
+        totalMines = typeof presetConfig.customMineCount === 'object' && presetConfig.customMineCount !== null && 'random' in presetConfig.customMineCount
+          ? presetConfig.customMineCount as { min: number; max: number; random: true }
+          : presetConfig.customMineCount as number;
+      }
+      
+      customSettings.preset = settings.preset;
+      customSettings.rows = rows;
+      customSettings.cols = cols;
+      customSettings.totalMines = totalMines;
+      customSettings.mineCountHidden = settings.mineCountHidden;
+      customSettings.hiddenNumbersPercentage = settings.hiddenNumbersPercentage;
+      customSettings.ensureWinnable = settings.ensureWinnable;
+      customSettings.requireAdvancedLogic = settings.requireAdvancedLogic;
+      customSettings.minLogicalSteps = settings.minLogicalSteps;
+      customSettings.noObviousMoves = settings.noObviousMoves;
+      customSettings.limitedFlags = settings.limitedFlags;
+      customSettings.maxFlags = settings.maxFlags;
+      customSettings.flagPenalty = settings.flagPenalty;
+      customSettings.sequentialReveal = settings.sequentialReveal;
+      
+      startGame.mutate({
+        gameType,
+        mode,
+        difficulty,
+        puzzleDate: undefined,
+        customSettings,
+      }, {
+        onSuccess: (data) => {
+          setSessionId(data.id);
+        },
+      });
+    } else {
+      // Daily mode: Server will randomly select difficulty and grid size
+      // Don't send grid settings - let server choose based on random difficulty
+      customSettings.hiddenNumbersPercentage = settings.hiddenNumbersPercentage;
+      customSettings.ensureWinnable = settings.ensureWinnable;
+      customSettings.requireAdvancedLogic = settings.requireAdvancedLogic;
+      customSettings.minLogicalSteps = settings.minLogicalSteps;
+      customSettings.noObviousMoves = settings.noObviousMoves;
+      customSettings.limitedFlags = settings.limitedFlags;
+      customSettings.maxFlags = settings.maxFlags;
+      customSettings.flagPenalty = settings.flagPenalty;
+      customSettings.sequentialReveal = settings.sequentialReveal;
+      
+      startGame.mutate({
+        gameType,
+        mode,
+        difficulty: 'medium', // Will be overridden by server's random selection
+        puzzleDate: new Date().toISOString().split('T')[0],
+        customSettings,
+      }, {
+        onSuccess: (data) => {
+          setSessionId(data.id);
+        },
+      });
+    }
+    
   };
 
   const handleMove = async (move: unknown) => {

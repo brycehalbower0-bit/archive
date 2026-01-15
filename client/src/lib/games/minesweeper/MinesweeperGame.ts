@@ -187,13 +187,15 @@ export class MinesweeperGame implements ClientGameBase {
     const cols = solution.cols;
     const grid: MinesweeperCell[][] = [];
     const isPractice = puzzle.puzzleId.includes('-practice-');
-    const minesGenerated = !isPractice;
+    
+    // Mines are always generated on game start (server handles this)
+    const minesGenerated = true;
     
     // Initialize grid
     for (let i = 0; i < rows; i++) {
       grid[i] = [];
       for (let j = 0; j < cols; j++) {
-        const isMine = minesGenerated && solution.minePositions.some(pos => pos.row === i && pos.col === j);
+        const isMine = solution.minePositions.some(pos => pos.row === i && pos.col === j);
         grid[i][j] = {
           isMine,
           state: 'hidden',
@@ -202,38 +204,18 @@ export class MinesweeperGame implements ClientGameBase {
       }
     }
     
-    // Calculate adjacent mines if mines are generated
-    if (minesGenerated) {
-      for (let i = 0; i < rows; i++) {
-        for (let j = 0; j < cols; j++) {
-          grid[i][j].adjacentMines = this.countAdjacentMines(grid, i, j, rows, cols);
-        }
+    // Calculate adjacent mines
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        grid[i][j].adjacentMines = this.countAdjacentMines(grid, i, j, rows, cols);
       }
     }
     
-    // For daily mode, auto-reveal a safe starting position
+    // Starting area is revealed by server in getInitialState
+    // Client-side: assume starting area is already revealed (server handles it)
     let cellsRevealed = 0;
-    let firstClick = true;
-    let gameStarted = false;
-    
-    if (!isPractice && minesGenerated) {
-      // Find a safe starting position (preferably with 0 adjacent mines)
-      const zeroCells: Array<{ row: number; col: number }> = [];
-      for (let i = 0; i < rows; i++) {
-        for (let j = 0; j < cols; j++) {
-          if (!grid[i][j].isMine && grid[i][j].adjacentMines === 0) {
-            zeroCells.push({ row: i, col: j });
-          }
-        }
-      }
-      
-      if (zeroCells.length > 0) {
-        const startPos = zeroCells[0];
-        cellsRevealed = this.revealCells(grid, startPos.row, startPos.col, rows, cols);
-        firstClick = false;
-        gameStarted = true;
-      }
-    }
+    let firstClick = true; // First click can hit a mine
+    let gameStarted = true; // Game starts with revealed area
     
     // Extract new properties from metadata
     const mineCountRange = puzzle.metadata?.mineCountRange as { min: number; max: number } | undefined;
