@@ -1,0 +1,33 @@
+import type { Express } from "express";
+import type { Server } from "http";
+import { storage } from "../storage";
+import { registerAuthRoutes } from "./auth.routes";
+import { registerItemsRoutes } from "./items.routes";
+import { registerAdminRoutes } from "./admin.routes";
+import { registerSettingsRoutes } from "./settings.routes";
+import { registerBudgetRoutes } from "./budget.routes";
+import { registerCalendarRoutes } from "./calendar.routes";
+import { registerGamesRoutes } from "./games.routes";
+import { registerLeaderboardRoutes } from "./leaderboard.routes";
+
+export async function registerRoutes(
+  httpServer: Server,
+  app: Express
+): Promise<Server> {
+  // Ensure storage is initialized before accepting requests
+  await storage.ensureInitialized();
+
+  // Register all route modules
+  registerAuthRoutes(app);
+  registerSettingsRoutes(app);
+  registerItemsRoutes(app);
+  registerAdminRoutes(app);
+  registerBudgetRoutes(app);
+  registerCalendarRoutes(app);
+  registerGamesRoutes(app);
+  registerLeaderboardRoutes(app);
+
+  console.log("[STORAGE] File-based storage initialized with role-based access control");
+
+  return httpServer;
+}
