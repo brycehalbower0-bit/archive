@@ -94,6 +94,39 @@ export function useMakeGameMove(gameType: GameType) {
       currentGuesses?: unknown[];
       currentSession?: GameSession;
     }) => {
+      // Special handling for Minesweeper practice mode first click
+      // Mines need to be generated server-side before processing the reveal
+      const isMinesweeper = gameType === 'minesweeper';
+      const isPracticeMode = currentSession?.mode === 'practice';
+      const isFirstClick = (currentState as any)?.firstClick === true;
+      const isRevealMove = (move as any)?.type === 'reveal';
+      
+      if (isMinesweeper && isPracticeMode && isFirstClick && isRevealMove) {
+        // For practice mode first click, send move to server first to generate mines
+        const url = buildUrl(api.games.sessions.update.path, { sessionId });
+        const res = await apiRequest("PUT", url, { move });
+        if (!res.ok) {
+          const error = await res.json();
+          throw new Error(error.message || "Failed to process move");
+        }
+        const serverResult = await res.json();
+        
+        // Update cache with server response
+        if (serverResult.session) {
+          queryClient.setQueryData(
+            [api.games.sessions.get.path, sessionId],
+            serverResult.session
+          );
+        }
+        
+        return {
+          session: serverResult.session,
+          feedback: serverResult.feedback,
+          won: serverResult.won || false,
+          lost: serverResult.lost || false,
+        };
+      }
+      
       // Validate move client-side first
       const validation = await validateMove(currentState, move);
       if (!validation.valid) {
