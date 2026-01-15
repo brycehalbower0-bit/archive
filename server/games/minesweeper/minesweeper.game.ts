@@ -234,11 +234,15 @@ export class MinesweeperGame implements IGame {
         lost = true;
       } else {
         // Reveal cell and adjacent cells if it's a zero
-        // Track how many cells were revealed in this operation
-        const revealedBefore = this.countRevealedCells(newGrid);
-        this.revealCell(newGrid, minesweeperMove.row, minesweeperMove.col, minesweeperState.rows, minesweeperState.cols);
-        const revealedAfter = this.countRevealedCells(newGrid);
-        cellsRevealed = revealedAfter;
+        // Track how many cells were revealed in this operation without full grid scans
+        const newlyRevealed = this.revealCells(
+          newGrid,
+          minesweeperMove.row,
+          minesweeperMove.col,
+          minesweeperState.rows,
+          minesweeperState.cols
+        );
+        cellsRevealed = minesweeperState.cellsRevealed + newlyRevealed;
         
         // Check win condition: all non-mine cells revealed
         const totalCells = minesweeperState.rows * minesweeperState.cols;
@@ -409,8 +413,7 @@ export class MinesweeperGame implements IGame {
       
       // Auto-reveal the safe starting position
       if (safeStartRow !== null && safeStartCol !== null) {
-        this.revealCell(grid, safeStartRow, safeStartCol, rows, cols);
-        cellsRevealed = this.countRevealedCells(grid);
+        cellsRevealed = this.revealCells(grid, safeStartRow, safeStartCol, rows, cols);
         firstClick = false; // Already started
         gameStarted = true;
       }
@@ -518,11 +521,12 @@ export class MinesweeperGame implements IGame {
    * Optimized to use iterative approach instead of recursion for better performance.
    * Uses a stack for better cache locality than queue.
    */
-  private revealCell(grid: MinesweeperCell[][], row: number, col: number, rows: number, cols: number): void {
+  private revealCells(grid: MinesweeperCell[][], row: number, col: number, rows: number, cols: number): number {
     // Use iterative approach with stack (LIFO) for better cache locality
     // Pre-allocate array with reasonable initial capacity to reduce reallocations
     const cellsToReveal: Array<{ row: number; col: number }> = [];
     cellsToReveal.push({ row, col });
+    let revealedCount = 0;
     
     while (cellsToReveal.length > 0) {
       const { row: r, col: c } = cellsToReveal.pop()!;
@@ -535,6 +539,7 @@ export class MinesweeperGame implements IGame {
       
       // Reveal this cell
       cell.state = 'revealed';
+      revealedCount += 1;
       
       // If it's a zero, add adjacent cells to reveal queue
       if (cell.adjacentMines === 0) {
@@ -557,30 +562,8 @@ export class MinesweeperGame implements IGame {
         }
       }
     }
-  }
-  
-  /**
-   * Count revealed cells - optimized to avoid full grid scan when possible.
-   * This is still needed for accurate counts after reveal operations that cascade.
-   */
-  private countRevealedCells(grid: MinesweeperCell[][]): number {
-    // Cache length to avoid repeated property access
-    const rows = grid.length;
-    if (rows === 0) return 0;
-    
-    let count = 0;
-    const cols = grid[0].length;
-    
-    // Optimized: Cache grid row references to reduce property lookups
-    for (let i = 0; i < rows; i++) {
-      const row = grid[i];
-      for (let j = 0; j < cols; j++) {
-        if (row[j].state === 'revealed') {
-          count++;
-        }
-      }
-    }
-    return count;
+
+    return revealedCount;
   }
   
   /**

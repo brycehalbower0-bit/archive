@@ -164,7 +164,10 @@ export class GameEngine {
     const result = game.processMove(session.state, move);
     
     // Update session
-    const updatedGuesses = [...(session.guesses || []), move];
+    const shouldStoreGuesses = session.gameType !== 'minesweeper';
+    const updatedGuesses = shouldStoreGuesses
+      ? [...(session.guesses || []), move]
+      : (session.guesses || []);
     const updatedAttempts = session.attempts + 1;
     
     // Check win/loss
@@ -183,12 +186,30 @@ export class GameEngine {
     const updatedSession = await storage.updateGameSession(sessionId, updateData);
     
     // Log move
-    await GameLogger.logGuess(userId, sessionId, session.gameType, {
+    const logDetails: {
+      guess: unknown;
+      attemptNumber: number;
+      feedback?: unknown;
+      stateBefore?: unknown;
+    } = {
       guess: move,
       attemptNumber: updatedAttempts,
       feedback: result.feedback,
-      stateBefore: session.state,
-    });
+    };
+
+    // Avoid logging large state snapshots for minesweeper to keep game routes fast.
+    if (session.gameType !== 'minesweeper') {
+      logDetails.stateBefore = session.state;
+    }
+
+    const logPromise = GameLogger.logGuess(userId, sessionId, session.gameType, logDetails);
+    if (session.gameType === 'minesweeper') {
+      logPromise.catch((error) => {
+        console.error('[GAME_ENGINE] Failed to log minesweeper move:', error);
+      });
+    } else {
+      await logPromise;
+    }
     
     // If game is complete, update statistics
     if (won || lost) {

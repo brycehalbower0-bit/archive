@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Clock } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import type { GameSession } from "@shared/schema";
@@ -9,31 +9,57 @@ interface GameTimerProps {
 
 export function GameTimer({ session }: GameTimerProps) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // Memoize start time to prevent recalculation on every render
+  const startTime = useMemo(() => {
+    return session.startedAt ? new Date(session.startedAt).getTime() : Date.now();
+  }, [session.startedAt]);
+  
+  // Memoize session ID to detect session changes
+  const sessionId = useMemo(() => session.id, [session.id]);
 
   useEffect(() => {
+    // Clear any existing interval when session changes
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+
     if (session.completed) {
       // If game is completed, use the stored duration
-      if (session.duration !== null) {
+      if (session.duration !== null && session.duration >= 0) {
         setElapsedSeconds(session.duration);
       } else if (session.completedAt && session.startedAt) {
         // Calculate from timestamps if duration not set
         const start = new Date(session.startedAt).getTime();
         const end = new Date(session.completedAt).getTime();
-        setElapsedSeconds(Math.floor((end - start) / 1000));
+        const calculated = Math.floor((end - start) / 1000);
+        setElapsedSeconds(Math.max(0, calculated));
       }
       return;
     }
 
     // Live timer for active games
-    const startTime = new Date(session.startedAt).getTime();
-    const interval = setInterval(() => {
-      const now = Date.now();
-      const elapsed = Math.floor((now - startTime) / 1000);
-      setElapsedSeconds(elapsed);
+    // Update immediately to avoid delay
+    const now = Date.now();
+    const initialElapsed = Math.floor((now - startTime) / 1000);
+    setElapsedSeconds(Math.max(0, initialElapsed));
+
+    // Set up interval for ongoing updates
+    intervalRef.current = setInterval(() => {
+      const currentTime = Date.now();
+      const elapsed = Math.floor((currentTime - startTime) / 1000);
+      setElapsedSeconds(Math.max(0, elapsed));
     }, 1000);
 
-    return () => clearInterval(interval);
-  }, [session.completed, session.duration, session.completedAt, session.startedAt]);
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    };
+  }, [session.completed, session.duration, session.completedAt, startTime, sessionId]);
 
   const formatTime = (seconds: number): string => {
     const hours = Math.floor(seconds / 3600);
