@@ -188,7 +188,7 @@ export default function GamesPage() {
 
         {/* Daily Gauntlet Card */}
         {!gauntletLoading && currentGauntlet && (
-          <Card className="bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20">
+          <Card enableHover className="bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20 texture-paper">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Target className="h-5 w-5 text-primary" />

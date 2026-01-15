@@ -4,6 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { motion } from "framer-motion"
 import { useMicroInteraction } from "@/hooks/use-animations"
 import { gentleBounce } from "@/lib/motion-presets"
+import { getOrganicRadius } from "@/lib/organic-utils"
 
 import { cn } from "@/lib/utils"
 
@@ -12,7 +13,7 @@ const buttonVariants = cva(
   " transition-all duration-300 ease-out texture-button" +
   " hover:shadow-md hover:-translate-y-0.5 active:translate-y-0",
   {
-    variants: {
+      variants: {
       variant: {
         default:
           "bg-primary text-primary-foreground border border-primary-border",
@@ -25,6 +26,8 @@ const buttonVariants = cva(
         secondary: "border bg-secondary text-secondary-foreground border border-secondary-border ",
         // Add a transparent border so that when someone toggles a border on later, it doesn't shift layout/size.
         ghost: "border border-transparent",
+        organic:
+          "bg-primary text-primary-foreground border border-primary-border",
       },
       // Heights are set as "min" heights, because sometimes Ai will place large amount of content
       // inside buttons. With a min-height they will look appropriate with small amounts of content,
@@ -52,12 +55,19 @@ export interface ButtonProps
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const microInteraction = useMicroInteraction()
+    const organicRadius = React.useMemo(() => {
+      if (variant === "organic") {
+        return getOrganicRadius(size === "sm" ? "sm" : size === "lg" ? "lg" : "md")
+      }
+      return undefined
+    }, [variant, size])
     
     if (asChild) {
       return (
         <Slot
           className={cn(buttonVariants({ variant, size, className }))}
           ref={ref}
+          style={organicRadius ? { borderRadius: organicRadius } : undefined}
           {...props}
         />
       )
@@ -67,7 +77,10 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <motion.button
         ref={ref}
         className={cn(buttonVariants({ variant, size, className }))}
-        style={{ scale: microInteraction.scale }}
+        style={{ 
+          scale: microInteraction.scale,
+          ...(organicRadius ? { borderRadius: organicRadius } : {})
+        }}
         transition={gentleBounce}
         {...microInteraction}
         {...props}

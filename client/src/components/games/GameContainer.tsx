@@ -22,6 +22,7 @@ import MathPuzzleGame from "./MathPuzzleGame";
 import MemoryGame from "./MemoryGame";
 import MinesweeperGame from "./MinesweeperGame";
 import { GameTimer } from "./GameTimer";
+import { BlobBackground } from "@/components/ui/organic-shapes";
 
 interface GameContainerProps {
   gameType: GameType;
@@ -380,8 +381,15 @@ export default function GameContainer({
 
   if (sessionLoading || startGame.isPending || !session || (mode === 'gauntlet' && gauntletLoading) || isTransitioning) {
     return (
-      <div className="min-h-screen flex items-center justify-center texture-paper">
-        <div className="text-center space-y-4">
+      <div className="min-h-screen flex items-center justify-center texture-paper texture-noise relative overflow-hidden">
+        <BlobBackground
+          width={400}
+          height={400}
+          color="hsl(var(--primary))"
+          opacity={0.03}
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+        />
+        <div className="text-center space-y-4 relative z-10">
           <motion.div
             animate={{ rotate: 360 }}
             transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
@@ -404,8 +412,22 @@ export default function GameContainer({
   }
 
   return (
-    <div className="min-h-screen bg-background p-4 sm:p-8">
-      <div className="max-w-6xl mx-auto space-y-6">
+    <div className="min-h-screen bg-background p-4 sm:p-8 texture-noise relative overflow-hidden">
+      <BlobBackground
+        width={500}
+        height={500}
+        color="hsl(var(--primary))"
+        opacity={0.02}
+        className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/2"
+      />
+      <BlobBackground
+        width={400}
+        height={400}
+        color="hsl(var(--primary))"
+        opacity={0.015}
+        className="absolute bottom-0 left-0 translate-y-1/2 -translate-x-1/2"
+      />
+      <div className="max-w-6xl mx-auto space-y-6 relative z-10">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
@@ -441,7 +463,9 @@ export default function GameContainer({
         </div>
 
         {/* Game Component */}
-        {renderGame()}
+        <div className="texture-paper rounded-2xl p-4 sm:p-6">
+          {renderGame()}
+        </div>
 
         {/* Hint Dialog */}
         <Dialog open={showHintDialog} onOpenChange={setShowHintDialog}>
