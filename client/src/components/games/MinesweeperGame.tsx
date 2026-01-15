@@ -247,14 +247,37 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
   };
 
   // Calculate remaining mines, respecting limited flags setting
+  const actualMineCount = state.actualMineCount ?? state.totalMines;
   const maxFlags = state.limitedFlags && state.maxFlags 
     ? state.maxFlags 
-    : state.totalMines;
-  const remainingMines = state.totalMines - state.flagsPlaced;
+    : actualMineCount;
+  const remainingMines = actualMineCount - state.flagsPlaced;
   const flagsRemaining = maxFlags - state.flagsPlaced;
   const totalCells = state.rows * state.cols;
-  const nonMineCells = totalCells - state.totalMines;
+  const nonMineCells = totalCells - actualMineCount;
   const progress = state.cellsRevealed / nonMineCells;
+
+  // Format mine count display
+  const getMineCountDisplay = () => {
+    if (state.mineCountHidden) {
+      return '??';
+    }
+    if (state.mineCountRange) {
+      return `${state.mineCountRange.min}-${state.mineCountRange.max}`;
+    }
+    return actualMineCount.toString();
+  };
+
+  const getRemainingMinesDisplay = () => {
+    if (state.mineCountHidden) {
+      return '??';
+    }
+    if (state.mineCountRange && !state.gameStarted) {
+      // Before game starts, show range
+      return `${state.mineCountRange.min}-${state.mineCountRange.max}`;
+    }
+    return remainingMines.toString();
+  };
 
   return (
     <div className="space-y-6">
@@ -262,8 +285,11 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
       <div className="flex items-center justify-center gap-6 text-sm">
         <div className="flex items-center gap-2">
           <Flag className="h-4 w-4 text-red-500" />
-          <span className="font-semibold">{remainingMines}</span>
+          <span className="font-semibold">{getRemainingMinesDisplay()}</span>
           <span className="text-muted-foreground">mines remaining</span>
+          {state.mineCountRange && !state.mineCountHidden && (
+            <span className="text-xs text-muted-foreground">(of {getMineCountDisplay()})</span>
+          )}
         </div>
         {state.limitedFlags && (
           <div className="flex items-center gap-2">

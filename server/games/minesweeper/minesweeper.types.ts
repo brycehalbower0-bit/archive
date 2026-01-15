@@ -15,12 +15,16 @@ export interface MinesweeperState {
   grid: MinesweeperCell[][]; // 2D grid of cells
   rows: number;
   cols: number;
-  totalMines: number;
+  totalMines: number; // Actual mine count (or target if random)
   flagsPlaced: number;
   cellsRevealed: number;
   gameStarted: boolean;
   firstClick: boolean; // Track if this is the first click (to avoid clicking mine on first click)
   puzzleId?: string; // Store puzzleId for practice mode seed generation
+  // Mine count settings
+  mineCountRange?: { min: number; max: number }; // Range for random mine count
+  mineCountHidden?: boolean; // Hide the mine count from the player
+  actualMineCount?: number; // Actual mine count when random is used (same as totalMines after generation)
   // Logical thinking settings
   hiddenNumbersPercentage?: number; // 0-100, percentage of number tiles that show "??"
   ensureWinnable?: boolean; // Ensure puzzle can be solved with pure logic
