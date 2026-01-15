@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToolSettings } from "@/contexts/ToolSettingsContext";
 import { useItems, useCreateItem } from "@/hooks/use-items";
 import { useToast } from "@/hooks/use-toast";
+import { usePageContext } from "@/hooks/use-page-context";
 import {
   Sheet,
   SheetContent,
@@ -26,7 +27,8 @@ import {
 import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User, Mail, HelpCircle, Shield, Languages, Gamepad2 } from "lucide-react";
 import { useLocation } from "wouter";
 import { Switch } from "@/components/ui/switch";
-import type { GameType } from "@shared/schema";
+import { apiRequest } from "@/lib/queryClient";
+import type { GameType, Account, Category, SubCategory, Transaction } from "@shared/schema";
 
 export function SettingsPanel() {
   const {
@@ -49,6 +51,12 @@ export function SettingsPanel() {
   const { getSetting, setSetting } = useToolSettings();
   const [, setLocation] = useLocation();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const pageContext = usePageContext();
+  
+  // Budget import/export state
+  const budgetFileInputRef = useRef<HTMLInputElement>(null);
+  const [budgetImportFormat, setBudgetImportFormat] = useState<"json" | "csv">("json");
+  const [budgetImportMerge, setBudgetImportMerge] = useState(false);
 
   // Games hint settings
   const globalHintsEnabled = getSetting<boolean>('games', 'hintsEnabled', false);
@@ -326,6 +334,305 @@ export function SettingsPanel() {
     return result;
   };
 
+  // Budget export functions
+  const handleBudgetExportJSON = async () => {
+    try {
+      const res = await apiRequest("GET", "/api/finance/export");
+      if (!res.ok) throw new Error("Export failed");
+      const data = await res.json();
+      
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `budget-export-${new Date().toISOString().split("T")[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      toast({ 
+        title: "Export Complete", 
+        description: "Budget data exported successfully to JSON" 
+      });
+    } catch (error: any) {
+      toast({
+        title: "Export Failed",
+        description: error?.message || "Failed to export budget data",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleBudgetExportCSV = async () => {
+    try {
+      const res = await apiRequest("GET", "/api/finance/export");
+      if (!res.ok) throw new Error("Export failed");
+      const data = await res.json();
+      
+      // Export transactions as CSV
+      if (data.transactions && data.transactions.length > 0) {
+        const headers = ["Date", "Account", "Amount", "Description", "Category", "SubCategory", "Type"];
+        const rows = [headers.join(",")];
+        
+        data.transactions.forEach((trans: Transaction) => {
+          const account = data.accounts?.find((a: Account) => a.id === trans.accountId);
+          const category = trans.categoryId ? data.categories?.find((c: Category) => c.id === trans.categoryId) : null;
+          const subCategory = trans.subCategoryId ? data.subCategories?.find((s: SubCategory) => s.id === trans.subCategoryId) : null;
+          const type = trans.amount >= 0 ? "Income" : "Expense";
+          
+          const row = [
+            trans.date,
+            account?.name || "",
+            Math.abs(trans.amount).toFixed(2),
+            `"${(trans.description || "").replace(/"/g, '""')}"`,
+            category?.name || "",
+            subCategory?.name || "",
+            type,
+          ];
+          rows.push(row.join(","));
+        });
+        
+        const csvContent = rows.join("\n");
+        const blob = new Blob([csvContent], { type: "text/csv" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `budget-transactions-${new Date().toISOString().split("T")[0]}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        toast({ 
+          title: "Export Complete", 
+          description: `Exported ${data.transactions.length} transactions to CSV` 
+        });
+      } else {
+        toast({
+          title: "No Data",
+          description: "No transactions to export",
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        title: "Export Failed",
+        description: error?.message || "Failed to export budget data",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleBudgetImportJSON = async (file: File) => {
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      
+      if (!data.accounts && !data.categories && !data.transactions) {
+        throw new Error("Invalid JSON format. Expected budget data.");
+      }
+      
+      const res = await apiRequest("POST", "/api/finance/import", {
+        accounts: data.accounts || [],
+        categories: data.categories || [],
+        subCategories: data.subCategories || [],
+        transactions: data.transactions || [],
+        recurringTransactions: data.recurringTransactions || [],
+        merge: budgetImportMerge,
+      });
+      
+      if (!res.ok) throw new Error("Import failed");
+      const result = await res.json();
+      
+      toast({
+        title: "Import Complete",
+        description: `Imported ${result.imported.accounts} accounts, ${result.imported.categories} categories, ${result.imported.transactions} transactions`,
+      });
+      
+      // Refresh the page to show updated data
+      window.location.reload();
+    } catch (error: any) {
+      toast({
+        title: "Import Failed",
+        description: error?.message || "Failed to import budget data",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleBudgetImportCSV = async (file: File) => {
+    try {
+      const text = await file.text();
+      const lines = text.split("\n").filter(line => line.trim());
+      if (lines.length < 2) {
+        throw new Error("CSV file must have headers and at least one data row");
+      }
+      
+      const headers = parseCSVLine(lines[0]).map(h => h.trim().toLowerCase());
+      const dateIdx = headers.findIndex(h => h.includes("date"));
+      const accountIdx = headers.findIndex(h => h.includes("account"));
+      const amountIdx = headers.findIndex(h => h.includes("amount"));
+      const descIdx = headers.findIndex(h => h.includes("description") || h.includes("desc"));
+      const categoryIdx = headers.findIndex(h => h.includes("category") && !h.includes("sub"));
+      const subCategoryIdx = headers.findIndex(h => h.includes("subcategory") || h.includes("sub-category"));
+      const typeIdx = headers.findIndex(h => h.includes("type"));
+      
+      if (dateIdx === -1 || amountIdx === -1 || descIdx === -1) {
+        throw new Error("CSV must contain Date, Amount, and Description columns");
+      }
+      
+      // Get existing accounts and categories for matching
+      const [accountsRes, categoriesRes, subCategoriesRes] = await Promise.all([
+        apiRequest("GET", "/api/finance/accounts"),
+        apiRequest("GET", "/api/finance/categories"),
+        apiRequest("GET", "/api/finance/sub-categories"),
+      ]);
+      
+      const existingAccounts: Account[] = await accountsRes.json();
+      const existingCategories: Category[] = await categoriesRes.json();
+      const existingSubCategories: SubCategory[] = await subCategoriesRes.json();
+      
+      if (existingAccounts.length === 0) {
+        throw new Error("Please create at least one account before importing transactions");
+      }
+      
+      let successCount = 0;
+      let errorCount = 0;
+      
+      for (let i = 1; i < lines.length; i++) {
+        try {
+          const values = parseCSVLine(lines[i]);
+          if (values.length === 0) continue;
+          
+          const date = values[dateIdx]?.trim();
+          const accountName = values[accountIdx]?.trim() || "";
+          const amountStr = values[amountIdx]?.trim();
+          const description = values[descIdx]?.replace(/^"|"$/g, "").replace(/""/g, '"') || "";
+          const categoryName = values[categoryIdx]?.trim();
+          const subCategoryName = values[subCategoryIdx]?.trim();
+          const type = values[typeIdx]?.trim().toLowerCase() || "expense";
+          
+          if (!date || !amountStr || !description) {
+            errorCount++;
+            continue;
+          }
+          
+          const amount = parseFloat(amountStr);
+          if (isNaN(amount) || amount <= 0) {
+            errorCount++;
+            continue;
+          }
+          
+          // Find account by name, or use first account
+          const account = accountName 
+            ? existingAccounts.find(a => a.name.toLowerCase() === accountName.toLowerCase())
+            : existingAccounts[0];
+          
+          if (!account) {
+            errorCount++;
+            continue;
+          }
+          
+          // Find or create category
+          let categoryId: number | null = null;
+          let subCategoryId: number | null = null;
+          
+          if (categoryName) {
+            let category = existingCategories.find(c => c.name.toLowerCase() === categoryName.toLowerCase());
+            
+            if (!category && budgetImportMerge) {
+              // Create category if merge mode
+              try {
+                const res = await apiRequest("POST", "/api/finance/categories", {
+                  name: categoryName,
+                  type: type === "income" ? "income" : "expense",
+                });
+                category = await res.json();
+                existingCategories.push(category);
+              } catch (err) {
+                console.error("Failed to create category:", err);
+              }
+            }
+            
+            if (category) {
+              categoryId = category.id;
+              
+              // Find or create subcategory
+              if (subCategoryName) {
+                let subCategory = existingSubCategories.find(
+                  s => s.name.toLowerCase() === subCategoryName.toLowerCase() && s.categoryId === category.id
+                );
+                
+                if (!subCategory && budgetImportMerge && categoryId) {
+                  try {
+                    const res = await apiRequest("POST", "/api/finance/sub-categories", {
+                      categoryId,
+                      name: subCategoryName,
+                    });
+                    subCategory = await res.json();
+                    existingSubCategories.push(subCategory);
+                  } catch (err) {
+                    console.error("Failed to create subcategory:", err);
+                  }
+                }
+                
+                if (subCategory) {
+                  subCategoryId = subCategory.id;
+                }
+              }
+            }
+          }
+          
+          const finalAmount = type === "income" ? Math.abs(amount) : -Math.abs(amount);
+          
+          await apiRequest("POST", "/api/finance/transactions", {
+            accountId: account.id,
+            amount: finalAmount,
+            description,
+            categoryId,
+            subCategoryId,
+            date,
+          });
+          
+          successCount++;
+        } catch (err) {
+          console.error(`Failed to import transaction on line ${i + 1}:`, err);
+          errorCount++;
+        }
+      }
+      
+      toast({
+        title: "Import Complete",
+        description: `Imported ${successCount} transaction(s)${errorCount > 0 ? `, ${errorCount} failed` : ''}`,
+      });
+      
+      // Refresh the page to show updated data
+      window.location.reload();
+    } catch (error: any) {
+      toast({
+        title: "Import Failed",
+        description: error?.message || "Failed to import CSV file",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleBudgetFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    if (budgetImportFormat === "json") {
+      await handleBudgetImportJSON(file);
+    } else {
+      await handleBudgetImportCSV(file);
+    }
+    
+    if (budgetFileInputRef.current) {
+      budgetFileInputRef.current.value = "";
+    }
+  };
+
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -548,131 +855,227 @@ export function SettingsPanel() {
 
           <Separator />
 
-          {/* Games Settings */}
-          <div className="space-y-4">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-              <Gamepad2 className="h-4 w-4" />
-              Games Settings
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Configure hint settings for games. Hints are disabled by default.
-            </p>
-            
-            <div className="space-y-4">
-              {/* Global Hint Toggle */}
-              <div className="flex items-center justify-between p-3 rounded-lg border">
-                <div className="space-y-0.5">
-                  <Label className="text-sm font-medium cursor-pointer">
-                    Enable Hints Globally
-                  </Label>
-                  <p className="text-xs text-muted-foreground">
-                    Enable hints for all games by default
-                  </p>
-                </div>
-                <Switch
-                  checked={globalHintsEnabled}
-                  onCheckedChange={handleToggleGlobalHints}
-                />
-              </div>
-
-              {/* Per-Game Hint Settings */}
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Per-Game Hint Settings</Label>
-                <p className="text-xs text-muted-foreground mb-3">
-                  Override global setting for specific games
+          {/* Games Settings - Only show on game pages */}
+          {(pageContext === 'wordle' || pageContext === 'crossword' || pageContext === 'wordsearch' || 
+            pageContext === 'sudoku' || pageContext === 'mathpuzzle' || pageContext === 'memorygame' || 
+            pageContext === 'minesweeper') && (
+            <>
+              <div className="space-y-4">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                  <Gamepad2 className="h-4 w-4" />
+                  {gameTypes.find(g => g.id === pageContext)?.name || 'Game'} Settings
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Configure hint settings for {gameTypes.find(g => g.id === pageContext)?.name || 'this game'}.
                 </p>
-                <div className="space-y-2">
-                  {gameTypes.map((game) => {
-                    const isEnabled = gameHints[game.id] ?? globalHintsEnabled ?? false;
-                    return (
-                      <div
-                        key={game.id}
-                        className="flex items-center justify-between p-2 rounded-lg border border-border/50 hover:bg-muted/30 transition-colors"
+                
+                <div className="space-y-4">
+                  {/* Global Hint Toggle */}
+                  <div className="flex items-center justify-between p-3 rounded-lg border">
+                    <div className="space-y-0.5">
+                      <Label className="text-sm font-medium cursor-pointer">
+                        Enable Hints Globally
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        Enable hints for all games by default
+                      </p>
+                    </div>
+                    <Switch
+                      checked={globalHintsEnabled}
+                      onCheckedChange={handleToggleGlobalHints}
+                    />
+                  </div>
+
+                  {/* Current Game Hint Setting */}
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium">
+                      {gameTypes.find(g => g.id === pageContext)?.name || 'Game'} Hints
+                    </Label>
+                    <p className="text-xs text-muted-foreground mb-3">
+                      Override global setting for this game
+                    </p>
+                    <div className="flex items-center justify-between p-2 rounded-lg border border-border/50 hover:bg-muted/30 transition-colors">
+                      <Label htmlFor={`hint-${pageContext}`} className="text-sm cursor-pointer flex-1">
+                        Enable hints for {gameTypes.find(g => g.id === pageContext)?.name || 'this game'}
+                      </Label>
+                      <Switch
+                        id={`hint-${pageContext}`}
+                        checked={gameHints[pageContext as GameType] ?? globalHintsEnabled ?? false}
+                        onCheckedChange={(checked) => handleToggleGameHints(pageContext as GameType, checked)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <Separator />
+            </>
+          )}
+
+          {/* Inventory Import/Export - Only show on inventory pages */}
+          {pageContext === 'inventory' && (
+            <>
+              <div className="space-y-4">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  {t("settings.importExport")}
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Export or import your inventory data
+                </p>
+
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <Label>{t("settings.importExport.export")}</Label>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={exportToJSON}
+                        className="flex-1"
+                        data-testid="button-export-json"
                       >
-                        <Label htmlFor={`hint-${game.id}`} className="text-sm cursor-pointer flex-1">
-                          {game.name}
-                        </Label>
+                        <FileJson className="h-4 w-4 mr-2" />
+                        JSON
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={exportToCSV}
+                        className="flex-1"
+                        data-testid="button-export-csv"
+                      >
+                        <FileSpreadsheet className="h-4 w-4 mr-2" />
+                        CSV
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>{t("settings.importExport.import")}</Label>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => handleImportClick("json")}
+                        className="flex-1"
+                        data-testid="button-import-json"
+                      >
+                        <Upload className="h-4 w-4 mr-2" />
+                        JSON
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => handleImportClick("csv")}
+                        className="flex-1"
+                        data-testid="button-import-csv"
+                      >
+                        <Upload className="h-4 w-4 mr-2" />
+                        CSV
+                      </Button>
+                    </div>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept={importFormat === "json" ? ".json" : ".csv"}
+                      onChange={handleFileChange}
+                      className="hidden"
+                      data-testid="input-import-file"
+                    />
+                  </div>
+                </div>
+              </div>
+              <Separator />
+            </>
+          )}
+
+          {/* Budget Import/Export - Only show on budget page */}
+          {pageContext === 'budget' && (
+            <>
+              <div className="space-y-4">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  Budget Import/Export
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Export or import your budget data
+                </p>
+
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <Label>Export</Label>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={handleBudgetExportJSON}
+                        className="flex-1"
+                      >
+                        <FileJson className="h-4 w-4 mr-2" />
+                        JSON
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={handleBudgetExportCSV}
+                        className="flex-1"
+                      >
+                        <FileSpreadsheet className="h-4 w-4 mr-2" />
+                        CSV
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Import</Label>
+                    <div className="space-y-3">
+                      <div className="flex gap-2">
+                        <Button
+                          variant={budgetImportFormat === "json" ? "default" : "outline"}
+                          onClick={() => setBudgetImportFormat("json")}
+                          className="flex-1"
+                        >
+                          <FileJson className="h-4 w-4 mr-2" />
+                          JSON
+                        </Button>
+                        <Button
+                          variant={budgetImportFormat === "csv" ? "default" : "outline"}
+                          onClick={() => setBudgetImportFormat("csv")}
+                          className="flex-1"
+                        >
+                          <FileSpreadsheet className="h-4 w-4 mr-2" />
+                          CSV
+                        </Button>
+                      </div>
+                      <div className="flex items-center justify-between space-x-2 p-3 rounded-lg border">
+                        <div className="space-y-0.5">
+                          <Label htmlFor="budget-import-merge" className="text-sm font-medium cursor-pointer">
+                            Merge with existing data
+                          </Label>
+                          <p className="text-xs text-muted-foreground">
+                            {budgetImportMerge ? "New data will be added to existing" : "Existing data will be replaced"}
+                          </p>
+                        </div>
                         <Switch
-                          id={`hint-${game.id}`}
-                          checked={isEnabled}
-                          onCheckedChange={(checked) => handleToggleGameHints(game.id, checked)}
+                          id="budget-import-merge"
+                          checked={budgetImportMerge}
+                          onCheckedChange={setBudgetImportMerge}
                         />
                       </div>
-                    );
-                  })}
+                      <Button
+                        variant="outline"
+                        onClick={() => budgetFileInputRef.current?.click()}
+                        className="w-full"
+                      >
+                        <Upload className="h-4 w-4 mr-2" />
+                        Choose File
+                      </Button>
+                      <input
+                        ref={budgetFileInputRef}
+                        type="file"
+                        accept={budgetImportFormat === "json" ? ".json" : ".csv"}
+                        onChange={handleBudgetFileChange}
+                        className="hidden"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-
-          <Separator />
-
-          <div className="space-y-4">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              {t("settings.importExport")}
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              {t("settings.importExport.description")}
-            </p>
-
-            <div className="space-y-3">
-              <div className="space-y-2">
-                <Label>{t("settings.importExport.export")}</Label>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={exportToJSON}
-                    className="flex-1"
-                    data-testid="button-export-json"
-                  >
-                    <FileJson className="h-4 w-4 mr-2" />
-                    JSON
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={exportToCSV}
-                    className="flex-1"
-                    data-testid="button-export-csv"
-                  >
-                    <FileSpreadsheet className="h-4 w-4 mr-2" />
-                    CSV
-                  </Button>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label>{t("settings.importExport.import")}</Label>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => handleImportClick("json")}
-                    className="flex-1"
-                    data-testid="button-import-json"
-                  >
-                    <Upload className="h-4 w-4 mr-2" />
-                    JSON
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => handleImportClick("csv")}
-                    className="flex-1"
-                    data-testid="button-import-csv"
-                  >
-                    <Upload className="h-4 w-4 mr-2" />
-                    CSV
-                  </Button>
-                </div>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept={importFormat === "json" ? ".json" : ".csv"}
-                  onChange={handleFileChange}
-                  className="hidden"
-                  data-testid="input-import-file"
-                />
-              </div>
-            </div>
-          </div>
+              <Separator />
+            </>
+          )}
 
           <Separator />
 

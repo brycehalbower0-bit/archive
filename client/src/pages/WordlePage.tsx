@@ -1,44 +1,134 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGameStats } from "@/hooks/use-game-stats";
+import { useGameSession, useStartGameSession, useMakeGameMove, useGetGameHint } from "@/hooks/use-game-session";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Play, Trophy, Flame, Target } from "lucide-react";
-import GameContainer from "@/components/games/GameContainer";
+import { Switch } from "@/components/ui/switch";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ArrowLeft, Play, Trophy, Flame, Target, Settings, ChevronDown, ChevronUp } from "lucide-react";
+import WordleGame from "@/components/games/WordleGame";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
+import { api } from "@shared/routes";
 import type { GameType, Difficulty } from "@shared/schema";
+
+interface GameSettings {
+  practiceDifficulty: Difficulty;
+  hintsEnabled: boolean;
+  autoSave: boolean;
+}
 
 export default function WordlePage() {
   const [, navigate] = useLocation();
   const { user } = useAuth();
   const { data: stats } = useGameStats();
-  const [mode, setMode] = useState<'daily' | 'practice' | null>(null);
-  const [difficulty, setDifficulty] = useState<Difficulty>('medium');
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [sessionId, setSessionId] = useState<number | null>(null);
+  const [showCompletionDialog, setShowCompletionDialog] = useState(false);
+  const [lastGameResult, setLastGameResult] = useState<{ won: boolean; attempts: number } | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const gameType: GameType = 'wordle';
   const gameStats = stats?.find(s => s.gameType === gameType);
   const gameName = 'Wordle';
 
-  // If mode is set, show the game
-  if (mode) {
-    return (
-      <GameContainer
-        gameType={gameType}
-        mode={mode}
-        difficulty={difficulty}
-      />
-    );
-  }
+  // Load settings from localStorage
+  const [settings, setSettings] = useState<GameSettings>(() => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem(`gameSettings_${gameType}`);
+      if (stored) {
+        try {
+          return JSON.parse(stored);
+        } catch (e) {
+          console.error('Failed to load settings:', e);
+        }
+      }
+    }
+    return {
+      practiceDifficulty: 'medium',
+      hintsEnabled: true,
+      autoSave: true,
+    };
+  });
+
+  // Save settings to localStorage
+  const updateSetting = <K extends keyof GameSettings>(key: K, value: GameSettings[K]) => {
+    const newSettings = { ...settings, [key]: value };
+    setSettings(newSettings);
+    localStorage.setItem(`gameSettings_${gameType}`, JSON.stringify(newSettings));
+  };
+
+  const startGame = useStartGameSession();
+  const { data: session, isLoading: sessionLoading } = useGameSession(sessionId);
+  const makeMove = useMakeGameMove(gameType);
+  const getHint = useGetGameHint();
+
+  // Start game session
+  const handleStartGame = (mode: 'daily' | 'practice') => {
+    if (!user) return;
+    
+    const difficulty = mode === 'practice' ? settings.practiceDifficulty : 'medium';
+    const puzzleDate = mode === 'daily' ? new Date().toISOString().split('T')[0] : undefined;
+    
+    startGame.mutate({
+      gameType,
+      mode,
+      difficulty,
+      puzzleDate,
+    }, {
+      onSuccess: (data) => {
+        setSessionId(data.id);
+      },
+    });
+  };
+
+  // Handle move
+  const handleMove = async (move: unknown) => {
+    if (!sessionId || !session) return;
+    
+    makeMove.mutate({ 
+      sessionId, 
+      move, 
+      currentState: session.state,
+      currentAttempts: session.attempts,
+      currentGuesses: session.guesses,
+      currentSession: session,
+    }, {
+      onSuccess: async (data) => {
+        if (data.won || data.lost) {
+          setLastGameResult({ won: data.won, attempts: data.session?.attempts || 0 });
+          setShowCompletionDialog(true);
+        }
+      },
+    });
+  };
+
+  // Handle hint
+  const handleHint = async () => {
+    if (!sessionId || !settings.hintsEnabled) return;
+    getHint.mutate(sessionId);
+  };
+
+  // Reset game
+  const handleReset = () => {
+    setSessionId(null);
+    setShowCompletionDialog(false);
+    setLastGameResult(null);
+  };
 
   return (
     <div className="min-h-screen bg-background p-4 sm:p-8">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/games")}>
+          <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
@@ -97,72 +187,177 @@ export default function WordlePage() {
           </div>
         )}
 
+        {/* Settings Panel */}
+        <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
+          <Card>
+            <CollapsibleTrigger className="w-full">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="flex items-center gap-2">
+                  <Settings className="h-5 w-5" />
+                  Game Settings
+                </CardTitle>
+                {settingsOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </CardHeader>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <CardContent className="space-y-4 pt-0">
+                <div className="space-y-2">
+                  <Label htmlFor="practice-difficulty">Practice Difficulty</Label>
+                  <Select
+                    value={settings.practiceDifficulty}
+                    onValueChange={(value) => updateSetting('practiceDifficulty', value as Difficulty)}
+                  >
+                    <SelectTrigger id="practice-difficulty">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="easy">Easy</SelectItem>
+                      <SelectItem value="medium">Medium</SelectItem>
+                      <SelectItem value="hard">Hard</SelectItem>
+                      <SelectItem value="expert">Expert</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="hints-enabled">Hints Enabled</Label>
+                    <CardDescription>
+                      Allow using hints during gameplay
+                    </CardDescription>
+                  </div>
+                  <Switch
+                    id="hints-enabled"
+                    checked={settings.hintsEnabled}
+                    onCheckedChange={(checked) => updateSetting('hintsEnabled', checked)}
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="auto-save">Auto-Save</Label>
+                    <CardDescription>
+                      Automatically save game progress
+                    </CardDescription>
+                  </div>
+                  <Switch
+                    id="auto-save"
+                    checked={settings.autoSave}
+                    onCheckedChange={(checked) => updateSetting('autoSave', checked)}
+                  />
+                </div>
+              </CardContent>
+            </CollapsibleContent>
+          </Card>
+        </Collapsible>
+
         {/* Play Options */}
-        <div className="grid md:grid-cols-2 gap-6">
-          {/* Daily Mode */}
+        {!session && (
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* Daily Mode */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Target className="h-5 w-5" />
+                  Daily Puzzle
+                </CardTitle>
+                <CardDescription>
+                  Play today's unique puzzle. One puzzle per day!
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button 
+                  className="w-full" 
+                  size="lg"
+                  onClick={() => handleStartGame('daily')}
+                  disabled={startGame.isPending}
+                >
+                  <Play className="h-4 w-4 mr-2" />
+                  Play Daily
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Practice Mode */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Target className="h-5 w-5" />
+                  Practice Mode
+                </CardTitle>
+                <CardDescription>
+                  Practice with unlimited random puzzles.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button 
+                  className="w-full" 
+                  size="lg"
+                  variant="outline"
+                  onClick={() => handleStartGame('practice')}
+                  disabled={startGame.isPending}
+                >
+                  <Play className="h-4 w-4 mr-2" />
+                  Start Practice
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Game Component */}
+        {session && (
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Target className="h-5 w-5" />
-                Daily Puzzle
-              </CardTitle>
-              <CardDescription>
-                Play today's unique puzzle. One puzzle per day!
-              </CardDescription>
+              <div className="flex items-center justify-between">
+                <CardTitle>
+                  {session.mode === 'daily' ? 'Daily Puzzle' : 'Practice Mode'}
+                  {session.difficulty && session.mode === 'practice' && (
+                    <Badge variant="outline" className="ml-2 capitalize">{session.difficulty}</Badge>
+                  )}
+                </CardTitle>
+                {!session.completed && (
+                  <Button variant="outline" size="sm" onClick={handleReset}>
+                    Exit Game
+                  </Button>
+                )}
+              </div>
             </CardHeader>
             <CardContent>
-              <Button 
-                className="w-full" 
-                size="lg"
-                onClick={() => setMode('daily')}
-              >
-                <Play className="h-4 w-4 mr-2" />
-                Play Daily
-              </Button>
+              <WordleGame 
+                session={session} 
+                onMove={handleMove}
+                onHint={settings.hintsEnabled ? handleHint : undefined}
+                disabled={session.completed}
+              />
             </CardContent>
           </Card>
+        )}
 
-          {/* Practice Mode */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Target className="h-5 w-5" />
-                Practice Mode
-              </CardTitle>
-              <CardDescription>
-                Practice with unlimited random puzzles. Choose your difficulty.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="practice-difficulty">Difficulty</Label>
-                <Select
-                  value={difficulty}
-                  onValueChange={(value) => setDifficulty(value as Difficulty)}
-                >
-                  <SelectTrigger id="practice-difficulty">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="easy">Easy</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="hard">Hard</SelectItem>
-                    <SelectItem value="expert">Expert</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <Button 
-                className="w-full" 
-                size="lg"
-                variant="outline"
-                onClick={() => setMode('practice')}
-              >
-                <Play className="h-4 w-4 mr-2" />
-                Start Practice
+        {/* Completion Dialog */}
+        <Dialog open={showCompletionDialog} onOpenChange={setShowCompletionDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                {lastGameResult?.won ? 'Congratulations!' : 'Game Over'}
+              </DialogTitle>
+              <DialogDescription>
+                {lastGameResult?.won 
+                  ? `You solved it in ${lastGameResult.attempts} attempt${lastGameResult.attempts !== 1 ? 's' : ''}!`
+                  : 'Better luck next time!'}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={handleReset}>
+                New Game
               </Button>
-            </CardContent>
-          </Card>
-        </div>
+              <Button onClick={() => {
+                setShowCompletionDialog(false);
+                handleReset();
+              }}>
+                Done
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );

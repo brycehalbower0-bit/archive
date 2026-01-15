@@ -3,7 +3,8 @@ import { api, buildUrl } from "@shared/routes";
 import { useToast } from "./use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useGameLogic } from "./use-game-logic";
-import type { GameType, GameMode, Difficulty } from "@shared/schema";
+import { useDebouncedSync } from "./use-debounced-sync";
+import type { GameType, GameMode, Difficulty, GameSession } from "@shared/schema";
 
 export function useGameSessions(filters?: { gameType?: GameType; mode?: GameMode; puzzleDate?: string }) {
   return useQuery({
@@ -81,14 +82,16 @@ export function useMakeGameMove(gameType: GameType) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { validateMove, processMove } = useGameLogic(gameType);
+  const { queueSync, flushSync } = useDebouncedSync();
 
   return useMutation({
-    mutationFn: async ({ sessionId, move, currentState, currentAttempts, currentGuesses }: { 
+    mutationFn: async ({ sessionId, move, currentState, currentAttempts, currentGuesses, currentSession }: { 
       sessionId: number; 
       move: unknown;
       currentState: Record<string, unknown>;
       currentAttempts?: number;
       currentGuesses?: unknown[];
+      currentSession?: GameSession;
     }) => {
       // Validate move client-side first
       const validation = await validateMove(currentState, move);
@@ -106,45 +109,63 @@ export function useMakeGameMove(gameType: GameType) {
       
       // Calculate attempts
       const attempts = (currentAttempts ?? 0) + 1;
-      
-      // Send updated state to server
-      const url = buildUrl(api.games.sessions.update.path, { sessionId });
-      
-      // Send both move (for backward compatibility) and state (for new flow)
-      const res = await apiRequest("PUT", url, { 
-        move, // Keep for backward compatibility during migration
-        state: result.newState, // New: send processed state
+      const completed = result.won || result.lost || false;
+      const won = result.won || false;
+      const completedAt = (result.won || result.lost) ? new Date().toISOString() : null;
+
+      // OPTIMISTIC UPDATE: Update cache immediately before API call
+      if (currentSession) {
+        const optimisticSession: GameSession = {
+          ...currentSession,
+          state: result.newState,
+          guesses: updatedGuesses,
+          attempts,
+          completed,
+          won,
+          completedAt,
+        };
+        
+        queryClient.setQueryData(
+          [api.games.sessions.get.path, sessionId],
+          optimisticSession
+        );
+      }
+
+      // Queue sync to server (debounced, fire-and-forget)
+      queueSync({
+        sessionId,
+        state: result.newState,
         guesses: updatedGuesses,
         attempts,
-        completed: result.won || result.lost || false,
-        won: result.won || false,
-        completedAt: (result.won || result.lost) ? new Date().toISOString() : null,
+        completed,
+        won,
+        completedAt,
+        timestamp: Date.now(),
       });
-      
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed to make move");
+
+      // If game is completed, flush sync immediately
+      if (completed) {
+        flushSync();
       }
-      
-      const serverResponse = await res.json();
-      
-      // Return result with client-processed data
+
+      // Return optimistic result immediately (don't wait for server)
       return {
-        ...serverResponse,
+        session: currentSession ? {
+          ...currentSession,
+          state: result.newState,
+          guesses: updatedGuesses,
+          attempts,
+          completed,
+          won,
+          completedAt,
+        } : currentSession,
         feedback: result.feedback,
         won: result.won,
         lost: result.lost,
       };
     },
-    onSuccess: (data, variables) => {
-      // Optimistically update the session in cache for instant feedback
-      queryClient.setQueryData(
-        [api.games.sessions.get.path, variables.sessionId],
-        data.session
-      );
-      
-      // Also invalidate to ensure we have the latest data
-      queryClient.invalidateQueries({ queryKey: [api.games.sessions.get.path, variables.sessionId] });
+    onSuccess: (data) => {
+      // Invalidate queries in background to sync with server eventually
       queryClient.invalidateQueries({ queryKey: [api.games.sessions.list.path] });
       
       if (data.won) {
@@ -154,6 +175,8 @@ export function useMakeGameMove(gameType: GameType) {
       }
     },
     onError: (error: any) => {
+      // Revert optimistic update on error
+      queryClient.invalidateQueries({ queryKey: [api.games.sessions.get.path] });
       toast({
         title: "Invalid Move",
         description: error.message || "Invalid move",
