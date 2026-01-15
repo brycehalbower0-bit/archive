@@ -235,15 +235,44 @@ export class MinesweeperGame implements ClientGameBase {
       }
     }
     
+    // Extract new properties from metadata
+    const mineCountRange = puzzle.metadata?.mineCountRange as { min: number; max: number } | undefined;
+    const mineCountHidden = (puzzle.metadata?.mineCountHidden as boolean) ?? false;
+    const actualMineCount = (puzzle.metadata?.actualMineCount as number) ?? solution.totalMines;
+    const hiddenNumbersPercentage = (puzzle.metadata?.hiddenNumbersPercentage as number) ?? 0;
+    const ensureWinnable = (puzzle.metadata?.ensureWinnable as boolean) ?? false;
+    const requireAdvancedLogic = (puzzle.metadata?.requireAdvancedLogic as boolean) ?? false;
+    const minLogicalSteps = (puzzle.metadata?.minLogicalSteps as number) ?? 0;
+    const noObviousMoves = (puzzle.metadata?.noObviousMoves as boolean) ?? false;
+    const limitedFlags = (puzzle.metadata?.limitedFlags as boolean) ?? false;
+    const maxFlags = (puzzle.metadata?.maxFlags as number) ?? solution.totalMines;
+    const flagPenalty = (puzzle.metadata?.flagPenalty as boolean) ?? false;
+    const sequentialReveal = (puzzle.metadata?.sequentialReveal as boolean) ?? false;
+    
     const state: MinesweeperState = {
       grid,
       rows,
       cols,
-      totalMines: solution.totalMines,
+      totalMines: actualMineCount, // Use actual mine count
       flagsPlaced: 0,
       cellsRevealed,
       gameStarted,
       firstClick,
+      puzzleId: puzzle.puzzleId,
+      // Mine count settings
+      mineCountRange,
+      mineCountHidden,
+      actualMineCount,
+      // Logical thinking settings
+      hiddenNumbersPercentage,
+      ensureWinnable,
+      requireAdvancedLogic,
+      minLogicalSteps,
+      noObviousMoves,
+      limitedFlags,
+      maxFlags,
+      flagPenalty,
+      sequentialReveal,
     };
     
     return state;
