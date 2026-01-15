@@ -138,6 +138,17 @@ export class MinesweeperGame implements IGame {
       },
     };
     
+    // Log metadata for debugging
+    console.log('[MINESWEEPER] Puzzle metadata:', {
+      puzzleId,
+      hiddenNumbersPercentage,
+      ensureWinnable,
+      requireAdvancedLogic,
+      limitedFlags,
+      maxFlags,
+      sequentialReveal,
+    });
+    
     // Validate puzzle structure
     if (!puzzle.solution || !puzzle.solution.rows || !puzzle.solution.cols || puzzle.solution.totalMines === undefined) {
       console.error('[MINESWEEPER] Invalid puzzle structure generated:', puzzle);
@@ -765,15 +776,35 @@ export class MinesweeperGame implements IGame {
     }
     
     // Get logical thinking settings from puzzle metadata if available
-    const hiddenNumbersPercentage = (puzzle.metadata?.hiddenNumbersPercentage as number) || 0;
-    const ensureWinnable = (puzzle.metadata?.ensureWinnable as boolean) || false;
-    const requireAdvancedLogic = (puzzle.metadata?.requireAdvancedLogic as boolean) || false;
-    const minLogicalSteps = (puzzle.metadata?.minLogicalSteps as number) || 0;
-    const noObviousMoves = (puzzle.metadata?.noObviousMoves as boolean) || false;
-    const limitedFlags = (puzzle.metadata?.limitedFlags as boolean) || false;
-    const maxFlags = (puzzle.metadata?.maxFlags as number) || solution.totalMines;
-    const flagPenalty = (puzzle.metadata?.flagPenalty as boolean) || false;
-    const sequentialReveal = (puzzle.metadata?.sequentialReveal as boolean) || false;
+    // Also check customSettings as fallback (for direct calls)
+    const hiddenNumbersPercentage = (puzzle.metadata?.hiddenNumbersPercentage as number) ?? (customSettings?.hiddenNumbersPercentage as number) ?? 0;
+    const ensureWinnable = (puzzle.metadata?.ensureWinnable as boolean) ?? (customSettings?.ensureWinnable as boolean) ?? false;
+    const requireAdvancedLogic = (puzzle.metadata?.requireAdvancedLogic as boolean) ?? (customSettings?.requireAdvancedLogic as boolean) ?? false;
+    const minLogicalSteps = (puzzle.metadata?.minLogicalSteps as number) ?? (customSettings?.minLogicalSteps as number) ?? 0;
+    const noObviousMoves = (puzzle.metadata?.noObviousMoves as boolean) ?? (customSettings?.noObviousMoves as boolean) ?? false;
+    const limitedFlags = (puzzle.metadata?.limitedFlags as boolean) ?? (customSettings?.limitedFlags as boolean) ?? false;
+    const maxFlags = (puzzle.metadata?.maxFlags as number) ?? (customSettings?.maxFlags as number) ?? solution.totalMines;
+    const flagPenalty = (puzzle.metadata?.flagPenalty as boolean) ?? (customSettings?.flagPenalty as boolean) ?? false;
+    const sequentialReveal = (puzzle.metadata?.sequentialReveal as boolean) ?? (customSettings?.sequentialReveal as boolean) ?? false;
+    
+    // Log settings for debugging
+    console.log('[MINESWEEPER] Initial state settings:', {
+      fromMetadata: {
+        hiddenNumbersPercentage: puzzle.metadata?.hiddenNumbersPercentage,
+        ensureWinnable: puzzle.metadata?.ensureWinnable,
+        sequentialReveal: puzzle.metadata?.sequentialReveal,
+      },
+      fromCustomSettings: {
+        hiddenNumbersPercentage: customSettings?.hiddenNumbersPercentage,
+        ensureWinnable: customSettings?.ensureWinnable,
+        sequentialReveal: customSettings?.sequentialReveal,
+      },
+      final: {
+        hiddenNumbersPercentage,
+        ensureWinnable,
+        sequentialReveal,
+      },
+    });
     
     const state: MinesweeperState = {
       grid,
