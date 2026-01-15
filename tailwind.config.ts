@@ -154,6 +154,15 @@ export default {
           "50%": { backgroundPosition: "100px 0" },
           "100%": { backgroundPosition: "1000px 0" },
         },
+        "notebook-write": {
+          "0%": { opacity: "0", transform: "translateY(4px)" },
+          "50%": { opacity: "0.8" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        "notebook-appear": {
+          "0%": { opacity: "0", transform: "translateY(8px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -171,6 +180,8 @@ export default {
         "organic-pulse": "organic-pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite",
         "organic-float": "organic-float 4s ease-in-out infinite",
         "shimmer-organic": "shimmer-organic 2.5s cubic-bezier(0.4, 0, 0.2, 1) infinite",
+        "notebook-write": "notebook-write 0.6s cubic-bezier(0.25, 0.1, 0.25, 1) forwards",
+        "notebook-appear": "notebook-appear 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards",
       },
     },
   },

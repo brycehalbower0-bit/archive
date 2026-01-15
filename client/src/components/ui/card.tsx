@@ -1,7 +1,7 @@
 import * as React from "react"
 import { motion } from "framer-motion"
 import { useHoverAnimation } from "@/hooks/use-animations"
-import { smoothSpring } from "@/lib/motion-presets"
+import { extraSmoothSpring } from "@/lib/motion-presets"
 import { cn } from "@/lib/utils"
 
 const Card = React.forwardRef<
@@ -12,7 +12,7 @@ const Card = React.forwardRef<
   
   const cardClasses = cn(
     "shadcn-card rounded-2xl border bg-card border-card-border/50 text-card-foreground shadow-sm",
-    "texture-paper transition-all duration-300",
+    "texture-paper transition-all duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1)]",
     enableHover && "hover:shadow-md hover:border-card-border",
     className
   )
@@ -23,7 +23,7 @@ const Card = React.forwardRef<
         ref={ref}
         className={cardClasses}
         style={{ scale: hoverAnimation.scale }}
-        transition={smoothSpring}
+        transition={extraSmoothSpring}
         onMouseEnter={onMouseEnter || hoverAnimation.onMouseEnter}
         onMouseLeave={onMouseLeave || hoverAnimation.onMouseLeave}
         {...props}

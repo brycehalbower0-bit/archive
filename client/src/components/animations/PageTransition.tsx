@@ -5,7 +5,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "wouter";
-import { pageTransition } from "@/lib/motion-presets";
+import { smoothPageTransition } from "@/lib/motion-presets";
 import { getAccessibleTransition } from "@/lib/animations";
 
 interface PageTransitionProps {
@@ -20,10 +20,10 @@ export function PageTransition({ children, className }: PageTransitionProps) {
     <AnimatePresence mode="wait">
       <motion.div
         key={location}
-        initial={pageTransition.initial}
-        animate={pageTransition.animate}
-        exit={pageTransition.exit}
-        transition={getAccessibleTransition(pageTransition.transition)}
+        initial={smoothPageTransition.initial}
+        animate={smoothPageTransition.animate}
+        exit={smoothPageTransition.exit}
+        transition={getAccessibleTransition(smoothPageTransition.transition)}
         className={className}
       >
         {children}

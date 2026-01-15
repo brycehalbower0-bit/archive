@@ -5,6 +5,7 @@ import { type Item } from "@shared/schema";
 import { ItemFormModal } from "@/components/ItemFormModal";
 import { StatCard } from "@/components/StatCard";
 import { usePreferences } from "@/contexts/PreferencesContext";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -180,7 +181,7 @@ function TagManager({ tags, allTags, onAddTag, onRemoveTag, quickEditMode }: Tag
 
 export default function Dashboard() {
   const [, navigate] = useLocation();
-  const { t } = usePreferences();
+  const { t, uiStyle } = usePreferences();
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("newest");
   const [quickEditMode, setQuickEditMode] = useState(false);
@@ -319,7 +320,10 @@ export default function Dashboard() {
         </div>
 
         {/* Main Content Card */}
-        <div className="bg-white/60 dark:bg-zinc-900/40 backdrop-blur-xl border border-white/20 dark:border-white/5 rounded-3xl shadow-xl overflow-hidden flex flex-col min-h-[500px]">
+        <div className={cn(
+          "bg-white/60 dark:bg-zinc-900/40 backdrop-blur-xl border border-white/20 dark:border-white/5 rounded-3xl shadow-xl overflow-hidden flex flex-col min-h-[500px]",
+          uiStyle === "notebook" && "notebook-ruled notebook-shadow"
+        )}>
           
           {/* Toolbar */}
           <div className="p-6 border-b border-border/40 flex flex-col sm:flex-row gap-4 justify-between items-center">

@@ -10,6 +10,7 @@ import { Package, Loader2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { usePreferences } from "@/contexts/PreferencesContext";
+import { cn } from "@/lib/utils";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");
@@ -21,7 +22,7 @@ export default function LoginPage() {
   const { login, signup, loginWithGoogle, refetch: refetchUser } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
-  const { t } = usePreferences();
+  const { t, uiStyle } = usePreferences();
 
   // Handle OAuth callback - use ref to prevent double execution
   const [hasProcessedCode, setHasProcessedCode] = useState(false);
@@ -168,7 +169,10 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-      <Card className="w-full max-w-md">
+      <Card className={cn(
+        "w-full max-w-md",
+        uiStyle === "notebook" && "notebook-shadow"
+      )}>
         <CardHeader className="text-center space-y-2">
           <div className="flex justify-center">
             <div className="p-3 rounded-full bg-primary/10">

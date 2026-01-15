@@ -2,7 +2,7 @@ import * as React from "react"
 import { motion } from "framer-motion"
 
 import { cn } from "@/lib/utils"
-import { smoothSpring } from "@/lib/motion-presets"
+import { extraSmoothSpring } from "@/lib/motion-presets"
 
 const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
   ({ className, type, ...props }, ref) => {
@@ -15,7 +15,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
         animate={{
           scale: isFocused ? 1.01 : 1,
         }}
-        transition={smoothSpring}
+        transition={extraSmoothSpring}
       >
         <input
           type={type}
@@ -24,7 +24,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
             "file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground",
             "placeholder:text-muted-foreground",
             "texture-input",
-            "transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
+            "transition-all duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1)]",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
             "focus-visible:border-ring focus-visible:shadow-md focus-visible:shadow-ring/20",
             "hover:border-input/80 hover:shadow-sm",
@@ -49,7 +49,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.4, ease: [0.25, 0.1, 0.25, 1] }}
             style={{
               background: `radial-gradient(circle at center, hsl(var(--ring)) 0%, transparent 70%)`,
             }}

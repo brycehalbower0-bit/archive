@@ -4,6 +4,7 @@ import { useTranslation as useI18nTranslation } from "@/lib/i18n";
 export type ThemeMode = "light" | "dark" | "system";
 export type UIScale = "small" | "medium" | "large";
 export type Language = "en" | "de" | "es";
+export type UIStyle = "default" | "notebook";
 
 export interface CustomColors {
   primary: string;
@@ -15,6 +16,7 @@ interface Preferences {
   themeMode: ThemeMode;
   uiScale: UIScale;
   language: Language;
+  uiStyle: UIStyle;
   customColors: CustomColors | null;
 }
 
@@ -22,6 +24,7 @@ interface PreferencesContextType extends Preferences {
   setThemeMode: (mode: ThemeMode) => void;
   setUIScale: (scale: UIScale) => void;
   setLanguage: (language: Language) => void;
+  setUIStyle: (style: UIStyle) => void;
   setCustomColors: (colors: CustomColors | null) => void;
   resetToDefaults: () => void;
   t: (key: import("@/lib/i18n").TranslationKey) => string;
@@ -31,6 +34,7 @@ const defaultPreferences: Preferences = {
   themeMode: "system",
   uiScale: "medium",
   language: "en",
+  uiStyle: "default",
   customColors: null,
 };
 
@@ -70,6 +74,24 @@ function isValidHSL(value: string): boolean {
   if (!value || !value.trim()) return false;
   const hslPattern = /^\d{1,3}\s+\d{1,3}%\s+\d{1,3}%$/;
   return hslPattern.test(value.trim());
+}
+
+function applyUIStyle(style: UIStyle) {
+  const root = document.documentElement;
+  
+  if (style === "notebook") {
+    root.classList.add("notebook-style");
+    // Update font families for notebook style
+    root.style.setProperty("--font-display", "'Kalam', 'Architects Daughter', cursive");
+    root.style.setProperty("--font-body", "'Kalam', 'Architects Daughter', cursive");
+    root.style.setProperty("--font-sans", "'Kalam', 'Architects Daughter', cursive");
+  } else {
+    root.classList.remove("notebook-style");
+    // Reset to default fonts
+    root.style.removeProperty("--font-display");
+    root.style.removeProperty("--font-body");
+    root.style.removeProperty("--font-sans");
+  }
 }
 
 function applyCustomColors(colors: CustomColors | null) {
@@ -146,6 +168,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     applyTheme(preferences.themeMode);
     applyUIScale(preferences.uiScale);
     applyLanguage(preferences.language);
+    applyUIStyle(preferences.uiStyle);
     applyCustomColors(preferences.customColors);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
   }, [preferences]);
@@ -171,6 +194,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setPreferences((prev) => ({ ...prev, language }));
   };
 
+  const setUIStyle = (style: UIStyle) => {
+    setPreferences((prev) => ({ ...prev, uiStyle: style }));
+  };
+
   const setCustomColors = (colors: CustomColors | null) => {
     setPreferences((prev) => ({ ...prev, customColors: colors }));
   };
@@ -188,6 +215,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         setThemeMode,
         setUIScale,
         setLanguage,
+        setUIStyle,
         setCustomColors,
         resetToDefaults,
         t,

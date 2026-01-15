@@ -28,13 +28,33 @@ export const smoothSpring: Spring = {
 };
 
 /**
+ * Ultra smooth transition - longer duration with refined easing
+ * Perfect for major transitions and page changes
+ */
+export const ultraSmoothTransition: Transition = {
+  type: "tween",
+  ease: [0.25, 0.1, 0.25, 1], // Custom cubic bezier for ultra smooth feel
+  duration: 0.6,
+};
+
+/**
+ * Fluid transition - very smooth and gentle
+ * Ideal for page transitions and large movements
+ */
+export const fluidTransition: Transition = {
+  type: "tween",
+  ease: [0.4, 0, 0.2, 1], // Smooth ease-in-out curve
+  duration: 0.8,
+};
+
+/**
  * Natural ease-in-out - for transitions and page changes
  * Human-like timing curve
  */
 export const naturalEase: Transition = {
   type: "tween",
   ease: [0.4, 0, 0.2, 1], // Custom cubic bezier for natural feel
-  duration: 0.4,
+  duration: 0.5, // Increased from 0.4s for smoother feel
 };
 
 /**
@@ -57,6 +77,17 @@ export const slowSmooth: Spring = {
   stiffness: 100,
   damping: 20,
   mass: 1.2,
+};
+
+/**
+ * Extra smooth spring - very low stiffness for ultra-smooth animations
+ * Perfect for subtle movements and organic feel
+ */
+export const extraSmoothSpring: Spring = {
+  type: "spring",
+  stiffness: 150,
+  damping: 28,
+  mass: 1.0,
 };
 
 /**
@@ -93,6 +124,17 @@ export const pageTransition = {
   animate: { opacity: 1, y: 0 },
   exit: { opacity: 0, y: -8 },
   transition: naturalEase,
+};
+
+/**
+ * Smooth page transition - longer duration with gentler motion
+ * Enhanced version for smoother page changes
+ */
+export const smoothPageTransition = {
+  initial: { opacity: 0, y: 12 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -12 },
+  transition: fluidTransition,
 };
 
 /**
