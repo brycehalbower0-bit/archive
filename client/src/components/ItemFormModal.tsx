@@ -165,7 +165,8 @@ export function ItemFormModal({ open, onOpenChange, itemToEdit }: ItemFormModalP
                       placeholder="Enter details about this item..." 
                       data-testid="input-description"
                       className="resize-none glass-input rounded-xl min-h-[80px]" 
-                      {...field} 
+                      {...field}
+                      value={field.value ?? ''}
                     />
                   </FormControl>
                   <FormMessage />

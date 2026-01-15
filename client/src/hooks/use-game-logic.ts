@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { gameRegistry } from "@/lib/games/registry";
-import type { GameType } from "@shared/schema";
+import type { GameType, Difficulty } from "@shared/schema";
 
 /**
  * Hook for client-side game logic.
@@ -63,7 +63,7 @@ export function useGameLogic(gameType: GameType) {
     (puzzle: {
       puzzleId: string;
       solution: unknown;
-      difficulty: string;
+      difficulty: Difficulty;
       config: Record<string, unknown>;
       metadata?: Record<string, unknown>;
     }) => {

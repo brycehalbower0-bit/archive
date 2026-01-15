@@ -141,7 +141,8 @@ export function ToolSettingsProvider({ children }: { children: ReactNode }) {
   const getSetting = <T,>(toolId: ToolId, key: string, defaultValue?: T): T => {
     const toolSettings = settings.get(toolId);
     if (!toolSettings) return defaultValue as T;
-    return (toolSettings.settings[key] as T) ?? defaultValue;
+    const value = toolSettings.settings[key] as T | undefined;
+    return value ?? (defaultValue as T);
   };
 
   const updateSettings = async (toolId: ToolId, newSettings: Record<string, unknown>) => {

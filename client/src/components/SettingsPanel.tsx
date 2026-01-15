@@ -548,8 +548,11 @@ export function SettingsPanel() {
                   name: categoryName,
                   type: type === "income" ? "income" : "expense",
                 });
-                category = await res.json();
-                existingCategories.push(category);
+                const newCategory = await res.json();
+                if (newCategory) {
+                  category = newCategory;
+                  existingCategories.push(category);
+                }
               } catch (err) {
                 console.error("Failed to create category:", err);
               }
@@ -570,8 +573,11 @@ export function SettingsPanel() {
                       categoryId,
                       name: subCategoryName,
                     });
-                    subCategory = await res.json();
-                    existingSubCategories.push(subCategory);
+                    const newSubCategory = await res.json();
+                    if (newSubCategory) {
+                      subCategory = newSubCategory;
+                      existingSubCategories.push(subCategory);
+                    }
                   } catch (err) {
                     console.error("Failed to create subcategory:", err);
                   }

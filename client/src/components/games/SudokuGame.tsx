@@ -46,7 +46,7 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
   }
   
   const state: SudokuState = {
-    grid: Array.isArray(rawState.grid) ? rawState.grid : initialGrid.map(row => [...row]),
+    grid: Array.isArray(rawState.grid) ? rawState.grid : initialGrid.map((row: number[]) => [...row]),
     givenNumbers: rawState.givenNumbers || 36,
     initialGrid,
     userGrid,

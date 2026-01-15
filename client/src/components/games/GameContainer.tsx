@@ -262,15 +262,17 @@ export default function GameContainer({
       currentGuesses: session.guesses,
     }, {
       onSuccess: async (data) => {
-        if (data.won || data.lost) {
+        if ((data.won ?? false) || (data.lost ?? false)) {
           // If in practice mode, show completion dialog and allow next game
           if (mode === 'practice') {
-            setLastGameResult({ won: data.won, attempts: data.session.attempts });
-            const newWins = data.won ? practiceScore.wins + 1 : practiceScore.wins;
-            const newLosses = data.lost ? practiceScore.losses + 1 : practiceScore.losses;
+            const won = data.won ?? false;
+            const attempts = data.session?.attempts ?? 0;
+            setLastGameResult({ won, attempts });
+            const newWins = won ? practiceScore.wins + 1 : practiceScore.wins;
+            const newLosses = (data.lost ?? false) ? practiceScore.losses + 1 : practiceScore.losses;
             const nextDifficulty = calculateNextDifficulty(
               practiceScore.currentDifficulty,
-              data.won,
+              won,
               newWins,
               newLosses
             );
@@ -281,8 +283,8 @@ export default function GameContainer({
             completeGauntletGame.mutate({
               gauntletId,
               gameOrder,
-              won: data.won,
-              attempts: data.session.attempts,
+              won: data.won ?? false,
+              attempts: data.session?.attempts ?? 0,
             }, {
               onSuccess: () => {
                 // Navigate back to gauntlet page

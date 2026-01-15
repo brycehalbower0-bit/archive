@@ -14,6 +14,7 @@ const gameNames: Record<GameType, string> = {
   sudoku: 'Sudoku',
   mathpuzzle: 'Math Puzzle',
   memorygame: 'Memory Game',
+  minesweeper: 'Minesweeper',
 };
 
 const difficultyColors: Record<Difficulty, string> = {
@@ -77,7 +78,7 @@ export default function DailyGauntlet() {
         <div className="space-y-4">
           <h2 className="text-xl font-semibold">Games</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {gauntlet.games.map((game, index) => {
+            {gauntlet.games.map((game: { gameType: GameType; difficulty: Difficulty; order: number; completed: boolean; won?: boolean; attempts?: number }, index: number) => {
               const isPreviousCompleted = index === 0 || gauntlet.games[index - 1].completed;
               const canPlay = isPreviousCompleted && !game.completed && !gauntlet.completed;
 
