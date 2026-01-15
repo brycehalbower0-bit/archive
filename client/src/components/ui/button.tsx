@@ -53,7 +53,7 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, onMouseDown, onMouseUp, onMouseLeave, onTouchStart, onTouchEnd, ...props }, ref) => {
     const microInteraction = useMicroInteraction()
     const organicRadius = React.useMemo(() => {
       if (variant === "organic") {
@@ -82,7 +82,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           ...(organicRadius ? { borderRadius: organicRadius } : {})
         }}
         transition={gentleBounce}
-        {...microInteraction}
+        onMouseDown={onMouseDown || microInteraction.onMouseDown}
+        onMouseUp={onMouseUp || microInteraction.onMouseUp}
+        onMouseLeave={onMouseLeave || microInteraction.onMouseLeave}
+        onTouchStart={onTouchStart || microInteraction.onTouchStart}
+        onTouchEnd={onTouchEnd || microInteraction.onTouchEnd}
         {...props}
       />
     )

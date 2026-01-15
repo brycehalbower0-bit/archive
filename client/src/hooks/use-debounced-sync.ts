@@ -30,7 +30,7 @@ export function useDebouncedSync() {
   const syncToServer = useCallback(async (sync: PendingSync, retryCount = 0): Promise<void> => {
     try {
       const url = buildUrl(api.games.sessions.update.path, { sessionId: sync.sessionId });
-      const res = await apiRequest("PUT", url, {
+      await apiRequest("PUT", url, {
         state: sync.state,
         guesses: sync.guesses,
         attempts: sync.attempts,
@@ -38,11 +38,7 @@ export function useDebouncedSync() {
         won: sync.won,
         completedAt: sync.completedAt,
       });
-
-      if (!res.ok) {
-        throw new Error(`Sync failed: ${res.status}`);
-      }
-
+      // apiRequest already throws on error, so if we get here, sync was successful
       // Success - remove from pending
       pendingSyncs.current.delete(sync.sessionId);
     } catch (error) {

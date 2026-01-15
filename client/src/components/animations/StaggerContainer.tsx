@@ -6,7 +6,7 @@
 import { motion } from "framer-motion";
 import { staggerContainer, staggerItem } from "@/lib/animations";
 import { getAccessibleTransition } from "@/lib/animations";
-import { naturalStagger } from "@/lib/motion-presets";
+import { naturalStagger, smoothSpring } from "@/lib/motion-presets";
 
 interface StaggerContainerProps {
   children: React.ReactNode;
@@ -52,7 +52,7 @@ export function StaggerItem({ children, className }: StaggerItemProps) {
   return (
     <motion.div
       variants={staggerItem}
-      transition={getAccessibleTransition(staggerItem.transition)}
+      transition={getAccessibleTransition(smoothSpring)}
       className={className}
     >
       {children}

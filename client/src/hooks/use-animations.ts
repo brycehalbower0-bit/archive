@@ -15,7 +15,7 @@ export function useHoverAnimation(scale: number = 1.05) {
   const [isHovered, setIsHovered] = useState(false);
   const motionValue = useMotionValue(1);
   const spring = useSpring(motionValue, gentleBounce);
-  const scaleValue = useTransform(spring, [1, scale]);
+  const scaleValue = useTransform(spring, (value) => value);
 
   const handleMouseEnter = useCallback(() => {
     if (!prefersReducedMotion()) {
@@ -111,7 +111,7 @@ export function useMicroInteraction() {
   const [isPressed, setIsPressed] = useState(false);
   const motionValue = useMotionValue(1);
   const spring = useSpring(motionValue, gentleBounce);
-  const scale = useTransform(spring, [0.95, 1]);
+  const scale = useTransform(spring, (value) => value);
 
   const handlePressStart = useCallback(() => {
     if (!prefersReducedMotion()) {
@@ -145,7 +145,7 @@ export function useIconAnimation() {
   const [isAnimating, setIsAnimating] = useState(false);
   const motionValue = useMotionValue(1);
   const spring = useSpring(motionValue, gentleBounce);
-  const scale = useTransform(spring, [1, 1.2, 1]);
+  const scale = useTransform(spring, (value) => value);
 
   const animate = useCallback(() => {
     if (!prefersReducedMotion()) {

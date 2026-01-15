@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 const Card = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & { enableHover?: boolean }
->(({ className, enableHover = false, ...props }, ref) => {
+>(({ className, enableHover = false, onMouseEnter, onMouseLeave, ...props }, ref) => {
   const hoverAnimation = enableHover ? useHoverAnimation(1.02) : null
   
   const cardClasses = cn(
@@ -24,7 +24,8 @@ const Card = React.forwardRef<
         className={cardClasses}
         style={{ scale: hoverAnimation.scale }}
         transition={smoothSpring}
-        {...hoverAnimation}
+        onMouseEnter={onMouseEnter || hoverAnimation.onMouseEnter}
+        onMouseLeave={onMouseLeave || hoverAnimation.onMouseLeave}
         {...props}
       />
     )

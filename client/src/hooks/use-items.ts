@@ -14,18 +14,39 @@ export function useItems(search?: string) {
     queryKey: [api.items.list.path, search],
     queryFn: async () => {
       logAction('FETCH_ITEMS', 'start', { search });
-      const url = search 
-        ? buildUrl(api.items.list.path) + `?search=${encodeURIComponent(search)}`
-        : api.items.list.path;
-      
-      const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) {
-        logAction('FETCH_ITEMS', 'error', { status: res.status });
-        throw new Error("Failed to fetch items");
+      try {
+        const url = search 
+          ? buildUrl(api.items.list.path) + `?search=${encodeURIComponent(search)}`
+          : api.items.list.path;
+        
+        const res = await fetch(url, { 
+          credentials: "include",
+          cache: "no-store",
+        });
+        
+        if (!res.ok) {
+          let errorMessage = "Failed to fetch items";
+          try {
+            const errorData = await res.json();
+            errorMessage = errorData.message || errorMessage;
+          } catch {
+            // If JSON parsing fails, use default message
+          }
+          logAction('FETCH_ITEMS', 'error', { status: res.status, message: errorMessage });
+          throw new Error(errorMessage);
+        }
+        
+        const json = await res.json();
+        const data = api.items.list.responses[200].parse(json);
+        logAction('FETCH_ITEMS', 'success', { count: data.length });
+        return data;
+      } catch (error) {
+        if (error instanceof TypeError && error.message.includes("fetch")) {
+          logAction('FETCH_ITEMS', 'error', { network: true });
+          throw new Error("Network error: Unable to connect to server");
+        }
+        throw error;
       }
-      const data = api.items.list.responses[200].parse(await res.json());
-      logAction('FETCH_ITEMS', 'success', { count: data.length });
-      return data;
     },
   });
 }

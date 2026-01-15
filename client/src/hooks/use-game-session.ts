@@ -10,20 +10,38 @@ export function useGameSessions(filters?: { gameType?: GameType; mode?: GameMode
   return useQuery({
     queryKey: [api.games.sessions.list.path, filters],
     queryFn: async () => {
-      const params = new URLSearchParams();
-      if (filters?.gameType) params.append('gameType', filters.gameType);
-      if (filters?.mode) params.append('mode', filters.mode);
-      if (filters?.puzzleDate) params.append('puzzleDate', filters.puzzleDate);
-      
-      const url = params.toString() 
-        ? `${api.games.sessions.list.path}?${params.toString()}`
-        : api.games.sessions.list.path;
-      
-      const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) {
-        throw new Error("Failed to fetch game sessions");
+      try {
+        const params = new URLSearchParams();
+        if (filters?.gameType) params.append('gameType', filters.gameType);
+        if (filters?.mode) params.append('mode', filters.mode);
+        if (filters?.puzzleDate) params.append('puzzleDate', filters.puzzleDate);
+        
+        const url = params.toString() 
+          ? `${api.games.sessions.list.path}?${params.toString()}`
+          : api.games.sessions.list.path;
+        
+        const res = await fetch(url, { 
+          credentials: "include",
+          cache: "no-store",
+        });
+        
+        if (!res.ok) {
+          let errorMessage = "Failed to fetch game sessions";
+          try {
+            const errorData = await res.json();
+            errorMessage = errorData.message || errorMessage;
+          } catch {
+            // If JSON parsing fails, use default message
+          }
+          throw new Error(errorMessage);
+        }
+        return res.json();
+      } catch (error) {
+        if (error instanceof TypeError && error.message.includes("fetch")) {
+          throw new Error("Network error: Unable to connect to server");
+        }
+        throw error;
       }
-      return res.json();
     },
   });
 }
@@ -33,12 +51,30 @@ export function useGameSession(sessionId: number | null) {
     queryKey: [api.games.sessions.get.path, sessionId],
     queryFn: async () => {
       if (!sessionId) return null;
-      const url = buildUrl(api.games.sessions.get.path, { sessionId });
-      const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) {
-        throw new Error("Failed to fetch game session");
+      try {
+        const url = buildUrl(api.games.sessions.get.path, { sessionId });
+        const res = await fetch(url, { 
+          credentials: "include",
+          cache: "no-store",
+        });
+        
+        if (!res.ok) {
+          let errorMessage = "Failed to fetch game session";
+          try {
+            const errorData = await res.json();
+            errorMessage = errorData.message || errorMessage;
+          } catch {
+            // If JSON parsing fails, use default message
+          }
+          throw new Error(errorMessage);
+        }
+        return res.json();
+      } catch (error) {
+        if (error instanceof TypeError && error.message.includes("fetch")) {
+          throw new Error("Network error: Unable to connect to server");
+        }
+        throw error;
       }
-      return res.json();
     },
     enabled: !!sessionId,
   });
@@ -59,10 +95,7 @@ export function useStartGameSession() {
     }) => {
       const url = buildUrl(api.games.sessions.start.path, { gameType });
       const res = await apiRequest("POST", url, { mode, difficulty, puzzleDate, puzzleId, customSettings });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed to start game session");
-      }
+      // apiRequest already throws on error, so res.ok is always true here
       return res.json();
     },
     onSuccess: () => {
@@ -105,10 +138,7 @@ export function useMakeGameMove(gameType: GameType) {
         // For practice mode first click, send move to server first to generate mines
         const url = buildUrl(api.games.sessions.update.path, { sessionId });
         const res = await apiRequest("PUT", url, { move });
-        if (!res.ok) {
-          const error = await res.json();
-          throw new Error(error.message || "Failed to process move");
-        }
+        // apiRequest already throws on error, so res.ok is always true here
         const serverResult = await res.json();
         
         // Update cache with server response
@@ -227,10 +257,7 @@ export function useGetGameHint() {
     mutationFn: async (sessionId: number) => {
       const url = buildUrl(api.games.sessions.hint.path, { sessionId });
       const res = await apiRequest("POST", url, {});
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed to get hint");
-      }
+      // apiRequest already throws on error, so res.ok is always true here
       return res.json();
     },
     onError: (error: any) => {

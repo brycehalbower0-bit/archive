@@ -46,12 +46,30 @@ export function usePracticeMode(gameType: GameType) {
    * Get practice configuration (difficulty settings).
    */
   const getPracticeConfig = useCallback(async () => {
-    const url = api.games.practiceConfig.path.replace(':gameType', gameType);
-    const res = await fetch(url, { credentials: 'include' });
-    if (!res.ok) {
-      throw new Error('Failed to fetch practice config');
+    try {
+      const url = api.games.practiceConfig.path.replace(':gameType', gameType);
+      const res = await fetch(url, { 
+        credentials: 'include',
+        cache: "no-store",
+      });
+      
+      if (!res.ok) {
+        let errorMessage = 'Failed to fetch practice config';
+        try {
+          const errorData = await res.json();
+          errorMessage = errorData.message || errorMessage;
+        } catch {
+          // If JSON parsing fails, use default message
+        }
+        throw new Error(errorMessage);
+      }
+      return res.json();
+    } catch (error) {
+      if (error instanceof TypeError && error.message.includes("fetch")) {
+        throw new Error("Network error: Unable to connect to server");
+      }
+      throw error;
     }
-    return res.json();
   }, [gameType]);
 
   return {

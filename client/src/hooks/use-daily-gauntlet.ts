@@ -7,13 +7,31 @@ export function useDailyGauntlet(date?: string) {
   return useQuery({
     queryKey: [api.games.gauntlet.get.path, date],
     queryFn: async () => {
-      const targetDate = date || new Date().toISOString().split('T')[0];
-      const url = buildUrl(api.games.gauntlet.get.path, { date: targetDate });
-      const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) {
-        throw new Error("Failed to fetch daily gauntlet");
+      try {
+        const targetDate = date || new Date().toISOString().split('T')[0];
+        const url = buildUrl(api.games.gauntlet.get.path, { date: targetDate });
+        const res = await fetch(url, { 
+          credentials: "include",
+          cache: "no-store",
+        });
+        
+        if (!res.ok) {
+          let errorMessage = "Failed to fetch daily gauntlet";
+          try {
+            const errorData = await res.json();
+            errorMessage = errorData.message || errorMessage;
+          } catch {
+            // If JSON parsing fails, use default message
+          }
+          throw new Error(errorMessage);
+        }
+        return res.json();
+      } catch (error) {
+        if (error instanceof TypeError && error.message.includes("fetch")) {
+          throw new Error("Network error: Unable to connect to server");
+        }
+        throw error;
       }
-      return res.json();
     },
   });
 }
@@ -22,11 +40,29 @@ export function useCurrentGauntlet() {
   return useQuery({
     queryKey: [api.games.gauntlet.current.path],
     queryFn: async () => {
-      const res = await fetch(api.games.gauntlet.current.path, { credentials: "include" });
-      if (!res.ok) {
-        throw new Error("Failed to fetch current gauntlet");
+      try {
+        const res = await fetch(api.games.gauntlet.current.path, { 
+          credentials: "include",
+          cache: "no-store",
+        });
+        
+        if (!res.ok) {
+          let errorMessage = "Failed to fetch current gauntlet";
+          try {
+            const errorData = await res.json();
+            errorMessage = errorData.message || errorMessage;
+          } catch {
+            // If JSON parsing fails, use default message
+          }
+          throw new Error(errorMessage);
+        }
+        return res.json();
+      } catch (error) {
+        if (error instanceof TypeError && error.message.includes("fetch")) {
+          throw new Error("Network error: Unable to connect to server");
+        }
+        throw error;
       }
-      return res.json();
     },
   });
 }
@@ -39,10 +75,7 @@ export function useUpdateGauntlet() {
     mutationFn: async ({ gauntletId, updates }: { gauntletId: number; updates: any }) => {
       const url = buildUrl(api.games.gauntlet.update.path, { id: gauntletId });
       const res = await apiRequest("PUT", url, updates);
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed to update gauntlet");
-      }
+      // apiRequest already throws on error, so res.ok is always true here
       return res.json();
     },
     onSuccess: () => {
@@ -72,10 +105,7 @@ export function useCompleteGauntletGame() {
     }) => {
       const url = buildUrl(api.games.gauntlet.completeGame.path, { id: gauntletId });
       const res = await apiRequest("POST", url, { gameOrder, won, attempts });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed to complete gauntlet game");
-      }
+      // apiRequest already throws on error, so res.ok is always true here
       return res.json();
     },
     onSuccess: (data) => {

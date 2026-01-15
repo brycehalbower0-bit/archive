@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest, queryClient, getQueryFn } from "@/lib/queryClient";
 import type { UserResponse } from "@shared/routes";
 
 interface AuthContextType {
@@ -17,8 +17,9 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserResponse | null>(null);
 
-  const { data, isLoading, refetch } = useQuery<UserResponse>({
+  const { data, isLoading, refetch } = useQuery<UserResponse | null>({
     queryKey: ["/api/auth/me"],
+    queryFn: getQueryFn<UserResponse | null>({ on401: "returnNull" }),
     retry: false,
   });
 
@@ -34,22 +35,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginMutation = useMutation({
     mutationFn: async ({ username, password }: { username: string; password: string }) => {
       const res = await apiRequest("POST", "/api/auth/login", { username, password });
-      return res.json();
+      const data = await res.json();
+      return data as UserResponse;
     },
     onSuccess: (data: UserResponse) => {
       setUser(data);
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+    },
+    onError: (error: Error) => {
+      // Error is already thrown from apiRequest with proper message
+      console.error('[AUTH] Login error:', error);
     },
   });
 
   const signupMutation = useMutation({
     mutationFn: async ({ username, password }: { username: string; password: string }) => {
       const res = await apiRequest("POST", "/api/auth/signup", { username, password });
-      return res.json();
+      const data = await res.json();
+      return data as UserResponse;
     },
     onSuccess: (data: UserResponse) => {
       setUser(data);
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+    },
+    onError: (error: Error) => {
+      // Error is already thrown from apiRequest with proper message
+      console.error('[AUTH] Signup error:', error);
     },
   });
 
@@ -58,6 +69,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await apiRequest("POST", "/api/auth/logout");
     },
     onSuccess: () => {
+      setUser(null);
+      queryClient.clear();
+    },
+    onError: (error: Error) => {
+      // Even if logout fails, clear local state
+      console.error('[AUTH] Logout error:', error);
       setUser(null);
       queryClient.clear();
     },
