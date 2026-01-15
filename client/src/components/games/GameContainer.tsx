@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useLocation } from "wouter";
+import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToolSettings } from "@/contexts/ToolSettingsContext";
 import { useGameSession, useStartGameSession, useMakeGameMove, useGetGameHint } from "@/hooks/use-game-session";
@@ -12,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Loader2, HelpCircle, X, RefreshCw, TrendingUp, TrendingDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { GameType, Difficulty } from "@shared/schema";
+import { smoothSpring } from "@/lib/motion-presets";
 import WordleGame from "./WordleGame";
 import CrosswordGame from "./CrosswordGame";
 import WordSearchGame from "./WordSearchGame";
@@ -378,11 +380,23 @@ export default function GameContainer({
 
   if (sessionLoading || startGame.isPending || !session || (mode === 'gauntlet' && gauntletLoading) || isTransitioning) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center texture-paper">
         <div className="text-center space-y-4">
-          <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+          >
+            <Loader2 className="h-8 w-8 text-primary mx-auto" />
+          </motion.div>
           {isTransitioning && mode === 'practice' && (
-            <p className="text-muted-foreground">Starting next practice game...</p>
+            <motion.p
+              className="text-muted-foreground"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.2 }}
+            >
+              Starting next practice game...
+            </motion.p>
           )}
         </div>
       </div>

@@ -1,20 +1,43 @@
 import * as React from "react"
-
+import { motion } from "framer-motion"
+import { useHoverAnimation } from "@/hooks/use-animations"
+import { smoothSpring } from "@/lib/motion-presets"
 import { cn } from "@/lib/utils"
 
 const Card = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn(
-      "shadcn-card rounded-xl border bg-card border-card-border text-card-foreground shadow-sm",
-      className
-    )}
-    {...props}
-  />
-));
+  React.HTMLAttributes<HTMLDivElement> & { enableHover?: boolean }
+>(({ className, enableHover = false, ...props }, ref) => {
+  const hoverAnimation = enableHover ? useHoverAnimation(1.02) : null
+  
+  const cardClasses = cn(
+    "shadcn-card rounded-2xl border bg-card border-card-border/50 text-card-foreground shadow-sm",
+    "texture-paper transition-all duration-300",
+    enableHover && "hover:shadow-md hover:border-card-border",
+    className
+  )
+  
+  if (enableHover && hoverAnimation) {
+    return (
+      <motion.div
+        ref={ref}
+        className={cardClasses}
+        style={{ scale: hoverAnimation.scale }}
+        transition={smoothSpring}
+        {...hoverAnimation}
+        {...props}
+      />
+    )
+  }
+  
+  return (
+    <div
+      ref={ref}
+      className={cardClasses}
+      {...props}
+    />
+  )
+});
 Card.displayName = "Card"
 
 const CardHeader = React.forwardRef<

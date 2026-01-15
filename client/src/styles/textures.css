@@ -1,0 +1,105 @@
+/**
+ * Texture System
+ * Provides subtle noise/grain textures for a more human-like, organic feel
+ */
+
+:root {
+  --texture-intensity: 0.03;
+  --texture-intensity-hover: 0.05;
+  --texture-intensity-card: 0.025;
+}
+
+/* SVG-based noise texture generator */
+.texture-noise {
+  position: relative;
+}
+
+.texture-noise::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  opacity: var(--texture-intensity);
+  mix-blend-mode: overlay;
+  z-index: 1;
+}
+
+/* Paper grain texture for cards */
+.texture-paper {
+  position: relative;
+}
+
+.texture-paper::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paperGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.04' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paperGrain)' opacity='0.4'/%3E%3C/svg%3E");
+  opacity: var(--texture-intensity-card);
+  mix-blend-mode: multiply;
+  z-index: 1;
+}
+
+/* Subtle texture for buttons */
+.texture-button {
+  position: relative;
+}
+
+.texture-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='buttonGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.6' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23buttonGrain)'/%3E%3C/svg%3E");
+  opacity: var(--texture-intensity);
+  mix-blend-mode: overlay;
+  z-index: 1;
+  transition: opacity 0.3s ease;
+}
+
+.texture-button:hover::before {
+  opacity: var(--texture-intensity-hover);
+}
+
+/* Texture for input fields */
+.texture-input {
+  position: relative;
+}
+
+.texture-input::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='inputGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23inputGrain)' opacity='0.3'/%3E%3C/svg%3E");
+  opacity: 0.02;
+  mix-blend-mode: overlay;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+/* Ensure content stays above texture */
+.texture-noise > *,
+.texture-paper > *,
+.texture-button > *,
+.texture-input > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Dark mode adjustments */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --texture-intensity: 0.02;
+    --texture-intensity-hover: 0.04;
+    --texture-intensity-card: 0.015;
+  }
+}
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .texture-button::before {
+    transition: none;
+  }
+}
