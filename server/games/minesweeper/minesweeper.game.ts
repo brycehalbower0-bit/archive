@@ -831,6 +831,10 @@ export class MinesweeperGame implements IGame {
         }
       }
       
+      // Auto-reveal the safe starting position (will use hiddenNumbersPercentage from settings below)
+      // Note: We'll call revealCells after extracting settings
+    }
+    
     // Get logical thinking settings from puzzle metadata if available
     // Also check customSettings as fallback (for direct calls)
     // Extract these early so they can be used in auto-reveal
@@ -849,55 +853,11 @@ export class MinesweeperGame implements IGame {
     const mineCountHidden = (puzzle.metadata?.mineCountHidden as boolean) ?? (customSettings?.mineCountHidden as boolean) ?? false;
     const actualMineCount = (puzzle.metadata?.actualMineCount as number) ?? solution.totalMines;
     
-    if (!isPractice && minesGenerated) {
-      // Find a safe starting position (not a mine, preferably with adjacentMines = 0)
-      // Use puzzleId as seed to deterministically select starting position
-      const seed = this.hashStringToNumber(puzzle.puzzleId);
-      let seedValue = seed;
-      const seededRandom = () => {
-        seedValue = (seedValue * 9301 + 49297) % 233280;
-        return seedValue / 233280;
-      };
-      
-      // First try to find a cell with 0 adjacent mines
-      const zeroCells: Array<{ row: number; col: number }> = [];
-      for (let i = 0; i < rows; i++) {
-        for (let j = 0; j < cols; j++) {
-          if (!grid[i][j].isMine && grid[i][j].adjacentMines === 0) {
-            zeroCells.push({ row: i, col: j });
-          }
-        }
-      }
-      
-      if (zeroCells.length > 0) {
-        // Pick a random zero cell deterministically
-        const index = Math.floor(seededRandom() * zeroCells.length);
-        safeStartRow = zeroCells[index].row;
-        safeStartCol = zeroCells[index].col;
-      } else {
-        // If no zero cells, find any safe cell
-        const safeCells: Array<{ row: number; col: number }> = [];
-        for (let i = 0; i < rows; i++) {
-          for (let j = 0; j < cols; j++) {
-            if (!grid[i][j].isMine) {
-              safeCells.push({ row: i, col: j });
-            }
-          }
-        }
-        
-        if (safeCells.length > 0) {
-          const index = Math.floor(seededRandom() * safeCells.length);
-          safeStartRow = safeCells[index].row;
-          safeStartCol = safeCells[index].col;
-        }
-      }
-      
-      // Auto-reveal the safe starting position
-      if (safeStartRow !== null && safeStartCol !== null) {
-        cellsRevealed = this.revealCells(grid, safeStartRow, safeStartCol, rows, cols, hiddenNumbersPercentage);
-        firstClick = false; // Already started
-        gameStarted = true;
-      }
+    // Auto-reveal the safe starting position if we found one
+    if (safeStartRow !== null && safeStartCol !== null) {
+      cellsRevealed = this.revealCells(grid, safeStartRow, safeStartCol, rows, cols, hiddenNumbersPercentage);
+      firstClick = false; // Already started
+      gameStarted = true;
     }
     
     // Log settings for debugging
