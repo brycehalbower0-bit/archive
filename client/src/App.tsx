@@ -7,7 +7,6 @@ import { PreferencesProvider } from "@/contexts/PreferencesContext";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ToolSettingsProvider } from "@/contexts/ToolSettingsContext";
 import { SettingsPanel } from "@/components/SettingsPanel";
-import { PageTransition } from "@/components/animations/PageTransition";
 import Dashboard from "@/pages/Dashboard";
 import LoginPage from "@/pages/LoginPage";
 import ItemDetailPage from "@/pages/ItemDetailPage";
@@ -141,31 +140,29 @@ function AppContent() {
                 <SettingsPanel />
               </div>
             )}
-            <PageTransition>
-              <Switch>
-              <Route path="/" component={HomeRoute} />
-              <Route path="/inventory" component={() => <ProtectedRoute component={Dashboard} />} />
-              <Route path="/budget" component={() => <ProtectedRoute component={BudgetPage} />} />
-              <Route path="/todo" component={() => <ProtectedRoute component={TodoListPage} />} />
-              <Route path="/calendar" component={() => <ProtectedRoute component={CalendarPage} />} />
-              <Route path="/games/gauntlet" component={() => <ProtectedRoute component={DailyGauntlet} />} />
-              <Route path="/games/stats" component={() => <ProtectedRoute component={GameStatsPage} />} />
-              <Route path="/games/leaderboard" component={() => <ProtectedRoute component={LeaderboardPage} />} />
-              <Route path="/wordle" component={() => <ProtectedRoute component={WordlePage} />} />
-              <Route path="/crossword" component={() => <ProtectedRoute component={CrosswordPage} />} />
-              <Route path="/sudoku" component={() => <ProtectedRoute component={SudokuPage} />} />
-              <Route path="/wordsearch" component={() => <ProtectedRoute component={WordSearchPage} />} />
-              <Route path="/mathpuzzle" component={() => <ProtectedRoute component={MathPuzzlePage} />} />
-              <Route path="/memorygame" component={() => <ProtectedRoute component={MemoryGamePage} />} />
-              <Route path="/minesweeper" component={() => <ProtectedRoute component={MinesweeperPage} />} />
-              <Route path="/games/:gameType" component={GameRoute} />
-              <Route path="/games" component={() => <ProtectedRoute component={GamesPage} />} />
-              <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
-              <Route path="/admin" component={() => <ProtectedRoute component={AdminPage} />} />
-              <Route path="/login" component={LoginPage} />
-              <Route component={NotFound} />
-              </Switch>
-            </PageTransition>
+            <Switch>
+            <Route path="/" component={HomeRoute} />
+            <Route path="/inventory" component={() => <ProtectedRoute component={Dashboard} />} />
+            <Route path="/budget" component={() => <ProtectedRoute component={BudgetPage} />} />
+            <Route path="/todo" component={() => <ProtectedRoute component={TodoListPage} />} />
+            <Route path="/calendar" component={() => <ProtectedRoute component={CalendarPage} />} />
+            <Route path="/games/gauntlet" component={() => <ProtectedRoute component={DailyGauntlet} />} />
+            <Route path="/games/stats" component={() => <ProtectedRoute component={GameStatsPage} />} />
+            <Route path="/games/leaderboard" component={() => <ProtectedRoute component={LeaderboardPage} />} />
+            <Route path="/wordle" component={() => <ProtectedRoute component={WordlePage} />} />
+            <Route path="/crossword" component={() => <ProtectedRoute component={CrosswordPage} />} />
+            <Route path="/sudoku" component={() => <ProtectedRoute component={SudokuPage} />} />
+            <Route path="/wordsearch" component={() => <ProtectedRoute component={WordSearchPage} />} />
+            <Route path="/mathpuzzle" component={() => <ProtectedRoute component={MathPuzzlePage} />} />
+            <Route path="/memorygame" component={() => <ProtectedRoute component={MemoryGamePage} />} />
+            <Route path="/minesweeper" component={() => <ProtectedRoute component={MinesweeperPage} />} />
+            <Route path="/games/:gameType" component={GameRoute} />
+            <Route path="/games" component={() => <ProtectedRoute component={GamesPage} />} />
+            <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
+            <Route path="/admin" component={() => <ProtectedRoute component={AdminPage} />} />
+            <Route path="/login" component={LoginPage} />
+            <Route component={NotFound} />
+            </Switch>
           </div>
           <Toaster />
         </TooltipProvider>
