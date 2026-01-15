@@ -25,6 +25,11 @@ interface MinesweeperState {
   limitedFlags?: boolean;
   maxFlags?: number;
   sequentialReveal?: boolean;
+  hiddenNumbersPercentage?: number;
+  flagPenalty?: boolean;
+  mineCountHidden?: boolean;
+  mineCountRange?: { min: number; max: number };
+  actualMineCount?: number;
 }
 
 interface MinesweeperMove {
@@ -41,6 +46,7 @@ interface MinesweeperGameProps {
 }
 
 export default function MinesweeperGame({ session, onMove, disabled }: MinesweeperGameProps) {
+  const { toast } = useToast();
   const rawState = session.state as any;
   
   // Validate and normalize state with defensive checks
@@ -122,6 +128,10 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
     maxFlags: typeof rawState?.maxFlags === 'number' ? rawState.maxFlags : (storedSettings?.maxFlags || totalMines),
     sequentialReveal: rawState?.sequentialReveal ?? storedSettings?.sequentialReveal ?? false,
     hiddenNumbersPercentage: typeof rawState?.hiddenNumbersPercentage === 'number' ? rawState.hiddenNumbersPercentage : (storedSettings?.hiddenNumbersPercentage || 0),
+    flagPenalty: rawState?.flagPenalty ?? storedSettings?.flagPenalty ?? false,
+    mineCountHidden: rawState?.mineCountHidden ?? storedSettings?.mineCountHidden ?? false,
+    mineCountRange: rawState?.mineCountRange,
+    actualMineCount: typeof rawState?.actualMineCount === 'number' ? rawState.actualMineCount : undefined,
   };
 
   // Extract additional settings for display
@@ -258,29 +268,15 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
   };
 
   // Calculate remaining mines, respecting limited flags setting
+  const actualMineCount = state.actualMineCount ?? state.totalMines;
   const maxFlags = state.limitedFlags && state.maxFlags 
     ? state.maxFlags 
-    : state.totalMines;
-  const remainingMines = state.totalMines - state.flagsPlaced;
+    : actualMineCount;
+  const remainingMines = actualMineCount - state.flagsPlaced;
   const flagsRemaining = maxFlags - state.flagsPlaced;
   const totalCells = state.rows * state.cols;
-  const nonMineCells = totalCells - state.totalMines;
+  const nonMineCells = totalCells - actualMineCount;
   const progress = state.cellsRevealed / nonMineCells;
-
-  // Build settings indicator text
-  const activeSettings: string[] = [];
-  if (state.hiddenNumbersPercentage && state.hiddenNumbersPercentage > 0) {
-    activeSettings.push(`Hidden Numbers: ${state.hiddenNumbersPercentage}%`);
-  }
-  if (state.sequentialReveal) {
-    activeSettings.push('Sequential Reveal');
-  }
-  if (flagPenalty) {
-    activeSettings.push('Flag Penalty');
-  }
-  if (state.limitedFlags) {
-    activeSettings.push(`Limited Flags: ${state.maxFlags || state.totalMines}`);
-  }
 
   return (
     <div className="space-y-6">
@@ -300,8 +296,11 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
       <div className="flex items-center justify-center gap-6 text-sm">
         <div className="flex items-center gap-2">
           <Flag className="h-4 w-4 text-red-500" />
-          <span className="font-semibold">{remainingMines}</span>
+          <span className="font-semibold">{getRemainingMinesDisplay()}</span>
           <span className="text-muted-foreground">mines remaining</span>
+          {state.mineCountRange && !state.mineCountHidden && (
+            <span className="text-xs text-muted-foreground">(of {getMineCountDisplay()})</span>
+          )}
         </div>
         {state.limitedFlags && (
           <div className="flex items-center gap-2">

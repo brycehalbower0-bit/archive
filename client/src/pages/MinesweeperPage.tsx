@@ -16,20 +16,32 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { useToast } from "@/hooks/use-toast";
 import type { GameType, Difficulty } from "@shared/schema";
 
+type MinesweeperPreset = 'beginner' | 'intermediate' | 'advanced' | 'master' | 'custom';
+
 interface GameSettings {
-  practiceDifficulty: Difficulty;
+  preset: MinesweeperPreset;
+  practiceDifficulty: Difficulty; // Base difficulty for compatibility
   hintsEnabled: boolean;
   autoSave: boolean;
+  // Grid settings (for custom preset)
+  customRows: number;
+  customCols: number;
+  customMineCount: number | { min: number; max: number; random: true };
+  mineCountRandom: boolean;
+  mineCountMin: number;
+  mineCountMax: number;
+  mineCountHidden: boolean;
+  // Gameplay settings
+  limitedFlags: boolean;
+  maxFlags: number; // Maximum flags if limitedFlags is true
+  flagPenalty: boolean;
+  sequentialReveal: boolean;
   // Logical thinking settings
   hiddenNumbersPercentage: number; // 0-100
   ensureWinnable: boolean;
   requireAdvancedLogic: boolean;
   minLogicalSteps: number; // 0 = no requirement
   noObviousMoves: boolean;
-  limitedFlags: boolean;
-  maxFlags: number; // Maximum flags if limitedFlags is true
-  flagPenalty: boolean;
-  sequentialReveal: boolean;
 }
 
 export default function MinesweeperPage() {
@@ -46,22 +58,16 @@ export default function MinesweeperPage() {
   const gameStats = stats?.find(s => s.gameType === gameType);
   const gameName = 'Minesweeper';
 
-  const [settings, setSettings] = useState<GameSettings>(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem(`gameSettings_${gameType}`);
-      if (stored) {
-        try {
-          return JSON.parse(stored);
-        } catch (e) {
-          console.error('Failed to load settings:', e);
-        }
-      }
-    }
-    return {
-      practiceDifficulty: 'medium',
-      hintsEnabled: true,
-      autoSave: true,
-      // Logical thinking settings defaults
+  // Preset configurations
+  const presetConfigs: Record<MinesweeperPreset, Partial<GameSettings>> = {
+    beginner: {
+      customRows: 9,
+      customCols: 9,
+      customMineCount: 10,
+      mineCountRandom: false,
+      mineCountMin: 10,
+      mineCountMax: 10,
+      mineCountHidden: false,
       hiddenNumbersPercentage: 0,
       ensureWinnable: false,
       requireAdvancedLogic: false,
@@ -71,6 +77,136 @@ export default function MinesweeperPage() {
       maxFlags: 10,
       flagPenalty: false,
       sequentialReveal: false,
+    },
+    intermediate: {
+      customRows: 16,
+      customCols: 16,
+      customMineCount: 40,
+      mineCountRandom: false,
+      mineCountMin: 40,
+      mineCountMax: 40,
+      mineCountHidden: false,
+      hiddenNumbersPercentage: 10,
+      ensureWinnable: true,
+      requireAdvancedLogic: false,
+      minLogicalSteps: 5,
+      noObviousMoves: false,
+      limitedFlags: false,
+      maxFlags: 40,
+      flagPenalty: false,
+      sequentialReveal: false,
+    },
+    advanced: {
+      customRows: 16,
+      customCols: 30,
+      customMineCount: 99,
+      mineCountRandom: false,
+      mineCountMin: 99,
+      mineCountMax: 99,
+      mineCountHidden: false,
+      hiddenNumbersPercentage: 25,
+      ensureWinnable: true,
+      requireAdvancedLogic: true,
+      minLogicalSteps: 15,
+      noObviousMoves: true,
+      limitedFlags: true,
+      maxFlags: 80,
+      flagPenalty: false,
+      sequentialReveal: false,
+    },
+    master: {
+      customRows: 20,
+      customCols: 30,
+      customMineCount: { min: 140, max: 160, random: true },
+      mineCountRandom: true,
+      mineCountMin: 140,
+      mineCountMax: 160,
+      mineCountHidden: true,
+      hiddenNumbersPercentage: 50,
+      ensureWinnable: true,
+      requireAdvancedLogic: true,
+      minLogicalSteps: 30,
+      noObviousMoves: true,
+      limitedFlags: true,
+      maxFlags: 100,
+      flagPenalty: true,
+      sequentialReveal: true,
+    },
+    custom: {
+      customRows: 9,
+      customCols: 9,
+      customMineCount: 10,
+      mineCountRandom: false,
+      mineCountMin: 10,
+      mineCountMax: 10,
+      mineCountHidden: false,
+      hiddenNumbersPercentage: 0,
+      ensureWinnable: false,
+      requireAdvancedLogic: false,
+      minLogicalSteps: 0,
+      noObviousMoves: false,
+      limitedFlags: false,
+      maxFlags: 10,
+      flagPenalty: false,
+      sequentialReveal: false,
+    },
+  };
+
+  const [settings, setSettings] = useState<GameSettings>(() => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem(`gameSettings_${gameType}`);
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          // Ensure all required fields are present
+          return {
+            preset: parsed.preset || 'intermediate',
+            practiceDifficulty: parsed.practiceDifficulty || 'medium',
+            hintsEnabled: parsed.hintsEnabled !== undefined ? parsed.hintsEnabled : true,
+            autoSave: parsed.autoSave !== undefined ? parsed.autoSave : true,
+            customRows: parsed.customRows || 16,
+            customCols: parsed.customCols || 16,
+            customMineCount: parsed.customMineCount || 40,
+            mineCountRandom: parsed.mineCountRandom || false,
+            mineCountMin: parsed.mineCountMin || 40,
+            mineCountMax: parsed.mineCountMax || 40,
+            mineCountHidden: parsed.mineCountHidden || false,
+            limitedFlags: parsed.limitedFlags || false,
+            maxFlags: parsed.maxFlags || 40,
+            flagPenalty: parsed.flagPenalty || false,
+            sequentialReveal: parsed.sequentialReveal || false,
+            hiddenNumbersPercentage: parsed.hiddenNumbersPercentage || 0,
+            ensureWinnable: parsed.ensureWinnable || false,
+            requireAdvancedLogic: parsed.requireAdvancedLogic || false,
+            minLogicalSteps: parsed.minLogicalSteps || 0,
+            noObviousMoves: parsed.noObviousMoves || false,
+          };
+        } catch (e) {
+          console.error('Failed to load settings:', e);
+        }
+      }
+    }
+    return {
+      preset: 'intermediate',
+      practiceDifficulty: 'medium',
+      hintsEnabled: true,
+      autoSave: true,
+      customRows: 16,
+      customCols: 16,
+      customMineCount: 40,
+      mineCountRandom: false,
+      mineCountMin: 40,
+      mineCountMax: 40,
+      mineCountHidden: false,
+      limitedFlags: false,
+      maxFlags: 40,
+      flagPenalty: false,
+      sequentialReveal: false,
+      hiddenNumbersPercentage: 0,
+      ensureWinnable: false,
+      requireAdvancedLogic: false,
+      minLogicalSteps: 0,
+      noObviousMoves: false,
     };
   });
 
@@ -120,6 +256,21 @@ export default function MinesweeperPage() {
     }
   };
 
+  const applyPreset = (preset: MinesweeperPreset) => {
+    const presetConfig = presetConfigs[preset];
+    const newSettings: GameSettings = {
+      ...settings,
+      preset,
+      ...presetConfig,
+    } as GameSettings;
+    setSettings(newSettings);
+    localStorage.setItem(`gameSettings_${gameType}`, JSON.stringify(newSettings));
+    toast({
+      title: "Preset Applied",
+      description: `${preset.charAt(0).toUpperCase() + preset.slice(1)} preset has been applied.`,
+    });
+  };
+
   // Adaptive difficulty calculation for practice mode
   const calculateNextDifficulty = (
     currentDifficulty: Difficulty,
@@ -159,36 +310,89 @@ export default function MinesweeperPage() {
 
   const handleStartGame = (mode: 'daily' | 'practice') => {
     if (!user) return;
-    // Use adaptive difficulty for practice mode, or user-selected difficulty if no practice history
-    const difficulty = mode === 'practice' 
-      ? practiceScore.currentDifficulty 
-      : 'medium';
-    const puzzleDate = mode === 'daily' ? new Date().toISOString().split('T')[0] : undefined;
     
-    // Prepare custom settings for Minesweeper logical thinking features
-    const customSettings: Record<string, unknown> = {
-      hiddenNumbersPercentage: settings.hiddenNumbersPercentage,
-      ensureWinnable: settings.ensureWinnable,
-      requireAdvancedLogic: settings.requireAdvancedLogic,
-      minLogicalSteps: settings.minLogicalSteps,
-      noObviousMoves: settings.noObviousMoves,
-      limitedFlags: settings.limitedFlags,
-      maxFlags: settings.maxFlags,
-      flagPenalty: settings.flagPenalty,
-      sequentialReveal: settings.sequentialReveal,
-    };
+    // Prepare custom settings for Minesweeper
+    const customSettings: Record<string, unknown> = {};
     
-    startGame.mutate({
-      gameType,
-      mode,
-      difficulty,
-      puzzleDate,
-      customSettings,
-    }, {
-      onSuccess: (data) => {
-        setSessionId(data.id);
-      },
-    });
+    if (mode === 'practice') {
+      // Practice mode: Use user-selected settings
+      // Use adaptive difficulty or user-selected difficulty
+      const difficulty = practiceScore.currentDifficulty;
+      
+      // Determine grid size based on preset or classic difficulty
+      let rows: number;
+      let cols: number;
+      let totalMines: number | { min: number; max: number; random: true };
+      
+      if (settings.preset === 'custom') {
+        // Custom preset: use custom grid settings
+        rows = settings.customRows;
+        cols = settings.customCols;
+        totalMines = settings.mineCountRandom 
+          ? { min: settings.mineCountMin, max: settings.mineCountMax, random: true }
+          : settings.customMineCount;
+      } else {
+        // Preset selected: use preset grid sizes
+        const presetConfig = presetConfigs[settings.preset];
+        rows = presetConfig.customRows!;
+        cols = presetConfig.customCols!;
+        totalMines = typeof presetConfig.customMineCount === 'object' && presetConfig.customMineCount !== null && 'random' in presetConfig.customMineCount
+          ? presetConfig.customMineCount as { min: number; max: number; random: true }
+          : presetConfig.customMineCount as number;
+      }
+      
+      customSettings.preset = settings.preset;
+      customSettings.rows = rows;
+      customSettings.cols = cols;
+      customSettings.totalMines = totalMines;
+      customSettings.mineCountHidden = settings.mineCountHidden;
+      customSettings.hiddenNumbersPercentage = settings.hiddenNumbersPercentage;
+      customSettings.ensureWinnable = settings.ensureWinnable;
+      customSettings.requireAdvancedLogic = settings.requireAdvancedLogic;
+      customSettings.minLogicalSteps = settings.minLogicalSteps;
+      customSettings.noObviousMoves = settings.noObviousMoves;
+      customSettings.limitedFlags = settings.limitedFlags;
+      customSettings.maxFlags = settings.maxFlags;
+      customSettings.flagPenalty = settings.flagPenalty;
+      customSettings.sequentialReveal = settings.sequentialReveal;
+      
+      startGame.mutate({
+        gameType,
+        mode,
+        difficulty,
+        puzzleDate: undefined,
+        customSettings,
+      }, {
+        onSuccess: (data) => {
+          setSessionId(data.id);
+        },
+      });
+    } else {
+      // Daily mode: Server will randomly select difficulty and grid size
+      // Don't send grid settings - let server choose based on random difficulty
+      customSettings.hiddenNumbersPercentage = settings.hiddenNumbersPercentage;
+      customSettings.ensureWinnable = settings.ensureWinnable;
+      customSettings.requireAdvancedLogic = settings.requireAdvancedLogic;
+      customSettings.minLogicalSteps = settings.minLogicalSteps;
+      customSettings.noObviousMoves = settings.noObviousMoves;
+      customSettings.limitedFlags = settings.limitedFlags;
+      customSettings.maxFlags = settings.maxFlags;
+      customSettings.flagPenalty = settings.flagPenalty;
+      customSettings.sequentialReveal = settings.sequentialReveal;
+      
+      startGame.mutate({
+        gameType,
+        mode,
+        difficulty: 'medium', // Will be overridden by server's random selection
+        puzzleDate: new Date().toISOString().split('T')[0],
+        customSettings,
+      }, {
+        onSuccess: (data) => {
+          setSessionId(data.id);
+        },
+      });
+    }
+    
   };
 
   const handleMove = async (move: unknown) => {
@@ -280,23 +484,28 @@ export default function MinesweeperPage() {
             </CollapsibleTrigger>
             <CollapsibleContent>
               <CardContent className="space-y-4 pt-0">
+                {/* Preset Selector */}
                 <div className="space-y-2">
-                  <Label htmlFor="practice-difficulty">Practice Difficulty</Label>
+                  <Label htmlFor="preset">Difficulty Preset</Label>
                   <Select
-                    value={settings.practiceDifficulty}
-                    onValueChange={(value) => updateSetting('practiceDifficulty', value as Difficulty)}
+                    value={settings.preset}
+                    onValueChange={(value) => applyPreset(value as MinesweeperPreset)}
                   >
-                    <SelectTrigger id="practice-difficulty">
+                    <SelectTrigger id="preset">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="easy">Easy</SelectItem>
-                      <SelectItem value="medium">Medium</SelectItem>
-                      <SelectItem value="hard">Hard</SelectItem>
-                      <SelectItem value="expert">Expert</SelectItem>
+                      <SelectItem value="beginner">Beginner (9x9, 10 mines)</SelectItem>
+                      <SelectItem value="intermediate">Intermediate (16x16, 40 mines)</SelectItem>
+                      <SelectItem value="advanced">Advanced (16x30, 99 mines)</SelectItem>
+                      <SelectItem value="master">Master (20x30, 140-160 mines, hidden)</SelectItem>
+                      <SelectItem value="custom">Custom</SelectItem>
                     </SelectContent>
                   </Select>
+                  <CardDescription>Select a preset or choose Custom to configure manually</CardDescription>
                 </div>
+
+                {/* General Settings */}
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <Label htmlFor="hints-enabled">Hints Enabled</Label>
@@ -320,9 +529,176 @@ export default function MinesweeperPage() {
                   />
                 </div>
 
-                {/* Logical Thinking Settings */}
+                {/* Grid Settings (only for custom preset) */}
+                {settings.preset === 'custom' && (
+                  <div className="border-t pt-4 mt-4">
+                    <CardTitle className="text-lg mb-4">Grid Settings</CardTitle>
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="custom-rows">Rows</Label>
+                          <input
+                            type="number"
+                            id="custom-rows"
+                            min="5"
+                            max="50"
+                            value={settings.customRows}
+                            onChange={(e) => updateSetting('customRows', parseInt(e.target.value) || 9)}
+                            className="w-full px-3 py-2 border rounded-md"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="custom-cols">Columns</Label>
+                          <input
+                            type="number"
+                            id="custom-cols"
+                            min="5"
+                            max="50"
+                            value={settings.customCols}
+                            onChange={(e) => updateSetting('customCols', parseInt(e.target.value) || 9)}
+                            className="w-full px-3 py-2 border rounded-md"
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <Label htmlFor="mine-count-random">Random Mine Count</Label>
+                          <Switch
+                            id="mine-count-random"
+                            checked={settings.mineCountRandom}
+                            onCheckedChange={(checked) => updateSetting('mineCountRandom', checked)}
+                          />
+                        </div>
+                        {!settings.mineCountRandom ? (
+                          <div className="space-y-2">
+                            <Label htmlFor="custom-mine-count">Mine Count</Label>
+                            <input
+                              type="number"
+                              id="custom-mine-count"
+                              min="1"
+                              max={settings.customRows * settings.customCols - 1}
+                              value={typeof settings.customMineCount === 'number' ? settings.customMineCount : 10}
+                              onChange={(e) => {
+                                const value = parseInt(e.target.value) || 10;
+                                updateSetting('customMineCount', value);
+                                updateSetting('mineCountMin', value);
+                                updateSetting('mineCountMax', value);
+                              }}
+                              className="w-full px-3 py-2 border rounded-md"
+                            />
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                              <Label htmlFor="mine-count-min">Min Mines</Label>
+                              <input
+                                type="number"
+                                id="mine-count-min"
+                                min="1"
+                                max={settings.customRows * settings.customCols - 1}
+                                value={settings.mineCountMin}
+                                onChange={(e) => {
+                                  const value = parseInt(e.target.value) || 1;
+                                  updateSetting('mineCountMin', value);
+                                  updateSetting('customMineCount', { min: value, max: settings.mineCountMax, random: true });
+                                }}
+                                className="w-full px-3 py-2 border rounded-md"
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <Label htmlFor="mine-count-max">Max Mines</Label>
+                              <input
+                                type="number"
+                                id="mine-count-max"
+                                min="1"
+                                max={settings.customRows * settings.customCols - 1}
+                                value={settings.mineCountMax}
+                                onChange={(e) => {
+                                  const value = parseInt(e.target.value) || 1;
+                                  updateSetting('mineCountMax', value);
+                                  updateSetting('customMineCount', { min: settings.mineCountMin, max: value, random: true });
+                                }}
+                                className="w-full px-3 py-2 border rounded-md"
+                              />
+                            </div>
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between">
+                          <div className="space-y-0.5">
+                            <Label htmlFor="mine-count-hidden">Hide Mine Count</Label>
+                            <CardDescription>Hide the mine count from display</CardDescription>
+                          </div>
+                          <Switch
+                            id="mine-count-hidden"
+                            checked={settings.mineCountHidden}
+                            onCheckedChange={(checked) => updateSetting('mineCountHidden', checked)}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Gameplay Settings */}
                 <div className="border-t pt-4 mt-4">
-                  <CardTitle className="text-lg mb-4">Logical Thinking Settings</CardTitle>
+                  <CardTitle className="text-lg mb-4">Gameplay Settings</CardTitle>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="limited-flags">Limited Flags</Label>
+                        <CardDescription>Limit the number of flags you can place</CardDescription>
+                      </div>
+                      <Switch
+                        id="limited-flags"
+                        checked={settings.limitedFlags}
+                        onCheckedChange={(checked) => updateSetting('limitedFlags', checked)}
+                      />
+                    </div>
+
+                    {settings.limitedFlags && (
+                      <div className="space-y-2">
+                        <Label htmlFor="max-flags">Maximum Flags</Label>
+                        <input
+                          type="number"
+                          id="max-flags"
+                          min="1"
+                          max={settings.customRows * settings.customCols}
+                          value={settings.maxFlags}
+                          onChange={(e) => updateSetting('maxFlags', parseInt(e.target.value) || 10)}
+                          className="w-full px-3 py-2 border rounded-md"
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="flag-penalty">Flag Penalty</Label>
+                        <CardDescription>Lose game if you flag incorrectly</CardDescription>
+                      </div>
+                      <Switch
+                        id="flag-penalty"
+                        checked={settings.flagPenalty}
+                        onCheckedChange={(checked) => updateSetting('flagPenalty', checked)}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="sequential-reveal">Sequential Reveal</Label>
+                        <CardDescription>Only reveal cells adjacent to revealed cells</CardDescription>
+                      </div>
+                      <Switch
+                        id="sequential-reveal"
+                        checked={settings.sequentialReveal}
+                        onCheckedChange={(checked) => updateSetting('sequentialReveal', checked)}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Logic Settings */}
+                <div className="border-t pt-4 mt-4">
+                  <CardTitle className="text-lg mb-4">Logic Settings</CardTitle>
                   
                   <div className="space-y-4">
                     <div className="space-y-2">
@@ -389,57 +765,6 @@ export default function MinesweeperPage() {
                         id="no-obvious"
                         checked={settings.noObviousMoves}
                         onCheckedChange={(checked) => updateSetting('noObviousMoves', checked)}
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-0.5">
-                        <Label htmlFor="limited-flags">Limited Flags</Label>
-                        <CardDescription>Limit the number of flags you can place</CardDescription>
-                      </div>
-                      <Switch
-                        id="limited-flags"
-                        checked={settings.limitedFlags}
-                        onCheckedChange={(checked) => updateSetting('limitedFlags', checked)}
-                      />
-                    </div>
-
-                    {settings.limitedFlags && (
-                      <div className="space-y-2">
-                        <Label htmlFor="max-flags">Maximum Flags</Label>
-                        <input
-                          type="number"
-                          id="max-flags"
-                          min="1"
-                          max={settings.practiceDifficulty === 'easy' ? 10 : settings.practiceDifficulty === 'medium' ? 40 : 99}
-                          value={settings.maxFlags}
-                          onChange={(e) => updateSetting('maxFlags', parseInt(e.target.value) || 10)}
-                          className="w-full px-3 py-2 border rounded-md"
-                        />
-                      </div>
-                    )}
-
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-0.5">
-                        <Label htmlFor="flag-penalty">Flag Penalty</Label>
-                        <CardDescription>Lose game if you flag incorrectly</CardDescription>
-                      </div>
-                      <Switch
-                        id="flag-penalty"
-                        checked={settings.flagPenalty}
-                        onCheckedChange={(checked) => updateSetting('flagPenalty', checked)}
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-0.5">
-                        <Label htmlFor="sequential-reveal">Sequential Reveal</Label>
-                        <CardDescription>Only reveal cells adjacent to revealed cells</CardDescription>
-                      </div>
-                      <Switch
-                        id="sequential-reveal"
-                        checked={settings.sequentialReveal}
-                        onCheckedChange={(checked) => updateSetting('sequentialReveal', checked)}
                       />
                     </div>
                   </div>

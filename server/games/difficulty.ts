@@ -285,9 +285,181 @@ export function getMemoryGameDifficultyConfig(difficulty: Difficulty): Difficult
 }
 
 /**
- * Minesweeper difficulty configuration.
+ * Minesweeper preset type for extended difficulty levels.
  */
-export function getMinesweeperDifficultyConfig(difficulty: Difficulty): DifficultyConfig {
+export type MinesweeperPreset = 'beginner' | 'intermediate' | 'advanced' | 'master' | 'custom';
+
+/**
+ * Minesweeper preset configuration interface.
+ */
+export interface MinesweeperPresetConfig {
+  rows: number;
+  cols: number;
+  totalMines: number | { min: number; max: number; random: true };
+  mineCountHidden: boolean;
+  // Logical thinking settings
+  hiddenNumbersPercentage: number;
+  ensureWinnable: boolean;
+  requireAdvancedLogic: boolean;
+  minLogicalSteps: number;
+  noObviousMoves: boolean;
+  limitedFlags: boolean;
+  maxFlags: number;
+  flagPenalty: boolean;
+  sequentialReveal: boolean;
+}
+
+/**
+ * Get minesweeper preset configuration.
+ * Presets bundle grid settings with logical thinking configurations.
+ */
+export function getMinesweeperPresetConfig(preset: MinesweeperPreset): MinesweeperPresetConfig | null {
+  const presets: Record<MinesweeperPreset, MinesweeperPresetConfig> = {
+    beginner: {
+      rows: 9,
+      cols: 9,
+      totalMines: 10,
+      mineCountHidden: false,
+      hiddenNumbersPercentage: 0,
+      ensureWinnable: false,
+      requireAdvancedLogic: false,
+      minLogicalSteps: 0,
+      noObviousMoves: false,
+      limitedFlags: false,
+      maxFlags: 10,
+      flagPenalty: false,
+      sequentialReveal: false,
+    },
+    intermediate: {
+      rows: 16,
+      cols: 16,
+      totalMines: 40,
+      mineCountHidden: false,
+      hiddenNumbersPercentage: 10,
+      ensureWinnable: true,
+      requireAdvancedLogic: false,
+      minLogicalSteps: 5,
+      noObviousMoves: false,
+      limitedFlags: false,
+      maxFlags: 40,
+      flagPenalty: false,
+      sequentialReveal: false,
+    },
+    advanced: {
+      rows: 16,
+      cols: 30,
+      totalMines: 99,
+      mineCountHidden: false,
+      hiddenNumbersPercentage: 25,
+      ensureWinnable: true,
+      requireAdvancedLogic: true,
+      minLogicalSteps: 15,
+      noObviousMoves: true,
+      limitedFlags: true,
+      maxFlags: 80,
+      flagPenalty: false,
+      sequentialReveal: false,
+    },
+    master: {
+      rows: 20,
+      cols: 30,
+      totalMines: { min: 140, max: 160, random: true },
+      mineCountHidden: true,
+      hiddenNumbersPercentage: 50,
+      ensureWinnable: true,
+      requireAdvancedLogic: true,
+      minLogicalSteps: 30,
+      noObviousMoves: true,
+      limitedFlags: true,
+      maxFlags: 100,
+      flagPenalty: true,
+      sequentialReveal: true,
+    },
+    custom: {
+      // Default values for custom preset - user will override
+      rows: 9,
+      cols: 9,
+      totalMines: 10,
+      mineCountHidden: false,
+      hiddenNumbersPercentage: 0,
+      ensureWinnable: false,
+      requireAdvancedLogic: false,
+      minLogicalSteps: 0,
+      noObviousMoves: false,
+      limitedFlags: false,
+      maxFlags: 10,
+      flagPenalty: false,
+      sequentialReveal: false,
+    },
+  };
+  
+  return presets[preset] || null;
+}
+
+/**
+ * Minesweeper difficulty configuration.
+ * Supports both classic difficulty levels and extended presets via customSettings.
+ */
+export function getMinesweeperDifficultyConfig(difficulty: Difficulty, customSettings?: Record<string, unknown>): DifficultyConfig {
+  // Check if a preset is specified in customSettings
+  const preset = customSettings?.preset as MinesweeperPreset | undefined;
+  
+  if (preset && preset !== 'custom') {
+    const presetConfig = getMinesweeperPresetConfig(preset);
+    if (presetConfig) {
+      // Map preset to a base difficulty for compatibility
+      const baseDifficulty = preset === 'beginner' ? 'easy' 
+        : preset === 'intermediate' ? 'medium'
+        : preset === 'advanced' ? 'hard'
+        : 'expert';
+      
+      return {
+        difficulty: baseDifficulty,
+        params: {
+          rows: presetConfig.rows,
+          cols: presetConfig.cols,
+          totalMines: presetConfig.totalMines,
+          mineCountHidden: presetConfig.mineCountHidden,
+          hiddenNumbersPercentage: presetConfig.hiddenNumbersPercentage,
+          ensureWinnable: presetConfig.ensureWinnable,
+          requireAdvancedLogic: presetConfig.requireAdvancedLogic,
+          minLogicalSteps: presetConfig.minLogicalSteps,
+          noObviousMoves: presetConfig.noObviousMoves,
+          limitedFlags: presetConfig.limitedFlags,
+          maxFlags: presetConfig.maxFlags,
+          flagPenalty: presetConfig.flagPenalty,
+          sequentialReveal: presetConfig.sequentialReveal,
+        },
+      };
+    }
+  }
+  
+  // Handle custom preset - merge user settings with defaults
+  if (preset === 'custom') {
+    const customConfig = getMinesweeperPresetConfig('custom');
+    const baseDifficulty = (customSettings?.difficulty as Difficulty) || difficulty;
+    
+    return {
+      difficulty: baseDifficulty,
+      params: {
+        rows: (customSettings?.rows as number) ?? customConfig.rows,
+        cols: (customSettings?.cols as number) ?? customConfig.cols,
+        totalMines: (customSettings?.totalMines as number | { min: number; max: number; random: true }) ?? customConfig.totalMines,
+        mineCountHidden: (customSettings?.mineCountHidden as boolean) ?? customConfig.mineCountHidden,
+        hiddenNumbersPercentage: (customSettings?.hiddenNumbersPercentage as number) ?? customConfig.hiddenNumbersPercentage,
+        ensureWinnable: (customSettings?.ensureWinnable as boolean) ?? customConfig.ensureWinnable,
+        requireAdvancedLogic: (customSettings?.requireAdvancedLogic as boolean) ?? customConfig.requireAdvancedLogic,
+        minLogicalSteps: (customSettings?.minLogicalSteps as number) ?? customConfig.minLogicalSteps,
+        noObviousMoves: (customSettings?.noObviousMoves as boolean) ?? customConfig.noObviousMoves,
+        limitedFlags: (customSettings?.limitedFlags as boolean) ?? customConfig.limitedFlags,
+        maxFlags: (customSettings?.maxFlags as number) ?? customConfig.maxFlags,
+        flagPenalty: (customSettings?.flagPenalty as boolean) ?? customConfig.flagPenalty,
+        sequentialReveal: (customSettings?.sequentialReveal as boolean) ?? customConfig.sequentialReveal,
+      },
+    };
+  }
+  
+  // Classic difficulty levels (backward compatible)
   const configs: Record<Difficulty, DifficultyConfig> = {
     easy: {
       difficulty: 'easy',
@@ -331,9 +503,10 @@ export function getMinesweeperDifficultyConfig(difficulty: Difficulty): Difficul
  * 
  * @param gameType - Type of game
  * @param difficulty - Difficulty level
+ * @param customSettings - Optional custom settings (used for minesweeper presets)
  * @returns Difficulty configuration
  */
-export function getDifficultyConfig(gameType: string, difficulty: Difficulty): DifficultyConfig {
+export function getDifficultyConfig(gameType: string, difficulty: Difficulty, customSettings?: Record<string, unknown>): DifficultyConfig {
   switch (gameType) {
     case 'wordle':
       return getWordleDifficultyConfig(difficulty);
@@ -348,7 +521,7 @@ export function getDifficultyConfig(gameType: string, difficulty: Difficulty): D
     case 'memorygame':
       return getMemoryGameDifficultyConfig(difficulty);
     case 'minesweeper':
-      return getMinesweeperDifficultyConfig(difficulty);
+      return getMinesweeperDifficultyConfig(difficulty, customSettings);
     default:
       // Default to easy if game type not recognized
       return {

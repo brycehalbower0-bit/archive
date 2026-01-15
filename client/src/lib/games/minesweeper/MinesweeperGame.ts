@@ -187,13 +187,15 @@ export class MinesweeperGame implements ClientGameBase {
     const cols = solution.cols;
     const grid: MinesweeperCell[][] = [];
     const isPractice = puzzle.puzzleId.includes('-practice-');
-    const minesGenerated = !isPractice;
+    
+    // Mines are always generated on game start (server handles this)
+    const minesGenerated = true;
     
     // Initialize grid
     for (let i = 0; i < rows; i++) {
       grid[i] = [];
       for (let j = 0; j < cols; j++) {
-        const isMine = minesGenerated && solution.minePositions.some(pos => pos.row === i && pos.col === j);
+        const isMine = solution.minePositions.some(pos => pos.row === i && pos.col === j);
         grid[i][j] = {
           isMine,
           state: 'hidden',
@@ -202,48 +204,57 @@ export class MinesweeperGame implements ClientGameBase {
       }
     }
     
-    // Calculate adjacent mines if mines are generated
-    if (minesGenerated) {
-      for (let i = 0; i < rows; i++) {
-        for (let j = 0; j < cols; j++) {
-          grid[i][j].adjacentMines = this.countAdjacentMines(grid, i, j, rows, cols);
-        }
+    // Calculate adjacent mines
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        grid[i][j].adjacentMines = this.countAdjacentMines(grid, i, j, rows, cols);
       }
     }
     
-    // For daily mode, auto-reveal a safe starting position
+    // Starting area is revealed by server in getInitialState
+    // Client-side: assume starting area is already revealed (server handles it)
     let cellsRevealed = 0;
-    let firstClick = true;
-    let gameStarted = false;
+    let firstClick = true; // First click can hit a mine
+    let gameStarted = true; // Game starts with revealed area
     
-    if (!isPractice && minesGenerated) {
-      // Find a safe starting position (preferably with 0 adjacent mines)
-      const zeroCells: Array<{ row: number; col: number }> = [];
-      for (let i = 0; i < rows; i++) {
-        for (let j = 0; j < cols; j++) {
-          if (!grid[i][j].isMine && grid[i][j].adjacentMines === 0) {
-            zeroCells.push({ row: i, col: j });
-          }
-        }
-      }
-      
-      if (zeroCells.length > 0) {
-        const startPos = zeroCells[0];
-        cellsRevealed = this.revealCells(grid, startPos.row, startPos.col, rows, cols);
-        firstClick = false;
-        gameStarted = true;
-      }
-    }
+    // Extract new properties from metadata
+    const mineCountRange = puzzle.metadata?.mineCountRange as { min: number; max: number } | undefined;
+    const mineCountHidden = (puzzle.metadata?.mineCountHidden as boolean) ?? false;
+    const actualMineCount = (puzzle.metadata?.actualMineCount as number) ?? solution.totalMines;
+    const hiddenNumbersPercentage = (puzzle.metadata?.hiddenNumbersPercentage as number) ?? 0;
+    const ensureWinnable = (puzzle.metadata?.ensureWinnable as boolean) ?? false;
+    const requireAdvancedLogic = (puzzle.metadata?.requireAdvancedLogic as boolean) ?? false;
+    const minLogicalSteps = (puzzle.metadata?.minLogicalSteps as number) ?? 0;
+    const noObviousMoves = (puzzle.metadata?.noObviousMoves as boolean) ?? false;
+    const limitedFlags = (puzzle.metadata?.limitedFlags as boolean) ?? false;
+    const maxFlags = (puzzle.metadata?.maxFlags as number) ?? solution.totalMines;
+    const flagPenalty = (puzzle.metadata?.flagPenalty as boolean) ?? false;
+    const sequentialReveal = (puzzle.metadata?.sequentialReveal as boolean) ?? false;
     
     const state: MinesweeperState = {
       grid,
       rows,
       cols,
-      totalMines: solution.totalMines,
+      totalMines: actualMineCount, // Use actual mine count
       flagsPlaced: 0,
       cellsRevealed,
       gameStarted,
       firstClick,
+      puzzleId: puzzle.puzzleId,
+      // Mine count settings
+      mineCountRange,
+      mineCountHidden,
+      actualMineCount,
+      // Logical thinking settings
+      hiddenNumbersPercentage,
+      ensureWinnable,
+      requireAdvancedLogic,
+      minLogicalSteps,
+      noObviousMoves,
+      limitedFlags,
+      maxFlags,
+      flagPenalty,
+      sequentialReveal,
     };
     
     return state;
