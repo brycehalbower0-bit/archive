@@ -19,6 +19,7 @@ export interface MinesweeperState {
   cellsRevealed: number;
   gameStarted: boolean;
   firstClick: boolean; // Track if this is the first click (to avoid clicking mine on first click)
+  puzzleId?: string; // Store puzzleId for practice mode seed generation
 }
 
 export interface MinesweeperMove {

@@ -143,12 +143,12 @@ export class MinesweeperGame implements IGame {
         
         if (!hasMines) {
           // Practice mode: Generate mines excluding the first click position
-          // Use a random seed based on current time and puzzle state for variety
-          const exclusionSeed = Date.now() + 
-            minesweeperMove.row * 1000 + 
-            minesweeperMove.col * 100 + 
-            minesweeperState.rows * 10 + 
-            minesweeperState.cols;
+          // Use puzzleId-based seed for unique game generation per practice session
+          const puzzleId = minesweeperState.puzzleId || 
+            `${minesweeperState.rows}-${minesweeperState.cols}-${Date.now()}`;
+          const exclusionSeed = this.hashStringToNumber(
+            `${puzzleId}-${minesweeperMove.row}-${minesweeperMove.col}`
+          );
           
           const newMinePositions = this.generateMinePositionsExcluding(
             minesweeperState.rows,
@@ -428,6 +428,7 @@ export class MinesweeperGame implements IGame {
       cellsRevealed,
       gameStarted,
       firstClick,
+      puzzleId: puzzle.puzzleId, // Store puzzleId for practice mode seed generation
     };
     
     return state as unknown as GameState;

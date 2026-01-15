@@ -54,10 +54,82 @@ export default function MinesweeperPage() {
     };
   });
 
+  // Practice score tracking for adaptive difficulty
+  const [practiceScore, setPracticeScore] = useState<{
+    wins: number;
+    losses: number;
+    currentDifficulty: Difficulty;
+  }>(() => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem(`practiceScore_${gameType}`);
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          return {
+            wins: parsed.wins || 0,
+            losses: parsed.losses || 0,
+            currentDifficulty: parsed.currentDifficulty || settings.practiceDifficulty,
+          };
+        } catch (e) {
+          console.error('Failed to load practice score:', e);
+        }
+      }
+    }
+    return {
+      wins: 0,
+      losses: 0,
+      currentDifficulty: settings.practiceDifficulty,
+    };
+  });
+
   const updateSetting = <K extends keyof GameSettings>(key: K, value: GameSettings[K]) => {
     const newSettings = { ...settings, [key]: value };
     setSettings(newSettings);
     localStorage.setItem(`gameSettings_${gameType}`, JSON.stringify(newSettings));
+    
+    // Reset practice score difficulty if user changes practice difficulty setting
+    if (key === 'practiceDifficulty') {
+      setPracticeScore(prev => ({
+        ...prev,
+        currentDifficulty: value as Difficulty,
+      }));
+      localStorage.setItem(`practiceScore_${gameType}`, JSON.stringify({
+        ...practiceScore,
+        currentDifficulty: value as Difficulty,
+      }));
+    }
+  };
+
+  // Adaptive difficulty calculation for practice mode
+  const calculateNextDifficulty = (
+    currentDifficulty: Difficulty,
+    won: boolean,
+    recentWins: number,
+    recentLosses: number
+  ): Difficulty => {
+    const totalRecent = recentWins + recentLosses;
+    // Use sliding window of last 5 games for adaptation
+    const windowSize = 5;
+    const winsToConsider = Math.min(recentWins, windowSize);
+    const lossesToConsider = Math.min(recentLosses, windowSize);
+    const totalInWindow = winsToConsider + lossesToConsider;
+    
+    if (totalInWindow < 3) return currentDifficulty; // Need at least 3 games in window
+    
+    const winRate = winsToConsider / totalInWindow;
+    const difficultyOrder: Difficulty[] = ['easy', 'medium', 'hard', 'expert'];
+    const currentIndex = difficultyOrder.indexOf(currentDifficulty);
+    
+    // If win rate > 70% and not already at expert, increase difficulty
+    if (winRate > 0.7 && currentIndex < difficultyOrder.length - 1) {
+      return difficultyOrder[currentIndex + 1];
+    }
+    // If win rate < 30% and not already at easy, decrease difficulty
+    if (winRate < 0.3 && currentIndex > 0) {
+      return difficultyOrder[currentIndex - 1];
+    }
+    
+    return currentDifficulty;
   };
 
   const startGame = useStartGameSession();
@@ -67,7 +139,10 @@ export default function MinesweeperPage() {
 
   const handleStartGame = (mode: 'daily' | 'practice') => {
     if (!user) return;
-    const difficulty = mode === 'practice' ? settings.practiceDifficulty : 'medium';
+    // Use adaptive difficulty for practice mode, or user-selected difficulty if no practice history
+    const difficulty = mode === 'practice' 
+      ? practiceScore.currentDifficulty 
+      : 'medium';
     const puzzleDate = mode === 'daily' ? new Date().toISOString().split('T')[0] : undefined;
     startGame.mutate({
       gameType,
@@ -94,6 +169,28 @@ export default function MinesweeperPage() {
       onSuccess: async (data) => {
         if (data.won || data.lost) {
           setLastGameResult({ won: data.won, attempts: data.session?.attempts || 0 });
+          
+          // Update practice score and difficulty for practice mode
+          if (session.mode === 'practice') {
+            const newWins = practiceScore.wins + (data.won ? 1 : 0);
+            const newLosses = practiceScore.losses + (data.lost ? 1 : 0);
+            const nextDifficulty = calculateNextDifficulty(
+              practiceScore.currentDifficulty,
+              data.won || false,
+              newWins,
+              newLosses
+            );
+            
+            const updatedScore = {
+              wins: newWins,
+              losses: newLosses,
+              currentDifficulty: nextDifficulty,
+            };
+            
+            setPracticeScore(updatedScore);
+            localStorage.setItem(`practiceScore_${gameType}`, JSON.stringify(updatedScore));
+          }
+          
           setShowCompletionDialog(true);
         }
       },
