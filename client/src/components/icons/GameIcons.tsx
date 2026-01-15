@@ -93,19 +93,12 @@ export function WordSearchIcon({ size = 24, className }: { size?: number; classN
 export function MathPuzzleIcon({ size = 24, className }: { size?: number; className?: string }) {
   return (
     <CustomIcon size={size} className={className}>
-      {/* Organic math symbols */}
-      <path d="M8 8h8M8 12h8M12 6v12" 
-        strokeWidth="2.5" 
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path d="M6 18c0-1 1-2 2-2s2 1 2 2M14 6c0-1 1-2 2-2s2 1 2 2" 
-        strokeWidth="2" 
-        strokeLinecap="round"
-        fill="currentColor"
-        opacity="0.2"
-      />
-      <circle cx="18" cy="18" r="2" fill="currentColor" opacity="0.3" />
+      {/* Math symbols and equation */}
+      <path d="M6 8h12M6 12h8M6 16h12" strokeWidth="2" strokeLinecap="round" />
+      <path d="M14 12l4 4M18 12l-4 4" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="8" cy="8" r="1.5" fill="currentColor" opacity="0.6" />
+      <circle cx="10" cy="16" r="1.5" fill="currentColor" opacity="0.6" />
+      <path d="M4 6h16v12H4z" strokeWidth="1.5" strokeLinecap="round" opacity="0.3" />
     </CustomIcon>
   );
 }
@@ -116,35 +109,14 @@ export function MathPuzzleIcon({ size = 24, className }: { size?: number; classN
 export function MemoryGameIcon({ size = 24, className }: { size?: number; className?: string }) {
   return (
     <CustomIcon size={size} className={className}>
-      {/* Organic card shapes with flip indicators */}
-      <rect x="4" y="6" width="6" height="8" rx="1.5" 
-        strokeWidth="2" 
-        strokeLinecap="round"
-        fill="currentColor"
-        opacity="0.1"
-      />
-      <rect x="14" y="10" width="6" height="8" rx="1.5" 
-        strokeWidth="2" 
-        strokeLinecap="round"
-        fill="currentColor"
-        opacity="0.1"
-      />
-      <path d="M7 8h2M7 10h2M7 12h1" 
-        strokeWidth="1.5" 
-        strokeLinecap="round"
-        opacity="0.6"
-      />
-      <path d="M16 12h2M16 14h2M16 16h1" 
-        strokeWidth="1.5" 
-        strokeLinecap="round"
-        opacity="0.6"
-      />
-      {/* Flip indicator */}
-      <path d="M10 7l1-1M10 7l1 1" 
-        strokeWidth="2" 
-        strokeLinecap="round"
-        opacity="0.4"
-      />
+      {/* Card/memory game pattern */}
+      <rect x="5" y="6" width="6" height="8" rx="1" fill="currentColor" opacity="0.2" strokeWidth="2" />
+      <rect x="13" y="6" width="6" height="8" rx="1" fill="currentColor" opacity="0.2" strokeWidth="2" />
+      <rect x="5" y="10" width="6" height="8" rx="1" fill="currentColor" opacity="0.15" strokeWidth="2" />
+      <rect x="13" y="10" width="6" height="8" rx="1" fill="currentColor" opacity="0.15" strokeWidth="2" />
+      {/* Question marks to indicate hidden cards */}
+      <path d="M8 10.5c0-0.5 0.5-1 1-1s1 0.5 1 1M7 12.5h2M9 14.5h1" strokeWidth="1.5" strokeLinecap="round" opacity="0.6" />
+      <path d="M16 10.5c0-0.5 0.5-1 1-1s1 0.5 1 1M15 12.5h2M17 14.5h1" strokeWidth="1.5" strokeLinecap="round" opacity="0.6" />
     </CustomIcon>
   );
 }

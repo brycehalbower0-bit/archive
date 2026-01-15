@@ -14,6 +14,8 @@ import { Loader2, HelpCircle, X, RefreshCw, TrendingUp, TrendingDown } from "luc
 import { useToast } from "@/hooks/use-toast";
 import type { GameType, Difficulty } from "@shared/schema";
 import { smoothSpring } from "@/lib/motion-presets";
+import { OrganicSpinner } from "@/components/ui/loading";
+import { PageTransition } from "@/components/animations/PageTransition";
 import WordleGame from "./WordleGame";
 import CrosswordGame from "./CrosswordGame";
 import WordSearchGame from "./WordSearchGame";
@@ -22,7 +24,6 @@ import MathPuzzleGame from "./MathPuzzleGame";
 import MemoryGame from "./MemoryGame";
 import MinesweeperGame from "./MinesweeperGame";
 import { GameTimer } from "./GameTimer";
-import { BlobBackground } from "@/components/ui/organic-shapes";
 
 interface GameContainerProps {
   gameType: GameType;
@@ -381,53 +382,30 @@ export default function GameContainer({
 
   if (sessionLoading || startGame.isPending || !session || (mode === 'gauntlet' && gauntletLoading) || isTransitioning) {
     return (
-      <div className="min-h-screen flex items-center justify-center texture-paper texture-noise relative overflow-hidden">
-        <BlobBackground
-          width={400}
-          height={400}
-          color="hsl(var(--primary))"
-          opacity={0.03}
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
-        />
-        <div className="text-center space-y-4 relative z-10">
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-          >
-            <Loader2 className="h-8 w-8 text-primary mx-auto" />
-          </motion.div>
-          {isTransitioning && mode === 'practice' && (
-            <motion.p
-              className="text-muted-foreground"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.2 }}
-            >
-              Starting next practice game...
-            </motion.p>
-          )}
+      <PageTransition>
+        <div className="min-h-screen flex items-center justify-center texture-paper">
+          <div className="text-center space-y-4">
+            <OrganicSpinner size={48} color="hsl(var(--primary))" className="mx-auto" />
+            {isTransitioning && mode === 'practice' && (
+              <motion.p
+                className="text-muted-foreground"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2, ...smoothSpring }}
+              >
+                Starting next practice game...
+              </motion.p>
+            )}
+          </div>
         </div>
-      </div>
+      </PageTransition>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background p-4 sm:p-8 texture-noise relative overflow-hidden">
-      <BlobBackground
-        width={500}
-        height={500}
-        color="hsl(var(--primary))"
-        opacity={0.02}
-        className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/2"
-      />
-      <BlobBackground
-        width={400}
-        height={400}
-        color="hsl(var(--primary))"
-        opacity={0.015}
-        className="absolute bottom-0 left-0 translate-y-1/2 -translate-x-1/2"
-      />
-      <div className="max-w-6xl mx-auto space-y-6 relative z-10">
+    <PageTransition>
+      <div className="min-h-screen bg-background p-4 sm:p-8">
+        <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
@@ -463,9 +441,7 @@ export default function GameContainer({
         </div>
 
         {/* Game Component */}
-        <div className="texture-paper rounded-2xl p-4 sm:p-6">
-          {renderGame()}
-        </div>
+        {renderGame()}
 
         {/* Hint Dialog */}
         <Dialog open={showHintDialog} onOpenChange={setShowHintDialog}>
@@ -565,7 +541,7 @@ export default function GameContainer({
               )}
               {isTransitioning && (
                 <div className="py-8 flex flex-col items-center justify-center space-y-4">
-                  <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                  <OrganicSpinner size={48} color="hsl(var(--primary))" />
                   <div className="text-center space-y-2">
                     <p className="font-medium">Loading next game...</p>
                     <p className="text-sm text-muted-foreground capitalize">
@@ -603,7 +579,8 @@ export default function GameContainer({
             </DialogContent>
           </Dialog>
         )}
+        </div>
       </div>
-    </div>
+    </PageTransition>
   );
 }

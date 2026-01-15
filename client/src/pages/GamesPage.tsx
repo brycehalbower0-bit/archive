@@ -17,6 +17,8 @@ import { ArrowLeft, Trophy, Flame, Target, Play, Settings, BarChart3, Crown } fr
 import StatsDashboard from "@/components/games/StatsDashboard";
 import { useToast } from "@/hooks/use-toast";
 import type { GameType, Difficulty } from "@shared/schema";
+import { StaggerContainer, StaggerItem } from "@/components/animations/StaggerContainer";
+import { WordleIcon, CrosswordIcon, WordSearchIcon, SudokuIcon, MathPuzzleIcon, MemoryGameIcon, MinesweeperIcon } from "@/components/icons/GameIcons";
 
 interface GameInfo {
   gameType: GameType;
@@ -26,6 +28,17 @@ interface GameInfo {
   color: string;
   available: boolean;
 }
+
+// Icon component mapping
+const gameIconComponents: Record<GameType, React.ComponentType<{ size?: number; className?: string }>> = {
+  wordle: WordleIcon,
+  crossword: CrosswordIcon,
+  wordsearch: WordSearchIcon,
+  sudoku: SudokuIcon,
+  mathpuzzle: MathPuzzleIcon,
+  memorygame: MemoryGameIcon,
+  minesweeper: MinesweeperIcon,
+};
 
 const games: GameInfo[] = [
   { gameType: 'wordle', name: 'Wordle', description: 'Guess the hidden word', icon: '📝', color: 'from-green-500 to-emerald-500', available: true },
@@ -114,7 +127,7 @@ export default function GamesPage() {
   const maxStreak = stats?.reduce((max: number, s: any) => Math.max(max, s.maxStreak), 0) || 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-slate-50 to-slate-100 dark:from-background dark:to-slate-900/50 p-4 sm:p-8 font-sans">
+    <div className="min-h-screen bg-gradient-to-br from-background via-slate-50 to-slate-100 dark:from-background dark:to-slate-900/50 p-4 sm:p-8 font-sans texture-noise">
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Header */}
         <header className="flex items-center justify-between gap-4">
@@ -147,44 +160,53 @@ export default function GamesPage() {
         </header>
 
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card 
-            className="cursor-pointer hover:border-primary/50 transition-colors"
-            onClick={() => navigate("/games/stats")}
-          >
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Games</CardTitle>
-              <Play className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{statsLoading ? '...' : totalGames}</div>
-            </CardContent>
-          </Card>
-          <Card 
-            className="cursor-pointer hover:border-primary/50 transition-colors"
-            onClick={() => navigate("/games/stats")}
-          >
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Games Won</CardTitle>
-              <Trophy className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{statsLoading ? '...' : totalWins}</div>
-            </CardContent>
-          </Card>
-          <Card 
-            className="cursor-pointer hover:border-primary/50 transition-colors"
-            onClick={() => navigate("/games/stats")}
-          >
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Max Streak</CardTitle>
-              <Flame className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{statsLoading ? '...' : maxStreak}</div>
-            </CardContent>
-          </Card>
-        </div>
+        <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <StaggerItem>
+            <Card 
+              enableHover
+              className="cursor-pointer hover:border-primary/50 transition-colors texture-paper"
+              onClick={() => navigate("/games/stats")}
+            >
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Games</CardTitle>
+                <Play className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{statsLoading ? '...' : totalGames}</div>
+              </CardContent>
+            </Card>
+          </StaggerItem>
+          <StaggerItem>
+            <Card 
+              enableHover
+              className="cursor-pointer hover:border-primary/50 transition-colors texture-paper"
+              onClick={() => navigate("/games/stats")}
+            >
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Games Won</CardTitle>
+                <Trophy className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{statsLoading ? '...' : totalWins}</div>
+              </CardContent>
+            </Card>
+          </StaggerItem>
+          <StaggerItem>
+            <Card 
+              enableHover
+              className="cursor-pointer hover:border-primary/50 transition-colors texture-paper"
+              onClick={() => navigate("/games/stats")}
+            >
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Max Streak</CardTitle>
+                <Flame className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{statsLoading ? '...' : maxStreak}</div>
+              </CardContent>
+            </Card>
+          </StaggerItem>
+        </StaggerContainer>
 
         {/* Daily Gauntlet Card */}
         {!gauntletLoading && currentGauntlet && (
@@ -242,32 +264,34 @@ export default function GamesPage() {
             {/* Game Selection Grid */}
             <div className="space-y-4">
               <h2 className="text-2xl font-semibold text-foreground">Available Games</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {games.map((game) => {
                   const gameStats = stats?.find((s: any) => s.gameType === game.gameType);
+                  const IconComponent = gameIconComponents[game.gameType];
                   return (
-                    <Card
-                      key={game.gameType}
-                      className={`relative overflow-hidden border-2 transition-all duration-300 ${
-                        game.available 
-                          ? 'cursor-pointer hover:border-primary/50 hover:shadow-xl' 
-                          : 'opacity-75 cursor-not-allowed'
-                      }`}
-                      onClick={() => game.available && handlePlayGame(game.gameType, 'daily')}
-                    >
-                      <div className={`absolute inset-0 bg-gradient-to-br ${game.color} opacity-0 transition-opacity duration-300 group-hover:opacity-10`} />
-                      {!game.available && (
-                        <div className="absolute top-2 right-2 z-10">
-                          <Badge variant="secondary" className="bg-amber-500 text-white">
-                            Coming Soon
-                          </Badge>
-                        </div>
-                      )}
-                      <CardHeader>
-                        <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${game.color} flex items-center justify-center text-white shadow-lg text-3xl mb-4 ${!game.available ? 'opacity-60' : ''}`}>
-                          {game.icon}
-                        </div>
-                      </CardHeader>
+                    <StaggerItem key={game.gameType}>
+                      <Card
+                        enableHover
+                        className={`relative overflow-hidden border-2 transition-all duration-300 texture-paper ${
+                          game.available 
+                            ? 'cursor-pointer hover:border-primary/50 hover:shadow-xl' 
+                            : 'opacity-75 cursor-not-allowed'
+                        }`}
+                        onClick={() => game.available && handlePlayGame(game.gameType, 'daily')}
+                      >
+                        <div className={`absolute inset-0 bg-gradient-to-br ${game.color} opacity-0 transition-opacity duration-300 group-hover:opacity-10`} />
+                        {!game.available && (
+                          <div className="absolute top-2 right-2 z-10">
+                            <Badge variant="secondary" className="bg-amber-500 text-white">
+                              Coming Soon
+                            </Badge>
+                          </div>
+                        )}
+                        <CardHeader>
+                          <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${game.color} flex items-center justify-center text-white shadow-lg mb-4 ${!game.available ? 'opacity-60' : ''}`}>
+                            {IconComponent && <IconComponent size={32} className="text-white" />}
+                          </div>
+                        </CardHeader>
                       <CardContent>
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
@@ -360,9 +384,10 @@ export default function GamesPage() {
                         </div>
                       </CardContent>
                     </Card>
+                    </StaggerItem>
                   );
                 })}
-              </div>
+              </StaggerContainer>
             </div>
           </TabsContent>
 
