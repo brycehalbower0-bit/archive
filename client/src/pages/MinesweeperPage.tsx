@@ -239,7 +239,28 @@ export default function MinesweeperPage() {
   });
 
   const updateSetting = <K extends keyof GameSettings>(key: K, value: GameSettings[K]) => {
-    const newSettings = { ...settings, [key]: value };
+    let newSettings = { ...settings, [key]: value };
+    
+    // When practiceDifficulty changes and preset is 'custom', update grid size
+    if (key === 'practiceDifficulty' && settings.preset === 'custom') {
+      const difficultyConfigs: Record<Difficulty, { rows: number; cols: number; mines: number }> = {
+        easy: { rows: 9, cols: 9, mines: 10 },
+        medium: { rows: 16, cols: 16, mines: 40 },
+        hard: { rows: 16, cols: 30, mines: 99 },
+        expert: { rows: 20, cols: 30, mines: 150 },
+      };
+      
+      const diffConfig = difficultyConfigs[value as Difficulty];
+      newSettings = {
+        ...newSettings,
+        customRows: diffConfig.rows,
+        customCols: diffConfig.cols,
+        customMineCount: diffConfig.mines,
+        mineCountMin: diffConfig.mines,
+        mineCountMax: diffConfig.mines,
+      };
+    }
+    
     setSettings(newSettings);
     localStorage.setItem(`gameSettings_${gameType}`, JSON.stringify(newSettings));
     
@@ -258,13 +279,41 @@ export default function MinesweeperPage() {
 
   const applyPreset = (preset: MinesweeperPreset) => {
     const presetConfig = presetConfigs[preset];
+    
+    // Map preset to difficulty for API compatibility
+    let mappedDifficulty: Difficulty;
+    if (preset === 'beginner') {
+      mappedDifficulty = 'easy';
+    } else if (preset === 'intermediate') {
+      mappedDifficulty = 'medium';
+    } else if (preset === 'advanced') {
+      mappedDifficulty = 'hard';
+    } else if (preset === 'master') {
+      mappedDifficulty = 'expert';
+    } else {
+      // Custom preset uses current practiceDifficulty
+      mappedDifficulty = settings.practiceDifficulty;
+    }
+    
     const newSettings: GameSettings = {
       ...settings,
       preset,
+      practiceDifficulty: mappedDifficulty, // Update practiceDifficulty to match preset
       ...presetConfig,
     } as GameSettings;
     setSettings(newSettings);
     localStorage.setItem(`gameSettings_${gameType}`, JSON.stringify(newSettings));
+    
+    // Update practice score difficulty to match preset
+    setPracticeScore(prev => ({
+      ...prev,
+      currentDifficulty: mappedDifficulty,
+    }));
+    localStorage.setItem(`practiceScore_${gameType}`, JSON.stringify({
+      ...practiceScore,
+      currentDifficulty: mappedDifficulty,
+    }));
+    
     toast({
       title: "Preset Applied",
       description: `${preset.charAt(0).toUpperCase() + preset.slice(1)} preset has been applied.`,
@@ -316,23 +365,47 @@ export default function MinesweeperPage() {
     
     if (mode === 'practice') {
       // Practice mode: Use user-selected settings
-      // Use adaptive difficulty or user-selected difficulty
-      const difficulty = practiceScore.currentDifficulty;
-      
-      // Determine grid size based on preset or classic difficulty
+      // Determine difficulty based on preset
+      let difficulty: Difficulty;
       let rows: number;
       let cols: number;
       let totalMines: number | { min: number; max: number; random: true };
       
       if (settings.preset === 'custom') {
-        // Custom preset: use custom grid settings
-        rows = settings.customRows;
-        cols = settings.customCols;
+        // Custom preset: use practiceDifficulty OR practiceScore.currentDifficulty for grid size
+        difficulty = settings.practiceDifficulty || practiceScore.currentDifficulty || 'medium';
+        
+        // Map difficulty to grid size for custom preset
+        const difficultyConfigs: Record<Difficulty, { rows: number; cols: number; mines: number }> = {
+          easy: { rows: 9, cols: 9, mines: 10 },
+          medium: { rows: 16, cols: 16, mines: 40 },
+          hard: { rows: 16, cols: 30, mines: 99 },
+          expert: { rows: 20, cols: 30, mines: 150 },
+        };
+        
+        const diffConfig = difficultyConfigs[difficulty];
+        // Use custom settings if provided, otherwise use difficulty defaults
+        rows = settings.customRows || diffConfig.rows;
+        cols = settings.customCols || diffConfig.cols;
         totalMines = settings.mineCountRandom 
           ? { min: settings.mineCountMin, max: settings.mineCountMax, random: true }
-          : settings.customMineCount;
+          : (typeof settings.customMineCount === 'number' ? settings.customMineCount : diffConfig.mines);
       } else {
-        // Preset selected: use preset grid sizes
+        // Preset selected: map preset to difficulty and use preset grid sizes
+        // Ignore practiceScore.currentDifficulty when preset is NOT 'custom'
+        if (settings.preset === 'beginner') {
+          difficulty = 'easy';
+        } else if (settings.preset === 'intermediate') {
+          difficulty = 'medium';
+        } else if (settings.preset === 'advanced') {
+          difficulty = 'hard';
+        } else if (settings.preset === 'master') {
+          difficulty = 'expert';
+        } else {
+          difficulty = 'medium'; // Fallback
+        }
+        
+        // Use preset grid sizes (ignore practiceScore.currentDifficulty when preset is set)
         const presetConfig = presetConfigs[settings.preset];
         rows = presetConfig.customRows!;
         cols = presetConfig.customCols!;
@@ -413,12 +486,21 @@ export default function MinesweeperPage() {
           if (session.mode === 'practice') {
             const newWins = practiceScore.wins + (data.won ? 1 : 0);
             const newLosses = practiceScore.losses + (data.lost ? 1 : 0);
-            const nextDifficulty = calculateNextDifficulty(
-              practiceScore.currentDifficulty,
-              data.won || false,
-              newWins,
-              newLosses
-            );
+            
+            // Only update difficulty if using custom preset (adaptive difficulty)
+            // For fixed presets, difficulty is determined by preset selection
+            const currentDifficulty = settings.preset === 'custom' 
+              ? (practiceScore.currentDifficulty || settings.practiceDifficulty || 'medium')
+              : (settings.practiceDifficulty || 'medium');
+            
+            const nextDifficulty = settings.preset === 'custom'
+              ? calculateNextDifficulty(
+                  currentDifficulty,
+                  data.won || false,
+                  newWins,
+                  newLosses
+                )
+              : currentDifficulty; // Keep preset difficulty unchanged
             
             const updatedScore = {
               wins: newWins,
@@ -534,6 +616,25 @@ export default function MinesweeperPage() {
                   <div className="border-t pt-4 mt-4">
                     <CardTitle className="text-lg mb-4">Grid Settings</CardTitle>
                     <div className="space-y-4">
+                      {/* Difficulty Selector for Custom Preset */}
+                      <div className="space-y-2">
+                        <Label htmlFor="practice-difficulty">Difficulty (Classic Grid Size)</Label>
+                        <Select
+                          value={settings.practiceDifficulty}
+                          onValueChange={(value) => updateSetting('practiceDifficulty', value as Difficulty)}
+                        >
+                          <SelectTrigger id="practice-difficulty">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="easy">Easy (9x9, 10 mines)</SelectItem>
+                            <SelectItem value="medium">Medium (16x16, 40 mines)</SelectItem>
+                            <SelectItem value="hard">Hard (16x30, 99 mines)</SelectItem>
+                            <SelectItem value="expert">Expert (20x30, 150 mines)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <CardDescription>Selecting a difficulty will update the grid size and mine count to classic values</CardDescription>
+                      </div>
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label htmlFor="custom-rows">Rows</Label>

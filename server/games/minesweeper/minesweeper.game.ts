@@ -365,13 +365,20 @@ export class MinesweeperGame implements IGame {
         // Reveal cell and adjacent cells if it's a zero
         // Track how many cells were revealed in this operation without full grid scans
         const clickedAdjacentMines = clickedCell.adjacentMines;
+        
+        // Use puzzleId as seed for deterministic hidden numbers in daily mode
+        const puzzleId = minesweeperState.puzzleId || '';
+        const isDailyMode = !puzzleId.includes('-practice-');
+        const puzzleIdSeed = isDailyMode ? this.hashStringToNumber(puzzleId) : undefined;
+        
         const newlyRevealed = this.revealCells(
           newGrid,
           minesweeperMove.row,
           minesweeperMove.col,
           minesweeperState.rows,
           minesweeperState.cols,
-          minesweeperState.hiddenNumbersPercentage || 0
+          minesweeperState.hiddenNumbersPercentage || 0,
+          puzzleIdSeed
         );
         cellsRevealed = minesweeperState.cellsRevealed + newlyRevealed;
         
@@ -642,8 +649,11 @@ export class MinesweeperGame implements IGame {
     const mineCountHidden = (puzzle.metadata?.mineCountHidden as boolean) ?? (customSettings?.mineCountHidden as boolean) ?? false;
     const actualMineCount = (puzzle.metadata?.actualMineCount as number) ?? solution.totalMines;
     
+    // Use puzzleId as seed for deterministic hidden numbers in daily mode
+    const puzzleIdSeed = !isPractice ? this.hashStringToNumber(puzzle.puzzleId) : undefined;
+    
     // Reveal starting area: use revealCells on center (handles cascade), then reveal rest of area
-    const centerRevealed = this.revealCells(grid, startCenterRow, startCenterCol, rows, cols, hiddenNumbersPercentage);
+    const centerRevealed = this.revealCells(grid, startCenterRow, startCenterCol, rows, cols, hiddenNumbersPercentage, puzzleIdSeed);
     cellsRevealed = centerRevealed;
     
     // Reveal remaining cells in starting area that weren't already revealed by cascade
@@ -653,9 +663,22 @@ export class MinesweeperGame implements IGame {
         cell.state = 'revealed';
         cellsRevealed++;
         
-        // Apply hidden numbers percentage
+        // Apply hidden numbers percentage (deterministic for daily mode)
         if (cell.adjacentMines > 0 && hiddenNumbersPercentage > 0) {
-          const shouldHide = Math.random() * 100 < hiddenNumbersPercentage;
+          let shouldHide: boolean;
+          if (puzzleIdSeed !== undefined) {
+            // Deterministic random for daily mode
+            const cellSeed = this.hashStringToNumber(`${puzzleIdSeed}-${cellPos.row}-${cellPos.col}`);
+            let seedValue = cellSeed;
+            const seededRandom = () => {
+              seedValue = (seedValue * 9301 + 49297) % 233280;
+              return seedValue / 233280;
+            };
+            shouldHide = seededRandom() * 100 < hiddenNumbersPercentage;
+          } else {
+            // Non-deterministic random for practice mode
+            shouldHide = Math.random() * 100 < hiddenNumbersPercentage;
+          }
           cell.isHiddenNumber = shouldHide;
         } else {
           cell.isHiddenNumber = false;
@@ -837,8 +860,9 @@ export class MinesweeperGame implements IGame {
    * Optimized to use iterative approach instead of recursion for better performance.
    * Uses a stack for better cache locality than queue.
    * Applies hidden numbers percentage to randomly hide some number tiles.
+   * @param seed - Optional seed for deterministic random (for daily mode). If not provided, uses Math.random()
    */
-  private revealCells(grid: MinesweeperCell[][], row: number, col: number, rows: number, cols: number, hiddenNumbersPercentage: number = 0): number {
+  private revealCells(grid: MinesweeperCell[][], row: number, col: number, rows: number, cols: number, hiddenNumbersPercentage: number = 0, seed?: number): number {
     // Use iterative approach with stack (LIFO) for better cache locality
     // Pre-allocate array with reasonable initial capacity to reduce reallocations
     const cellsToReveal: Array<{ row: number; col: number }> = [];
@@ -868,7 +892,21 @@ export class MinesweeperGame implements IGame {
       
       // Apply hidden numbers: randomly mark number cells (adjacentMines > 0) as hidden based on percentage
       if (cell.adjacentMines > 0 && hiddenNumbersPercentage > 0) {
-        const shouldHide = Math.random() * 100 < hiddenNumbersPercentage;
+        let shouldHide: boolean;
+        if (seed !== undefined) {
+          // Deterministic random for daily mode
+          // Use cell position and seed to generate deterministic random value
+          const cellSeed = this.hashStringToNumber(`${seed}-${r}-${c}`);
+          let seedValue = cellSeed;
+          const seededRandom = () => {
+            seedValue = (seedValue * 9301 + 49297) % 233280;
+            return seedValue / 233280;
+          };
+          shouldHide = seededRandom() * 100 < hiddenNumbersPercentage;
+        } else {
+          // Non-deterministic random for practice mode
+          shouldHide = Math.random() * 100 < hiddenNumbersPercentage;
+        }
         cell.isHiddenNumber = shouldHide;
       } else {
         cell.isHiddenNumber = false;

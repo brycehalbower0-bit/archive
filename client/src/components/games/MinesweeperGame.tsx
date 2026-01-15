@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import type { GameSession } from "@shared/schema";
 import { CompletionIndicator } from "./CompletionIndicator";
 import { Flag, Bomb } from "lucide-react";
@@ -295,8 +296,38 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
     return remainingMines.toString();
   };
 
+  // Build settings indicator text
+  const activeSettings: string[] = [];
+  if (state.hiddenNumbersPercentage && state.hiddenNumbersPercentage > 0) {
+    activeSettings.push(`Hidden Numbers: ${state.hiddenNumbersPercentage}%`);
+  }
+  if (state.sequentialReveal) {
+    activeSettings.push('Sequential Reveal');
+  }
+  if (state.flagPenalty) {
+    activeSettings.push('Flag Penalty');
+  }
+  if (state.limitedFlags) {
+    activeSettings.push(`Limited Flags: ${state.maxFlags || state.totalMines}`);
+  }
+  if (state.mineCountHidden) {
+    activeSettings.push('Mine Count Hidden');
+  }
+
   return (
     <div className="space-y-6">
+      {/* Active Settings Indicator */}
+      {activeSettings.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+          <span className="font-semibold">Active Settings:</span>
+          {activeSettings.map((setting, idx) => (
+            <Badge key={idx} variant="outline" className="text-xs">
+              {setting}
+            </Badge>
+          ))}
+        </div>
+      )}
+      
       {/* Game Stats */}
       <div className="flex items-center justify-center gap-6 text-sm">
         <div className="flex items-center gap-2">
