@@ -240,6 +240,26 @@ export default function MinesweeperPage() {
 
   const updateSetting = <K extends keyof GameSettings>(key: K, value: GameSettings[K]) => {
     const newSettings = { ...settings, [key]: value };
+    
+    // When practiceDifficulty changes and preset is 'custom', update grid size based on classic difficulty
+    if (key === 'practiceDifficulty' && settings.preset === 'custom') {
+      const difficultyGridMap: Record<Difficulty, { rows: number; cols: number; mines: number }> = {
+        easy: { rows: 9, cols: 9, mines: 10 },
+        medium: { rows: 16, cols: 16, mines: 40 },
+        hard: { rows: 16, cols: 30, mines: 99 },
+        expert: { rows: 20, cols: 30, mines: 150 },
+      };
+      
+      const gridConfig = difficultyGridMap[value as Difficulty];
+      if (gridConfig) {
+        newSettings.customRows = gridConfig.rows;
+        newSettings.customCols = gridConfig.cols;
+        newSettings.customMineCount = gridConfig.mines;
+        newSettings.mineCountMin = gridConfig.mines;
+        newSettings.mineCountMax = gridConfig.mines;
+      }
+    }
+    
     setSettings(newSettings);
     localStorage.setItem(`gameSettings_${gameType}`, JSON.stringify(newSettings));
     
@@ -258,13 +278,36 @@ export default function MinesweeperPage() {
 
   const applyPreset = (preset: MinesweeperPreset) => {
     const presetConfig = presetConfigs[preset];
+    
+    // Map preset to difficulty for practice mode
+    const presetDifficultyMap: Record<MinesweeperPreset, Difficulty> = {
+      beginner: 'easy',
+      intermediate: 'medium',
+      advanced: 'hard',
+      master: 'expert',
+      custom: settings.practiceDifficulty, // Keep current difficulty for custom
+    };
+    
     const newSettings: GameSettings = {
       ...settings,
       preset,
+      practiceDifficulty: presetDifficultyMap[preset],
       ...presetConfig,
     } as GameSettings;
+    
     setSettings(newSettings);
     localStorage.setItem(`gameSettings_${gameType}`, JSON.stringify(newSettings));
+    
+    // Update practice score difficulty to match preset
+    if (preset !== 'custom') {
+      const updatedScore = {
+        ...practiceScore,
+        currentDifficulty: presetDifficultyMap[preset],
+      };
+      setPracticeScore(updatedScore);
+      localStorage.setItem(`practiceScore_${gameType}`, JSON.stringify(updatedScore));
+    }
+    
     toast({
       title: "Preset Applied",
       description: `${preset.charAt(0).toUpperCase() + preset.slice(1)} preset has been applied.`,
@@ -316,23 +359,33 @@ export default function MinesweeperPage() {
     
     if (mode === 'practice') {
       // Practice mode: Use user-selected settings
-      // Use adaptive difficulty or user-selected difficulty
-      const difficulty = practiceScore.currentDifficulty;
-      
-      // Determine grid size based on preset or classic difficulty
+      // Map preset to difficulty for API compatibility
+      let difficulty: Difficulty;
       let rows: number;
       let cols: number;
       let totalMines: number | { min: number; max: number; random: true };
       
       if (settings.preset === 'custom') {
-        // Custom preset: use custom grid settings
+        // Custom preset: use practiceDifficulty or practiceScore.currentDifficulty
+        difficulty = settings.practiceDifficulty || practiceScore.currentDifficulty;
+        // Use custom grid settings
         rows = settings.customRows;
         cols = settings.customCols;
         totalMines = settings.mineCountRandom 
           ? { min: settings.mineCountMin, max: settings.mineCountMax, random: true }
           : settings.customMineCount;
       } else {
-        // Preset selected: use preset grid sizes
+        // Preset selected: use preset's implied difficulty (ignore practiceScore.currentDifficulty)
+        const presetDifficultyMap: Record<MinesweeperPreset, Difficulty> = {
+          beginner: 'easy',
+          intermediate: 'medium',
+          advanced: 'hard',
+          master: 'expert',
+          custom: 'medium', // Shouldn't reach here, but fallback
+        };
+        difficulty = presetDifficultyMap[settings.preset];
+        
+        // Use preset grid sizes
         const presetConfig = presetConfigs[settings.preset];
         rows = presetConfig.customRows!;
         cols = presetConfig.customCols!;

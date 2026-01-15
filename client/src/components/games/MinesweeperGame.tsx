@@ -30,6 +30,10 @@ interface MinesweeperState {
   mineCountHidden?: boolean;
   mineCountRange?: { min: number; max: number };
   actualMineCount?: number;
+  ensureWinnable?: boolean;
+  requireAdvancedLogic?: boolean;
+  minLogicalSteps?: number;
+  noObviousMoves?: boolean;
 }
 
 interface MinesweeperMove {
@@ -132,13 +136,64 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
     mineCountHidden: rawState?.mineCountHidden ?? storedSettings?.mineCountHidden ?? false,
     mineCountRange: rawState?.mineCountRange,
     actualMineCount: typeof rawState?.actualMineCount === 'number' ? rawState.actualMineCount : undefined,
+    ensureWinnable: rawState?.ensureWinnable ?? storedSettings?.ensureWinnable ?? false,
+    requireAdvancedLogic: rawState?.requireAdvancedLogic ?? storedSettings?.requireAdvancedLogic ?? false,
+    minLogicalSteps: typeof rawState?.minLogicalSteps === 'number' ? rawState.minLogicalSteps : (storedSettings?.minLogicalSteps || 0),
+    noObviousMoves: rawState?.noObviousMoves ?? storedSettings?.noObviousMoves ?? false,
   };
 
   // Extract additional settings for display
   const flagPenalty = rawState?.flagPenalty ?? storedSettings?.flagPenalty ?? false;
-
-  const { toast } = useToast();
+  
   const [rightClickMode, setRightClickMode] = useState(false);
+  
+  // Build active settings indicator
+  const activeSettings: string[] = [];
+  if (state.sequentialReveal) {
+    activeSettings.push('Sequential Reveal: ON');
+  }
+  if (state.hiddenNumbersPercentage && state.hiddenNumbersPercentage > 0) {
+    activeSettings.push(`Hidden Numbers: ${state.hiddenNumbersPercentage}%`);
+  }
+  if (state.flagPenalty) {
+    activeSettings.push('Flag Penalty: ON');
+  }
+  if (state.limitedFlags) {
+    activeSettings.push(`Limited Flags: ${state.maxFlags || state.totalMines}`);
+  }
+  if (state.mineCountHidden) {
+    activeSettings.push('Mine Count: Hidden');
+  }
+  if (state.ensureWinnable) {
+    activeSettings.push('Winnable: Guaranteed');
+  }
+  if (state.requireAdvancedLogic) {
+    activeSettings.push('Advanced Logic: Required');
+  }
+  if (state.minLogicalSteps && state.minLogicalSteps > 0) {
+    activeSettings.push(`Min Steps: ${state.minLogicalSteps}`);
+  }
+  if (state.noObviousMoves) {
+    activeSettings.push('No Obvious Moves');
+  }
+  
+  // Helper functions for mine count display
+  const getRemainingMinesDisplay = () => {
+    if (state.mineCountHidden) {
+      return '??';
+    }
+    return Math.max(0, remainingMines);
+  };
+  
+  const getMineCountDisplay = () => {
+    if (state.mineCountHidden) {
+      return '??';
+    }
+    if (state.mineCountRange) {
+      return `${state.mineCountRange.min}-${state.mineCountRange.max}`;
+    }
+    return actualMineCount;
+  };
   
   // Log state for debugging (only in development)
   useEffect(() => {

@@ -5,6 +5,8 @@
  * Supports caching, rate limiting, and fallback word lists.
  */
 
+import { SeededRandomGenerator } from "./utils/SeededRandomGenerator";
+
 interface WordListCache {
   [key: string]: {
     words: string[];
@@ -86,25 +88,14 @@ export async function getDeterministicWordList(length: number = 5, count: number
   }
   
   // Deterministic selection based on seed
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    const char = seed.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
-    hash = hash & hash; // Convert to 32bit integer
-  }
+  const rng = new SeededRandomGenerator(seed);
   
   // Use seeded shuffle to select words deterministically
   const selected: string[] = [];
   const available = [...allWords];
-  let seedValue = Math.abs(hash);
-  
-  const seededRandom = () => {
-    seedValue = (seedValue * 9301 + 49297) % 233280;
-    return seedValue / 233280;
-  };
   
   for (let i = 0; i < count && available.length > 0; i++) {
-    const index = Math.floor(seededRandom() * available.length);
+    const index = rng.nextInt(available.length);
     selected.push(available[index]);
     available.splice(index, 1);
   }

@@ -2,6 +2,8 @@ import type { GameType, Difficulty } from "@shared/schema";
 import type { IGame, GameState, GamePuzzle, MoveValidationResult, MoveResult, DifficultyConfig } from "../game.interface";
 import { getDifficultyConfig } from "../difficulty";
 import type { SudokuState, SudokuMove } from "./sudoku.types";
+import { SeededRandomGenerator } from "../utils/SeededRandomGenerator";
+import { StateManager } from "../utils/StateManager";
 
 /**
  * Sudoku game implementation.
@@ -18,7 +20,7 @@ export class SudokuGame implements IGame {
     const givenNumbers = config.params.givenNumbers as number || 36;
     
     // Use puzzleId as seed for deterministic generation (daily puzzles use date)
-    const seed = this.hashStringToNumber(puzzleId);
+    const seed = SeededRandomGenerator.hashStringToNumber(puzzleId);
     
     // Generate a valid Sudoku solution with seed
     const solution = this.generateValidSudoku(seed);
@@ -69,8 +71,8 @@ export class SudokuGame implements IGame {
     const sudokuMove = move as SudokuMove;
     
     // Optimize: Only clone the affected row instead of entire grid
-    const newUserGrid = [...sudokuState.userGrid];
-    newUserGrid[sudokuMove.row] = [...sudokuState.userGrid[sudokuMove.row]];
+    const newUserGrid = StateManager.cloneGrid(sudokuState.userGrid);
+    newUserGrid[sudokuMove.row] = StateManager.cloneRow(sudokuState.userGrid, sudokuMove.row);
     newUserGrid[sudokuMove.row][sudokuMove.col] = sudokuMove.value;
     
     // Validate move (check row, column, and box constraints)
@@ -234,13 +236,10 @@ export class SudokuGame implements IGame {
    */
   private generateValidSudoku(seed: number = 0): number[][] {
     const grid: number[][] = Array(9).fill(null).map(() => Array(9).fill(0));
-    let seedValue = seed;
+    const rng = new SeededRandomGenerator(seed);
     
-    // Seeded random function
-    const seededRandom = () => {
-      seedValue = (seedValue * 9301 + 49297) % 233280;
-      return seedValue / 233280;
-    };
+    // Create wrapper function for compatibility with existing methods
+    const seededRandom = () => rng.next();
     
     // Fill diagonal 3x3 boxes first (they don't conflict)
     for (let box = 0; box < 9; box += 3) {
@@ -359,13 +358,7 @@ export class SudokuGame implements IGame {
    */
   private removeCells(grid: number[][], count: number, seed: number = 0): (number | null)[][] {
     const puzzle = grid.map(row => row.map(val => val as number | null));
-    let seedValue = seed + 1000; // Offset seed for removal
-    
-    // Seeded random function
-    const seededRandom = () => {
-      seedValue = (seedValue * 9301 + 49297) % 233280;
-      return seedValue / 233280;
-    };
+    const rng = new SeededRandomGenerator(seed + 1000); // Offset seed for removal
     
     // Ensure we maintain at least 17 given numbers (minimum for unique solution)
     const minGiven = 17;
@@ -381,17 +374,14 @@ export class SudokuGame implements IGame {
     }
     
     // Shuffle using seeded random
-    for (let i = cells.length - 1; i > 0; i--) {
-      const j = Math.floor(seededRandom() * (i + 1));
-      [cells[i], cells[j]] = [cells[j], cells[i]];
-    }
+    const shuffled = rng.shuffle(cells);
     
     // Remove cells one by one, verifying unique solvability
     let removed = 0;
     const attempts = new Set<string>(); // Track attempts to avoid infinite loops
     
-    for (let i = 0; i < cells.length && removed < cellsToRemove; i++) {
-      const cell = cells[i];
+    for (let i = 0; i < shuffled.length && removed < cellsToRemove; i++) {
+      const cell = shuffled[i];
       const cellKey = `${cell.row},${cell.col}`;
       
       if (attempts.has(cellKey)) continue;
@@ -459,18 +449,6 @@ export class SudokuGame implements IGame {
     return solutionCount;
   }
 
-  /**
-   * Hash a string to a number for use as a seed.
-   */
-  private hashStringToNumber(str: string): number {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32bit integer
-    }
-    return Math.abs(hash);
-  }
 }
 
 export const sudokuGame = new SudokuGame();

@@ -2,6 +2,10 @@ import type { GameType, Difficulty } from "@shared/schema";
 import type { IGame, GameState, GamePuzzle, MoveValidationResult, MoveResult, DifficultyConfig } from "../game.interface";
 import { getDifficultyConfig } from "../difficulty";
 import type { MinesweeperState, MinesweeperMove, MinesweeperCell } from "./minesweeper.types";
+import { SeededRandomGenerator } from "../utils/SeededRandomGenerator";
+import { GridUtils } from "../utils/GridUtils";
+import { SettingsExtractor } from "../utils/SettingsExtractor";
+import { StateManager } from "../utils/StateManager";
 
 /**
  * Minesweeper game implementation.
@@ -29,15 +33,10 @@ export class MinesweeperGame implements IGame {
     // For daily mode, randomly select difficulty first (deterministic per day)
     let actualDifficulty = difficulty;
     if (!isPractice) {
-      const seed = this.hashStringToNumber(puzzleId);
-      let seedValue = seed;
-      const seededRandom = () => {
-        seedValue = (seedValue * 9301 + 49297) % 233280;
-        return seedValue / 233280;
-      };
+      const rng = new SeededRandomGenerator(puzzleId);
       
       const difficulties: Difficulty[] = ['easy', 'medium', 'hard', 'expert'];
-      const difficultyIndex = Math.floor(seededRandom() * difficulties.length);
+      const difficultyIndex = rng.nextInt(difficulties.length);
       actualDifficulty = difficulties[difficultyIndex];
       
       // Get config for randomly selected difficulty
@@ -53,7 +52,7 @@ export class MinesweeperGame implements IGame {
           max: (randomTotalMinesParam as { min: number; max: number; random: true }).max,
         };
         const range = mineCountRange.max - mineCountRange.min + 1;
-        totalMines = mineCountRange.min + Math.floor(seededRandom() * range);
+        totalMines = mineCountRange.min + rng.nextInt(range);
         actualMineCount = totalMines;
       } else {
         totalMines = (randomTotalMinesParam as number) || 10;
@@ -70,16 +69,11 @@ export class MinesweeperGame implements IGame {
         };
         
         // Generate random mine count using puzzleId as seed for determinism
-        const seed = this.hashStringToNumber(puzzleId);
-        let seedValue = seed;
-        const seededRandom = () => {
-          seedValue = (seedValue * 9301 + 49297) % 233280;
-          return seedValue / 233280;
-        };
+        const rng = new SeededRandomGenerator(puzzleId);
         
         // Generate random number in range
         const range = mineCountRange.max - mineCountRange.min + 1;
-        totalMines = mineCountRange.min + Math.floor(seededRandom() * range);
+        totalMines = mineCountRange.min + rng.nextInt(range);
         actualMineCount = totalMines;
         
         console.log(`[MINESWEEPER] Random mine count generated: ${totalMines} (range: ${mineCountRange.min}-${mineCountRange.max})`);
@@ -101,7 +95,7 @@ export class MinesweeperGame implements IGame {
     }
     
     // Always generate mines for both modes (on game start, not first click)
-    const seed = this.hashStringToNumber(puzzleId);
+    const seed = SeededRandomGenerator.hashStringToNumber(puzzleId);
     let minePositions: Array<{ row: number; col: number }> = [];
     
     if (isPractice) {
@@ -115,16 +109,16 @@ export class MinesweeperGame implements IGame {
     }
     
     // Extract Minesweeper-specific settings from config.params (from preset) or customSettings
-    const hiddenNumbersPercentage = (config.params.hiddenNumbersPercentage as number) ?? (customSettings?.hiddenNumbersPercentage as number) ?? 0;
-    const ensureWinnable = (config.params.ensureWinnable as boolean) ?? (customSettings?.ensureWinnable as boolean) ?? false;
-    const requireAdvancedLogic = (config.params.requireAdvancedLogic as boolean) ?? (customSettings?.requireAdvancedLogic as boolean) ?? false;
-    const minLogicalSteps = (config.params.minLogicalSteps as number) ?? (customSettings?.minLogicalSteps as number) ?? 0;
-    const noObviousMoves = (config.params.noObviousMoves as boolean) ?? (customSettings?.noObviousMoves as boolean) ?? false;
-    const limitedFlags = (config.params.limitedFlags as boolean) ?? (customSettings?.limitedFlags as boolean) ?? false;
-    const maxFlags = (config.params.maxFlags as number) ?? (customSettings?.maxFlags as number) ?? totalMines;
-    const flagPenalty = (config.params.flagPenalty as boolean) ?? (customSettings?.flagPenalty as boolean) ?? false;
-    const sequentialReveal = (config.params.sequentialReveal as boolean) ?? (customSettings?.sequentialReveal as boolean) ?? false;
-    const mineCountHidden = (config.params.mineCountHidden as boolean) ?? (customSettings?.mineCountHidden as boolean) ?? false;
+    const hiddenNumbersPercentage = SettingsExtractor.getNumberSetting('hiddenNumbersPercentage', config.params, customSettings, 0) ?? 0;
+    const ensureWinnable = SettingsExtractor.getBooleanSetting('ensureWinnable', config.params, customSettings, false);
+    const requireAdvancedLogic = SettingsExtractor.getBooleanSetting('requireAdvancedLogic', config.params, customSettings, false);
+    const minLogicalSteps = SettingsExtractor.getNumberSetting('minLogicalSteps', config.params, customSettings, 0) ?? 0;
+    const noObviousMoves = SettingsExtractor.getBooleanSetting('noObviousMoves', config.params, customSettings, false);
+    const limitedFlags = SettingsExtractor.getBooleanSetting('limitedFlags', config.params, customSettings, false);
+    const maxFlags = SettingsExtractor.getNumberSetting('maxFlags', config.params, customSettings, totalMines) ?? totalMines;
+    const flagPenalty = SettingsExtractor.getBooleanSetting('flagPenalty', config.params, customSettings, false);
+    const sequentialReveal = SettingsExtractor.getBooleanSetting('sequentialReveal', config.params, customSettings, false);
+    const mineCountHidden = SettingsExtractor.getBooleanSetting('mineCountHidden', config.params, customSettings, false);
     
     // Check winnability if required (for both modes now that mines are generated)
     if (ensureWinnable && minePositions.length > 0) {
@@ -145,7 +139,14 @@ export class MinesweeperGame implements IGame {
       // Calculate adjacent mines
       for (let i = 0; i < rows; i++) {
         for (let j = 0; j < cols; j++) {
-          tempGrid[i][j].adjacentMines = this.countAdjacentMines(tempGrid, i, j, rows, cols);
+          tempGrid[i][j].adjacentMines = GridUtils.countAdjacent(
+            tempGrid,
+            i,
+            j,
+            rows,
+            cols,
+            (cell) => cell.isMine
+          );
         }
       }
       
@@ -155,7 +156,7 @@ export class MinesweeperGame implements IGame {
       if (!winnability.winnable) {
         console.log('[MINESWEEPER] Puzzle not winnable, regenerating...', { puzzleId });
         // Regenerate with a different seed
-        const newSeed = this.hashStringToNumber(puzzleId + '-retry-' + Date.now());
+        const newSeed = SeededRandomGenerator.hashStringToNumber(puzzleId + '-retry-' + Date.now());
         minePositions = this.generateMinePositions(rows, cols, totalMines, newSeed);
         // Recursively check again (with max retries to prevent infinite loop)
         // For now, just log and continue
@@ -164,23 +165,23 @@ export class MinesweeperGame implements IGame {
       // Check other requirements
       if (requireAdvancedLogic && !this.requiresAdvancedLogic(tempGrid, rows, cols)) {
         console.log('[MINESWEEPER] Puzzle does not require advanced logic, regenerating...', { puzzleId });
-        const newSeed = this.hashStringToNumber(puzzleId + '-advanced-' + Date.now());
+        const newSeed = SeededRandomGenerator.hashStringToNumber(puzzleId + '-advanced-' + Date.now());
         minePositions = this.generateMinePositions(rows, cols, totalMines, newSeed);
       }
-      
+
       if (noObviousMoves && this.hasObviousMoves(tempGrid, rows, cols)) {
         console.log('[MINESWEEPER] Puzzle has obvious moves, regenerating...', { puzzleId });
-        const newSeed = this.hashStringToNumber(puzzleId + '-noobvious-' + Date.now());
+        const newSeed = SeededRandomGenerator.hashStringToNumber(puzzleId + '-noobvious-' + Date.now());
         minePositions = this.generateMinePositions(rows, cols, totalMines, newSeed);
       }
-      
+
       if (minLogicalSteps > 0 && winnability.logicalSteps < minLogicalSteps) {
         console.log('[MINESWEEPER] Puzzle does not meet minimum logical steps, regenerating...', { 
           puzzleId,
           required: minLogicalSteps,
           actual: winnability.logicalSteps
         });
-        const newSeed = this.hashStringToNumber(puzzleId + '-minsteps-' + Date.now());
+        const newSeed = SeededRandomGenerator.hashStringToNumber(puzzleId + '-minsteps-' + Date.now());
         minePositions = this.generateMinePositions(rows, cols, totalMines, newSeed);
       }
     }
@@ -262,7 +263,7 @@ export class MinesweeperGame implements IGame {
       
       // Check sequential reveal constraint
       if (minesweeperState.sequentialReveal && minesweeperState.cellsRevealed > 0) {
-        const adjacent = this.getAdjacentPositions(
+        const adjacent = GridUtils.getAdjacentPositions(
           minesweeperMove.row,
           minesweeperMove.col,
           minesweeperState.rows,
@@ -312,26 +313,16 @@ export class MinesweeperGame implements IGame {
     
     if (minesweeperMove.type === 'reveal') {
       // Reveal may cascade to multiple cells - need full clone
-      // Optimized: Pre-allocate array with known size
-      const rows = minesweeperState.rows;
-      const cols = minesweeperState.cols;
-      newGrid = new Array(rows);
-      for (let i = 0; i < rows; i++) {
-        newGrid[i] = new Array(cols);
-        const sourceRow = minesweeperState.grid[i];
-        for (let j = 0; j < cols; j++) {
-        newGrid[i][j] = { 
-          isMine: sourceRow[j].isMine,
-          state: sourceRow[j].state,
-          adjacentMines: sourceRow[j].adjacentMines,
-          isHiddenNumber: sourceRow[j].isHiddenNumber
-        };
-        }
-      }
+      newGrid = StateManager.cloneGrid(minesweeperState.grid, (cell) => ({
+        isMine: cell.isMine,
+        state: cell.state,
+        adjacentMines: cell.adjacentMines,
+        isHiddenNumber: cell.isHiddenNumber
+      }));
     } else {
       // For flag/unflag, shallow clone only the affected row
-      newGrid = [...minesweeperState.grid];
-      newGrid[minesweeperMove.row] = [...minesweeperState.grid[minesweeperMove.row]];
+      newGrid = StateManager.cloneGrid(minesweeperState.grid);
+      newGrid[minesweeperMove.row] = StateManager.cloneRow(minesweeperState.grid, minesweeperMove.row);
       newGrid[minesweeperMove.row][minesweeperMove.col] = { 
         ...minesweeperState.grid[minesweeperMove.row][minesweeperMove.col],
         isHiddenNumber: minesweeperState.grid[minesweeperMove.row][minesweeperMove.col].isHiddenNumber
@@ -368,7 +359,7 @@ export class MinesweeperGame implements IGame {
         // Use puzzleId as seed for deterministic hidden numbers in daily mode
         const puzzleId = minesweeperState.puzzleId || '';
         const isDailyMode = !puzzleId.includes('-practice-');
-        const puzzleIdSeed = isDailyMode ? this.hashStringToNumber(puzzleId) : undefined;
+        const puzzleIdSeed = isDailyMode ? SeededRandomGenerator.hashStringToNumber(puzzleId) : undefined;
         
         const newlyRevealed = this.revealCells(
           newGrid,
@@ -555,7 +546,14 @@ export class MinesweeperGame implements IGame {
     // Calculate adjacent mines for each cell
     for (let i = 0; i < rows; i++) {
       for (let j = 0; j < cols; j++) {
-        grid[i][j].adjacentMines = this.countAdjacentMines(grid, i, j, rows, cols);
+        grid[i][j].adjacentMines = GridUtils.countAdjacent(
+          grid,
+          i,
+          j,
+          rows,
+          cols,
+          (cell) => cell.isMine
+        );
       }
     }
     
@@ -569,12 +567,7 @@ export class MinesweeperGame implements IGame {
     
     // Find a safe starting position (not a mine, preferably with adjacentMines = 0)
     // Use puzzleId as seed to deterministically select starting position
-    const seed = this.hashStringToNumber(puzzle.puzzleId);
-    let seedValue = seed;
-    const seededRandom = () => {
-      seedValue = (seedValue * 9301 + 49297) % 233280;
-      return seedValue / 233280;
-    };
+    const rng = new SeededRandomGenerator(puzzle.puzzleId);
     
     // First try to find a cell with 0 adjacent mines
     const zeroCells: Array<{ row: number; col: number }> = [];
@@ -591,7 +584,7 @@ export class MinesweeperGame implements IGame {
     
     if (zeroCells.length > 0) {
       // Pick a random zero cell deterministically
-      const index = Math.floor(seededRandom() * zeroCells.length);
+      const index = rng.nextInt(zeroCells.length);
       startCenterRow = zeroCells[index].row;
       startCenterCol = zeroCells[index].col;
     } else {
@@ -606,7 +599,7 @@ export class MinesweeperGame implements IGame {
       }
       
       if (safeCells.length > 0) {
-        const index = Math.floor(seededRandom() * safeCells.length);
+        const index = rng.nextInt(safeCells.length);
         startCenterRow = safeCells[index].row;
         startCenterCol = safeCells[index].col;
       } else {
@@ -633,24 +626,24 @@ export class MinesweeperGame implements IGame {
     // Get logical thinking settings from puzzle metadata if available
     // Also check customSettings as fallback (for direct calls)
     // Extract these early so they can be used in auto-reveal
-    const hiddenNumbersPercentage = (puzzle.metadata?.hiddenNumbersPercentage as number) ?? (customSettings?.hiddenNumbersPercentage as number) ?? 0;
-    const ensureWinnable = (puzzle.metadata?.ensureWinnable as boolean) ?? (customSettings?.ensureWinnable as boolean) ?? false;
-    const requireAdvancedLogic = (puzzle.metadata?.requireAdvancedLogic as boolean) ?? (customSettings?.requireAdvancedLogic as boolean) ?? false;
-    const minLogicalSteps = (puzzle.metadata?.minLogicalSteps as number) ?? (customSettings?.minLogicalSteps as number) ?? 0;
-    const noObviousMoves = (puzzle.metadata?.noObviousMoves as boolean) ?? (customSettings?.noObviousMoves as boolean) ?? false;
-    const limitedFlags = (puzzle.metadata?.limitedFlags as boolean) ?? (customSettings?.limitedFlags as boolean) ?? false;
-    const maxFlags = (puzzle.metadata?.maxFlags as number) ?? (customSettings?.maxFlags as number) ?? solution.totalMines;
-    const flagPenalty = (puzzle.metadata?.flagPenalty as boolean) ?? (customSettings?.flagPenalty as boolean) ?? false;
-    const sequentialReveal = (puzzle.metadata?.sequentialReveal as boolean) ?? (customSettings?.sequentialReveal as boolean) ?? false;
+    const hiddenNumbersPercentage = SettingsExtractor.getNumberSetting('hiddenNumbersPercentage', puzzle.metadata, customSettings, 0) ?? 0;
+    const ensureWinnable = SettingsExtractor.getBooleanSetting('ensureWinnable', puzzle.metadata, customSettings, false);
+    const requireAdvancedLogic = SettingsExtractor.getBooleanSetting('requireAdvancedLogic', puzzle.metadata, customSettings, false);
+    const minLogicalSteps = SettingsExtractor.getNumberSetting('minLogicalSteps', puzzle.metadata, customSettings, 0) ?? 0;
+    const noObviousMoves = SettingsExtractor.getBooleanSetting('noObviousMoves', puzzle.metadata, customSettings, false);
+    const limitedFlags = SettingsExtractor.getBooleanSetting('limitedFlags', puzzle.metadata, customSettings, false);
+    const maxFlags = SettingsExtractor.getNumberSetting('maxFlags', puzzle.metadata, customSettings, solution.totalMines) ?? solution.totalMines;
+    const flagPenalty = SettingsExtractor.getBooleanSetting('flagPenalty', puzzle.metadata, customSettings, false);
+    const sequentialReveal = SettingsExtractor.getBooleanSetting('sequentialReveal', puzzle.metadata, customSettings, false);
     
     // Get mine count settings
-    const mineCountRange = (puzzle.metadata?.mineCountRange as { min: number; max: number }) ?? undefined;
-    const mineCountHidden = (puzzle.metadata?.mineCountHidden as boolean) ?? (customSettings?.mineCountHidden as boolean) ?? false;
-    const actualMineCount = (puzzle.metadata?.actualMineCount as number) ?? solution.totalMines;
+    const mineCountRange = SettingsExtractor.getSetting<{ min: number; max: number }>('mineCountRange', puzzle.metadata, customSettings);
+    const mineCountHidden = SettingsExtractor.getBooleanSetting('mineCountHidden', puzzle.metadata, customSettings, false);
+    const actualMineCount = SettingsExtractor.getNumberSetting('actualMineCount', puzzle.metadata, customSettings, solution.totalMines) ?? solution.totalMines;
     
     // Reveal starting area: use revealCells on center (handles cascade), then reveal rest of area
     // Use puzzleId as seed for deterministic hidden numbers in daily mode
-    const puzzleIdSeed = !isPractice ? this.hashStringToNumber(puzzle.puzzleId) : undefined;
+    const puzzleIdSeed = !isPractice ? SeededRandomGenerator.hashStringToNumber(puzzle.puzzleId) : undefined;
     const centerRevealed = this.revealCells(grid, startCenterRow, startCenterCol, rows, cols, hiddenNumbersPercentage, puzzleIdSeed);
     cellsRevealed = centerRevealed;
     
@@ -666,13 +659,8 @@ export class MinesweeperGame implements IGame {
           let shouldHide: boolean;
           if (puzzleIdSeed !== undefined) {
             // Deterministic random for daily mode
-            const cellSeed = this.hashStringToNumber(`${puzzleIdSeed}-${cellPos.row}-${cellPos.col}`);
-            let seedValue = cellSeed;
-            const seededRandom = () => {
-              seedValue = (seedValue * 9301 + 49297) % 233280;
-              return seedValue / 233280;
-            };
-            shouldHide = seededRandom() * 100 < hiddenNumbersPercentage;
+            const cellRng = new SeededRandomGenerator(`${puzzleIdSeed}-${cellPos.row}-${cellPos.col}`);
+            shouldHide = cellRng.next() * 100 < hiddenNumbersPercentage;
           } else {
             // Non-deterministic random for practice mode
             shouldHide = Math.random() * 100 < hiddenNumbersPercentage;
@@ -786,72 +774,17 @@ export class MinesweeperGame implements IGame {
     const actualMines = Math.min(totalMines, allPositions.length);
     
     // Shuffle using seeded random
-    let seedValue = seed;
-    const seededRandom = () => {
-      seedValue = (seedValue * 9301 + 49297) % 233280;
-      return seedValue / 233280;
-    };
-    
-    // Fisher-Yates shuffle with seed
-    for (let i = allPositions.length - 1; i > 0; i--) {
-      const j = Math.floor(seededRandom() * (i + 1));
-      [allPositions[i], allPositions[j]] = [allPositions[j], allPositions[i]];
-    }
+    const rng = new SeededRandomGenerator(seed);
+    const shuffled = rng.shuffle(allPositions);
     
     // Take first actualMines positions
-    for (let i = 0; i < actualMines && i < allPositions.length; i++) {
-      positions.push(allPositions[i]);
+    for (let i = 0; i < actualMines && i < shuffled.length; i++) {
+      positions.push(shuffled[i]);
     }
     
     return positions;
   }
   
-  /**
-   * Get all adjacent positions for a given cell (excluding the cell itself).
-   * Used to exclude adjacent cells from mine placement to ensure first click shows a number.
-   */
-  private getAdjacentPositions(row: number, col: number, rows: number, cols: number): Array<{ row: number; col: number }> {
-    const positions: Array<{ row: number; col: number }> = [];
-    const rowStart = Math.max(0, row - 1);
-    const rowEnd = Math.min(rows - 1, row + 1);
-    const colStart = Math.max(0, col - 1);
-    const colEnd = Math.min(cols - 1, col + 1);
-    
-    for (let i = rowStart; i <= rowEnd; i++) {
-      for (let j = colStart; j <= colEnd; j++) {
-        // Exclude the center cell itself (we'll add it separately)
-        if (i !== row || j !== col) {
-          positions.push({ row: i, col: j });
-        }
-      }
-    }
-    
-    return positions;
-  }
-  
-  /**
-   * Count adjacent mines for a cell.
-   * Optimized with bounds pre-calculation to avoid repeated checks.
-   */
-  private countAdjacentMines(grid: MinesweeperCell[][], row: number, col: number, rows: number, cols: number): number {
-    // Pre-calculate bounds to avoid repeated checks in loops
-    const rowStart = Math.max(0, row - 1);
-    const rowEnd = Math.min(rows - 1, row + 1);
-    const colStart = Math.max(0, col - 1);
-    const colEnd = Math.min(cols - 1, col + 1);
-    
-    let count = 0;
-    for (let i = rowStart; i <= rowEnd; i++) {
-      const rowGrid = grid[i];
-      for (let j = colStart; j <= colEnd; j++) {
-        if (i === row && j === col) continue;
-        if (rowGrid[j].isMine) {
-          count++;
-        }
-      }
-    }
-    return count;
-  }
   
   /**
    * Reveal a cell and iteratively reveal adjacent cells if it's a zero.
@@ -894,13 +827,8 @@ export class MinesweeperGame implements IGame {
         if (seed !== undefined) {
           // Deterministic random for daily mode
           // Use cell position and seed to generate deterministic random value
-          const cellSeed = this.hashStringToNumber(`${seed}-${r}-${c}`);
-          let seedValue = cellSeed;
-          const seededRandom = () => {
-            seedValue = (seedValue * 9301 + 49297) % 233280;
-            return seedValue / 233280;
-          };
-          shouldHide = seededRandom() * 100 < hiddenNumbersPercentage;
+          const cellRng = new SeededRandomGenerator(`${seed}-${r}-${c}`);
+          shouldHide = cellRng.next() * 100 < hiddenNumbersPercentage;
         } else {
           // Non-deterministic random for practice mode
           shouldHide = Math.random() * 100 < hiddenNumbersPercentage;
@@ -1003,7 +931,7 @@ export class MinesweeperGame implements IGame {
           // Only process revealed number cells
           if (cell.state !== 'revealed' || cell.adjacentMines === 0) continue;
           
-          const adjacentCells = this.getAdjacentPositions(i, j, rows, cols);
+          const adjacentCells = GridUtils.getAdjacentPositions(i, j, rows, cols);
           const flaggedCount = adjacentCells.filter(pos => 
             workingGrid[pos.row][pos.col].state === 'flagged'
           ).length;
@@ -1067,7 +995,7 @@ export class MinesweeperGame implements IGame {
         if (cell.state !== 'revealed' || cell.adjacentMines !== 2) continue;
         
         // Check if this 2 is part of a 1-2-1 pattern
-        const adjacent = this.getAdjacentPositions(i, j, rows, cols);
+        const adjacent = GridUtils.getAdjacentPositions(i, j, rows, cols);
         const ones = adjacent.filter(pos => {
           const adjCell = grid[pos.row][pos.col];
           return adjCell.state === 'revealed' && adjCell.adjacentMines === 1;
@@ -1110,7 +1038,7 @@ export class MinesweeperGame implements IGame {
         const cell = grid[i][j];
         if (cell.state !== 'revealed' || cell.adjacentMines === 0) continue;
         
-        const adjacent = this.getAdjacentPositions(i, j, rows, cols);
+        const adjacent = GridUtils.getAdjacentPositions(i, j, rows, cols);
         const hiddenCount = adjacent.filter(pos => 
           grid[pos.row][pos.col].state === 'hidden'
         ).length;
@@ -1134,18 +1062,6 @@ export class MinesweeperGame implements IGame {
     return false;
   }
   
-  /**
-   * Hash a string to a number for use as a seed.
-   */
-  private hashStringToNumber(str: string): number {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32bit integer
-    }
-    return Math.abs(hash);
-  }
 }
 
 export const minesweeperGame = new MinesweeperGame();

@@ -3,6 +3,7 @@ import type { IGame, GameState, GamePuzzle, MoveValidationResult, MoveResult, Di
 import { getDifficultyConfig } from "../difficulty";
 import { getDeterministicWordList } from "../word-api";
 import type { WordSearchState, WordSearchMove } from "./wordsearch.types";
+import { SeededRandomGenerator } from "../utils/SeededRandomGenerator";
 
 /**
  * Word Search game implementation.
@@ -40,13 +41,7 @@ export class WordSearchGame implements IGame {
     // Place words in the grid
     const successfullyPlacedWords: string[] = [];
     const seed = puzzleId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    let seedValue = seed;
-    
-    // Seeded random for deterministic generation
-    const seededRandom = () => {
-      seedValue = (seedValue * 9301 + 49297) % 233280;
-      return seedValue / 233280;
-    };
+    const rng = new SeededRandomGenerator(seed);
     
     for (const word of selectedWords) {
       let placed = false;
@@ -69,11 +64,11 @@ export class WordSearchGame implements IGame {
               { dr: 1, dc: 0 },  // vertical
             ];
         
-        const direction = directions[Math.floor(seededRandom() * directions.length)];
+        const direction = directions[rng.nextInt(directions.length)];
         
         // Try random starting position
-        const startRow = Math.floor(seededRandom() * gridSize);
-        const startCol = Math.floor(seededRandom() * gridSize);
+        const startRow = rng.nextInt(gridSize);
+        const startCol = rng.nextInt(gridSize);
         
         // Check if word fits
         const endRow = startRow + (direction.dr * (word.length - 1));
@@ -117,7 +112,7 @@ export class WordSearchGame implements IGame {
     for (let i = 0; i < gridSize; i++) {
       for (let j = 0; j < gridSize; j++) {
         if (grid[i][j] === null) {
-          grid[i][j] = String.fromCharCode(65 + Math.floor(seededRandom() * 26));
+          grid[i][j] = String.fromCharCode(65 + rng.nextInt(26));
         }
       }
     }

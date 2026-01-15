@@ -3,6 +3,7 @@ import type { IGame, GameState, GamePuzzle, MoveValidationResult, MoveResult, Di
 import { getDifficultyConfig } from "../difficulty";
 import { getDeterministicWordList } from "../word-api";
 import type { CrosswordState, CrosswordMove } from "./crossword.types";
+import { SeededRandomGenerator } from "../utils/SeededRandomGenerator";
 
 /**
  * Simplified Crossword game implementation.
@@ -36,11 +37,7 @@ export class CrosswordGame implements IGame {
     
     // Generate seed from puzzleId for deterministic grid placement
     const seed = puzzleId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    let seedValue = seed;
-    const seededRandom = () => {
-      seedValue = (seedValue * 9301 + 49297) % 233280;
-      return seedValue / 233280;
-    };
+    const rng = new SeededRandomGenerator(seed);
     
     // Place a few simple words deterministically
     // For daily puzzles, ensure consistent placement
@@ -48,8 +45,8 @@ export class CrosswordGame implements IGame {
       const firstWord = words[0].toUpperCase();
       // Ensure word fits in grid
       if (firstWord.length <= gridSize) {
-        const startRow = Math.floor(seededRandom() * Math.max(1, gridSize - firstWord.length + 1));
-        const startCol = Math.floor(seededRandom() * Math.max(1, gridSize - firstWord.length + 1));
+        const startRow = rng.nextInt(Math.max(1, gridSize - firstWord.length + 1));
+        const startCol = rng.nextInt(Math.max(1, gridSize - firstWord.length + 1));
         
         for (let i = 0; i < firstWord.length && (startCol + i) < gridSize; i++) {
           grid[startRow][startCol + i] = firstWord[i];
@@ -73,7 +70,7 @@ export class CrosswordGame implements IGame {
         const intersectCol = firstClue.positions[0].col;
         
         // Place vertically starting from or before the intersection
-        const startRow = Math.max(0, intersectRow - Math.floor(seededRandom() * Math.min(secondWord.length - 1, intersectRow + 1)));
+        const startRow = Math.max(0, intersectRow - rng.nextInt(Math.min(secondWord.length - 1, intersectRow + 1)));
         const endRow = startRow + secondWord.length;
         
         if (endRow <= gridSize) {
@@ -122,7 +119,7 @@ export class CrosswordGame implements IGame {
     for (let i = 0; i < gridSize; i++) {
       for (let j = 0; j < gridSize; j++) {
         if (grid[i][j] === null) {
-          grid[i][j] = String.fromCharCode(65 + Math.floor(seededRandom() * 26));
+          grid[i][j] = String.fromCharCode(65 + rng.nextInt(26));
         }
       }
     }
