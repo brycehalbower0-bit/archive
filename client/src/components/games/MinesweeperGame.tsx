@@ -288,6 +288,7 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
                 );
               });
             })}
+          </div>
         </div>
       )}
 
