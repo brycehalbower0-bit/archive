@@ -20,6 +20,16 @@ interface GameSettings {
   practiceDifficulty: Difficulty;
   hintsEnabled: boolean;
   autoSave: boolean;
+  // Logical thinking settings
+  hiddenNumbersPercentage: number; // 0-100
+  ensureWinnable: boolean;
+  requireAdvancedLogic: boolean;
+  minLogicalSteps: number; // 0 = no requirement
+  noObviousMoves: boolean;
+  limitedFlags: boolean;
+  maxFlags: number; // Maximum flags if limitedFlags is true
+  flagPenalty: boolean;
+  sequentialReveal: boolean;
 }
 
 export default function MinesweeperPage() {
@@ -51,6 +61,16 @@ export default function MinesweeperPage() {
       practiceDifficulty: 'medium',
       hintsEnabled: true,
       autoSave: true,
+      // Logical thinking settings defaults
+      hiddenNumbersPercentage: 0,
+      ensureWinnable: false,
+      requireAdvancedLogic: false,
+      minLogicalSteps: 0,
+      noObviousMoves: false,
+      limitedFlags: false,
+      maxFlags: 10,
+      flagPenalty: false,
+      sequentialReveal: false,
     };
   });
 
@@ -144,11 +164,26 @@ export default function MinesweeperPage() {
       ? practiceScore.currentDifficulty 
       : 'medium';
     const puzzleDate = mode === 'daily' ? new Date().toISOString().split('T')[0] : undefined;
+    
+    // Prepare custom settings for Minesweeper logical thinking features
+    const customSettings: Record<string, unknown> = {
+      hiddenNumbersPercentage: settings.hiddenNumbersPercentage,
+      ensureWinnable: settings.ensureWinnable,
+      requireAdvancedLogic: settings.requireAdvancedLogic,
+      minLogicalSteps: settings.minLogicalSteps,
+      noObviousMoves: settings.noObviousMoves,
+      limitedFlags: settings.limitedFlags,
+      maxFlags: settings.maxFlags,
+      flagPenalty: settings.flagPenalty,
+      sequentialReveal: settings.sequentialReveal,
+    };
+    
     startGame.mutate({
       gameType,
       mode,
       difficulty,
       puzzleDate,
+      customSettings,
     }, {
       onSuccess: (data) => {
         setSessionId(data.id);
@@ -283,6 +318,131 @@ export default function MinesweeperPage() {
                     checked={settings.autoSave}
                     onCheckedChange={(checked) => updateSetting('autoSave', checked)}
                   />
+                </div>
+
+                {/* Logical Thinking Settings */}
+                <div className="border-t pt-4 mt-4">
+                  <CardTitle className="text-lg mb-4">Logical Thinking Settings</CardTitle>
+                  
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="hidden-numbers">Hidden Numbers Percentage</Label>
+                      <div className="flex items-center gap-4">
+                        <input
+                          type="range"
+                          id="hidden-numbers"
+                          min="0"
+                          max="100"
+                          value={settings.hiddenNumbersPercentage}
+                          onChange={(e) => updateSetting('hiddenNumbersPercentage', parseInt(e.target.value))}
+                          className="flex-1"
+                        />
+                        <span className="text-sm font-medium w-12">{settings.hiddenNumbersPercentage}%</span>
+                      </div>
+                      <CardDescription>Percentage of number tiles that show "??" instead of numbers</CardDescription>
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="ensure-winnable">Ensure Winnable</Label>
+                        <CardDescription>Guarantee puzzle can be solved with pure logic</CardDescription>
+                      </div>
+                      <Switch
+                        id="ensure-winnable"
+                        checked={settings.ensureWinnable}
+                        onCheckedChange={(checked) => updateSetting('ensureWinnable', checked)}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="require-advanced">Require Advanced Logic</Label>
+                        <CardDescription>Force puzzles requiring advanced patterns</CardDescription>
+                      </div>
+                      <Switch
+                        id="require-advanced"
+                        checked={settings.requireAdvancedLogic}
+                        onCheckedChange={(checked) => updateSetting('requireAdvancedLogic', checked)}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="min-logical-steps">Minimum Logical Steps</Label>
+                      <input
+                        type="number"
+                        id="min-logical-steps"
+                        min="0"
+                        max="1000"
+                        value={settings.minLogicalSteps}
+                        onChange={(e) => updateSetting('minLogicalSteps', parseInt(e.target.value) || 0)}
+                        className="w-full px-3 py-2 border rounded-md"
+                      />
+                      <CardDescription>Minimum deduction steps required (0 = no requirement)</CardDescription>
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="no-obvious">No Obvious Moves</Label>
+                        <CardDescription>Remove immediately solvable cells</CardDescription>
+                      </div>
+                      <Switch
+                        id="no-obvious"
+                        checked={settings.noObviousMoves}
+                        onCheckedChange={(checked) => updateSetting('noObviousMoves', checked)}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="limited-flags">Limited Flags</Label>
+                        <CardDescription>Limit the number of flags you can place</CardDescription>
+                      </div>
+                      <Switch
+                        id="limited-flags"
+                        checked={settings.limitedFlags}
+                        onCheckedChange={(checked) => updateSetting('limitedFlags', checked)}
+                      />
+                    </div>
+
+                    {settings.limitedFlags && (
+                      <div className="space-y-2">
+                        <Label htmlFor="max-flags">Maximum Flags</Label>
+                        <input
+                          type="number"
+                          id="max-flags"
+                          min="1"
+                          max={settings.practiceDifficulty === 'easy' ? 10 : settings.practiceDifficulty === 'medium' ? 40 : 99}
+                          value={settings.maxFlags}
+                          onChange={(e) => updateSetting('maxFlags', parseInt(e.target.value) || 10)}
+                          className="w-full px-3 py-2 border rounded-md"
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="flag-penalty">Flag Penalty</Label>
+                        <CardDescription>Lose game if you flag incorrectly</CardDescription>
+                      </div>
+                      <Switch
+                        id="flag-penalty"
+                        checked={settings.flagPenalty}
+                        onCheckedChange={(checked) => updateSetting('flagPenalty', checked)}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="sequential-reveal">Sequential Reveal</Label>
+                        <CardDescription>Only reveal cells adjacent to revealed cells</CardDescription>
+                      </div>
+                      <Switch
+                        id="sequential-reveal"
+                        checked={settings.sequentialReveal}
+                        onCheckedChange={(checked) => updateSetting('sequentialReveal', checked)}
+                      />
+                    </div>
+                  </div>
                 </div>
               </CardContent>
             </CollapsibleContent>

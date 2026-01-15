@@ -107,7 +107,8 @@ app.post(api.games.sessions.start.path, requireAuth, async (req, res) => {
       input.mode,
       input.difficulty,
       input.puzzleDate,
-      input.puzzleId
+      input.puzzleId,
+      input.customSettings
     );
     await createAuditLog(userId, 'start', 'gameSession', session.id, { gameType, mode: input.mode }, req);
     logBackend('START_GAME_SESSION', 'success', { sessionId: session.id });

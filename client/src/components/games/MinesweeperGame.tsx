@@ -8,6 +8,7 @@ interface MinesweeperCell {
   isMine: boolean;
   state: 'hidden' | 'revealed' | 'flagged' | 'exploded';
   adjacentMines: number;
+  isHiddenNumber?: boolean;
 }
 
 interface MinesweeperState {
@@ -19,6 +20,9 @@ interface MinesweeperState {
   cellsRevealed: number;
   gameStarted: boolean;
   firstClick: boolean;
+  limitedFlags?: boolean;
+  maxFlags?: number;
+  sequentialReveal?: boolean;
 }
 
 interface MinesweeperMove {
@@ -85,6 +89,23 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
     }
   }
   
+  // Get settings from localStorage and apply to state (for client-side features)
+  const getSettingsFromStorage = () => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('gameSettings_minesweeper');
+      if (stored) {
+        try {
+          return JSON.parse(stored);
+        } catch (e) {
+          console.error('Failed to load settings:', e);
+        }
+      }
+    }
+    return null;
+  };
+  
+  const storedSettings = getSettingsFromStorage();
+  
   const state: MinesweeperState = {
     grid,
     rows,
@@ -94,6 +115,11 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
     cellsRevealed: typeof rawState?.cellsRevealed === 'number' ? rawState.cellsRevealed : 0,
     gameStarted: rawState?.gameStarted === true,
     firstClick: rawState?.firstClick !== undefined ? rawState.firstClick : true,
+    // Apply settings from state or localStorage
+    limitedFlags: rawState?.limitedFlags ?? storedSettings?.limitedFlags ?? false,
+    maxFlags: typeof rawState?.maxFlags === 'number' ? rawState.maxFlags : (storedSettings?.maxFlags || totalMines),
+    sequentialReveal: rawState?.sequentialReveal ?? storedSettings?.sequentialReveal ?? false,
+    hiddenNumbersPercentage: typeof rawState?.hiddenNumbersPercentage === 'number' ? rawState.hiddenNumbersPercentage : (storedSettings?.hiddenNumbersPercentage || 0),
   };
 
   const [rightClickMode, setRightClickMode] = useState(false);
@@ -124,6 +150,10 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
     if (cell.state === 'flagged') {
       onMove({ type: 'unflag', row, col } as MinesweeperMove);
     } else if (cell.state === 'hidden') {
+      // Check limited flags constraint
+      if (state.limitedFlags && state.maxFlags && state.flagsPlaced >= state.maxFlags) {
+        return; // Can't place more flags
+      }
       onMove({ type: 'flag', row, col } as MinesweeperMove);
     }
   };
@@ -139,11 +169,41 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
       if (cell.state === 'flagged') {
         onMove({ type: 'unflag', row, col } as MinesweeperMove);
       } else if (cell.state === 'hidden') {
+        // Check limited flags constraint
+        if (state.limitedFlags && state.maxFlags && state.flagsPlaced >= state.maxFlags) {
+          return; // Can't place more flags
+        }
         onMove({ type: 'flag', row, col } as MinesweeperMove);
       }
     } else {
       // Reveal cell
       if (cell.state === 'hidden') {
+        // Check sequential reveal constraint
+        if (state.sequentialReveal && state.cellsRevealed > 0) {
+          // Check if this cell is adjacent to any revealed cell
+          const rowStart = Math.max(0, row - 1);
+          const rowEnd = Math.min(state.rows - 1, row + 1);
+          const colStart = Math.max(0, col - 1);
+          const colEnd = Math.min(state.cols - 1, col + 1);
+          
+          let hasAdjacentRevealed = false;
+          for (let i = rowStart; i <= rowEnd; i++) {
+            for (let j = colStart; j <= colEnd; j++) {
+              if (i === row && j === col) continue;
+              const adjCell = state.grid[i]?.[j];
+              if (adjCell && adjCell.state === 'revealed') {
+                hasAdjacentRevealed = true;
+                break;
+              }
+            }
+            if (hasAdjacentRevealed) break;
+          }
+          
+          if (!hasAdjacentRevealed) {
+            // Show error or prevent click - for now just return
+            return;
+          }
+        }
         onMove({ type: 'reveal', row, col } as MinesweeperMove);
       }
     }
@@ -165,6 +225,10 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
     if (cell.adjacentMines === 0) {
       return '';
     }
+    // Show "??" for hidden numbers, otherwise show the actual number
+    if (cell.isHiddenNumber) {
+      return <span className="text-muted-foreground font-bold">??</span>;
+    }
     return cell.adjacentMines;
   };
 
@@ -182,7 +246,12 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
     return colors[adjacentMines] || 'text-foreground';
   };
 
+  // Calculate remaining mines, respecting limited flags setting
+  const maxFlags = state.limitedFlags && state.maxFlags 
+    ? state.maxFlags 
+    : state.totalMines;
   const remainingMines = state.totalMines - state.flagsPlaced;
+  const flagsRemaining = maxFlags - state.flagsPlaced;
   const totalCells = state.rows * state.cols;
   const nonMineCells = totalCells - state.totalMines;
   const progress = state.cellsRevealed / nonMineCells;
@@ -196,6 +265,13 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
           <span className="font-semibold">{remainingMines}</span>
           <span className="text-muted-foreground">mines remaining</span>
         </div>
+        {state.limitedFlags && (
+          <div className="flex items-center gap-2">
+            <Flag className="h-4 w-4 text-yellow-500" />
+            <span className="font-semibold">{flagsRemaining}</span>
+            <span className="text-muted-foreground">flags remaining</span>
+          </div>
+        )}
         <div className="flex items-center gap-2">
           <span className="font-semibold">{state.cellsRevealed}</span>
           <span className="text-muted-foreground">/ {nonMineCells} cells revealed</span>

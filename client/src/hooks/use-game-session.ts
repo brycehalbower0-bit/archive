@@ -49,15 +49,16 @@ export function useStartGameSession() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ gameType, mode, difficulty, puzzleDate, puzzleId }: {
+    mutationFn: async ({ gameType, mode, difficulty, puzzleDate, puzzleId, customSettings }: {
       gameType: GameType;
       mode: GameMode;
       difficulty: Difficulty;
       puzzleDate?: string;
       puzzleId?: string;
+      customSettings?: Record<string, unknown>;
     }) => {
       const url = buildUrl(api.games.sessions.start.path, { gameType });
-      const res = await apiRequest("POST", url, { mode, difficulty, puzzleDate, puzzleId });
+      const res = await apiRequest("POST", url, { mode, difficulty, puzzleDate, puzzleId, customSettings });
       if (!res.ok) {
         const error = await res.json();
         throw new Error(error.message || "Failed to start game session");

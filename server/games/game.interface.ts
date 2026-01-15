@@ -68,7 +68,7 @@ export interface IGame {
    * @param difficulty - Difficulty level for the puzzle
    * @returns Generated puzzle data
    */
-  generatePuzzle(puzzleId: string, difficulty: Difficulty): Promise<GamePuzzle>;
+  generatePuzzle(puzzleId: string, difficulty: Difficulty, customSettings?: Record<string, unknown>): Promise<GamePuzzle>;
   
   /**
    * Validate if a move is legal given the current game state.
@@ -128,7 +128,8 @@ export interface IGame {
    * This is called when creating a new game session.
    * 
    * @param puzzle - The puzzle data for this session
+   * @param customSettings - Optional custom game settings (game-specific)
    * @returns Initial game state
    */
-  getInitialState(puzzle: GamePuzzle): GameState;
+  getInitialState(puzzle: GamePuzzle, customSettings?: Record<string, unknown>): GameState;
 }

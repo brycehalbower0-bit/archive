@@ -51,7 +51,8 @@ export class GameEngine {
     mode: GameMode,
     difficulty: Difficulty,
     puzzleDate?: string,
-    puzzleId?: string
+    puzzleId?: string,
+    customSettings?: Record<string, unknown>
   ): Promise<GameSession> {
     const game = this.getGame(gameType);
     if (!game) {
@@ -92,14 +93,15 @@ export class GameEngine {
     }
     
     // Generate puzzle (will be different each time for practice mode)
-    const puzzle = await game.generatePuzzle(puzzleId, difficulty);
+    // Pass custom settings to puzzle generation for Minesweeper winnability checking
+    const puzzle = await game.generatePuzzle(puzzleId, difficulty, customSettings);
     
     // Get difficulty config to determine max attempts
     const difficultyConfig = game.getDifficultyConfig(difficulty);
     const maxAttempts = (difficultyConfig.params.maxAttempts as number) || 6;
     
-    // Get initial state
-    const initialState = game.getInitialState(puzzle);
+    // Get initial state (pass custom settings for Minesweeper)
+    const initialState = game.getInitialState(puzzle, customSettings);
     
     // Create session
     const sessionData: CreateGameSessionRequest = {

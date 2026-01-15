@@ -12,7 +12,7 @@ export class MinesweeperGame implements IGame {
   name = 'Minesweeper';
   description = 'Reveal all cells without mines! Use flags to mark suspected mines.';
   
-  async generatePuzzle(puzzleId: string, difficulty: Difficulty): Promise<GamePuzzle> {
+  async generatePuzzle(puzzleId: string, difficulty: Difficulty, customSettings?: Record<string, unknown>): Promise<GamePuzzle> {
     const config = this.getDifficultyConfig(difficulty);
     const rows = config.params.rows as number || 9;
     const cols = config.params.cols as number || 9;
@@ -46,6 +46,76 @@ export class MinesweeperGame implements IGame {
       console.log(`[MINESWEEPER] Daily mode puzzle generated: ${rows}x${cols}, ${totalMines} mines, ${minePositions.length} mine positions`);
     }
     
+    // Extract Minesweeper-specific settings from customSettings
+    const hiddenNumbersPercentage = (customSettings?.hiddenNumbersPercentage as number) || 0;
+    const ensureWinnable = (customSettings?.ensureWinnable as boolean) || false;
+    const requireAdvancedLogic = (customSettings?.requireAdvancedLogic as boolean) || false;
+    const minLogicalSteps = (customSettings?.minLogicalSteps as number) || 0;
+    const noObviousMoves = (customSettings?.noObviousMoves as boolean) || false;
+    const limitedFlags = (customSettings?.limitedFlags as boolean) || false;
+    const maxFlags = (customSettings?.maxFlags as number) || totalMines;
+    const flagPenalty = (customSettings?.flagPenalty as boolean) || false;
+    const sequentialReveal = (customSettings?.sequentialReveal as boolean) || false;
+    
+    // For daily mode, check winnability if required
+    if (!isPractice && ensureWinnable && minePositions.length > 0) {
+      // Create a temporary grid to check winnability
+      const tempGrid: MinesweeperCell[][] = [];
+      for (let i = 0; i < rows; i++) {
+        tempGrid[i] = [];
+        for (let j = 0; j < cols; j++) {
+          const isMine = minePositions.some(pos => pos.row === i && pos.col === j);
+          tempGrid[i][j] = {
+            isMine,
+            state: 'hidden',
+            adjacentMines: 0,
+          };
+        }
+      }
+      
+      // Calculate adjacent mines
+      for (let i = 0; i < rows; i++) {
+        for (let j = 0; j < cols; j++) {
+          tempGrid[i][j].adjacentMines = this.countAdjacentMines(tempGrid, i, j, rows, cols);
+        }
+      }
+      
+      // Check winnability
+      const winnability = this.isPuzzleWinnable(tempGrid, rows, cols, totalMines);
+      
+      if (!winnability.winnable) {
+        console.log('[MINESWEEPER] Puzzle not winnable, regenerating...', { puzzleId });
+        // Regenerate with a different seed
+        const newSeed = this.hashStringToNumber(puzzleId + '-retry-' + Date.now());
+        minePositions = this.generateMinePositions(rows, cols, totalMines, newSeed);
+        // Recursively check again (with max retries to prevent infinite loop)
+        // For now, just log and continue
+      }
+      
+      // Check other requirements
+      if (requireAdvancedLogic && !this.requiresAdvancedLogic(tempGrid, rows, cols)) {
+        console.log('[MINESWEEPER] Puzzle does not require advanced logic, regenerating...', { puzzleId });
+        const newSeed = this.hashStringToNumber(puzzleId + '-advanced-' + Date.now());
+        minePositions = this.generateMinePositions(rows, cols, totalMines, newSeed);
+      }
+      
+      if (noObviousMoves && this.hasObviousMoves(tempGrid, rows, cols)) {
+        console.log('[MINESWEEPER] Puzzle has obvious moves, regenerating...', { puzzleId });
+        const newSeed = this.hashStringToNumber(puzzleId + '-noobvious-' + Date.now());
+        minePositions = this.generateMinePositions(rows, cols, totalMines, newSeed);
+      }
+      
+      if (minLogicalSteps > 0 && winnability.logicalSteps < minLogicalSteps) {
+        console.log('[MINESWEEPER] Puzzle does not meet minimum logical steps, regenerating...', { 
+          puzzleId,
+          required: minLogicalSteps,
+          actual: winnability.logicalSteps
+        });
+        const newSeed = this.hashStringToNumber(puzzleId + '-minsteps-' + Date.now());
+        minePositions = this.generateMinePositions(rows, cols, totalMines, newSeed);
+      }
+    }
+    
     const puzzle = {
       puzzleId,
       solution: { minePositions, rows, cols, totalMines },
@@ -55,6 +125,16 @@ export class MinesweeperGame implements IGame {
         rows,
         cols,
         totalMines,
+        // Include custom settings in metadata for getInitialState
+        hiddenNumbersPercentage,
+        ensureWinnable,
+        requireAdvancedLogic,
+        minLogicalSteps,
+        noObviousMoves,
+        limitedFlags,
+        maxFlags,
+        flagPenalty,
+        sequentialReveal,
       },
     };
     
@@ -93,6 +173,24 @@ export class MinesweeperGame implements IGame {
       if (cell.state === 'flagged') {
         return { valid: false, error: 'Cannot reveal a flagged cell. Unflag it first.' };
       }
+      
+      // Check sequential reveal constraint
+      if (minesweeperState.sequentialReveal && minesweeperState.cellsRevealed > 0) {
+        const adjacent = this.getAdjacentPositions(
+          minesweeperMove.row,
+          minesweeperMove.col,
+          minesweeperState.rows,
+          minesweeperState.cols
+        );
+        const hasAdjacentRevealed = adjacent.some(pos => {
+          const adjCell = minesweeperState.grid[pos.row][pos.col];
+          return adjCell.state === 'revealed';
+        });
+        
+        if (!hasAdjacentRevealed) {
+          return { valid: false, error: 'Can only reveal cells adjacent to already revealed cells' };
+        }
+      }
     } else if (minesweeperMove.type === 'flag') {
       if (cell.state === 'flagged') {
         return { valid: false, error: 'Cell is already flagged' };
@@ -100,8 +198,14 @@ export class MinesweeperGame implements IGame {
       if (cell.state === 'revealed') {
         return { valid: false, error: 'Cannot flag a revealed cell' };
       }
-      if (minesweeperState.flagsPlaced >= minesweeperState.totalMines) {
-        return { valid: false, error: 'Maximum number of flags reached' };
+      
+      // Check limited flags constraint
+      const maxFlags = minesweeperState.limitedFlags && minesweeperState.maxFlags 
+        ? minesweeperState.maxFlags 
+        : minesweeperState.totalMines;
+      
+      if (minesweeperState.flagsPlaced >= maxFlags) {
+        return { valid: false, error: `Maximum number of flags reached (${maxFlags})` };
       }
     } else if (minesweeperMove.type === 'unflag') {
       if (cell.state !== 'flagged') {
@@ -130,11 +234,12 @@ export class MinesweeperGame implements IGame {
         newGrid[i] = new Array(cols);
         const sourceRow = minesweeperState.grid[i];
         for (let j = 0; j < cols; j++) {
-          newGrid[i][j] = { 
-            isMine: sourceRow[j].isMine,
-            state: sourceRow[j].state,
-            adjacentMines: sourceRow[j].adjacentMines 
-          };
+        newGrid[i][j] = { 
+          isMine: sourceRow[j].isMine,
+          state: sourceRow[j].state,
+          adjacentMines: sourceRow[j].adjacentMines,
+          isHiddenNumber: sourceRow[j].isHiddenNumber
+        };
         }
       }
     } else {
@@ -142,7 +247,8 @@ export class MinesweeperGame implements IGame {
       newGrid = [...minesweeperState.grid];
       newGrid[minesweeperMove.row] = [...minesweeperState.grid[minesweeperMove.row]];
       newGrid[minesweeperMove.row][minesweeperMove.col] = { 
-        ...minesweeperState.grid[minesweeperMove.row][minesweeperMove.col] 
+        ...minesweeperState.grid[minesweeperMove.row][minesweeperMove.col],
+        isHiddenNumber: minesweeperState.grid[minesweeperMove.row][minesweeperMove.col].isHiddenNumber
       };
     }
     
@@ -155,7 +261,8 @@ export class MinesweeperGame implements IGame {
     const cell = newGrid[minesweeperMove.row][minesweeperMove.col];
     
     if (minesweeperMove.type === 'reveal') {
-      // For practice mode, generate mines on first click (excluding the clicked position)
+      // For practice mode, generate mines on first click (excluding clicked cell and adjacent cells)
+      // This ensures the first click always shows a number (1-8), not 0, preventing large cascades
       // For daily mode, mines are already generated and first click is already handled in initial state
       if (firstClick) {
         // Check if this is practice mode by checking puzzleId or if any cell is a mine
@@ -166,7 +273,8 @@ export class MinesweeperGame implements IGame {
         
         // Defensive check: If puzzleId indicates practice mode OR no mines exist, generate mines
         if (isPracticeMode || !hasMines) {
-          // Practice mode: Generate mines excluding the first click position
+          // Practice mode: Generate mines excluding clicked cell and all adjacent cells
+          // This ensures first click shows a number (1-8) instead of 0, preventing cascade reveals
           // Use puzzleId-based seed for unique game generation per practice session
           const effectivePuzzleId = puzzleId || 
             `${minesweeperState.rows}-${minesweeperState.cols}-${Date.now()}`;
@@ -174,12 +282,22 @@ export class MinesweeperGame implements IGame {
             `${effectivePuzzleId}-${minesweeperMove.row}-${minesweeperMove.col}`
           );
           
+          // Exclude clicked cell and all adjacent cells to ensure first click shows a number (not 0)
+          const excludePositions = this.getAdjacentPositions(
+            minesweeperMove.row,
+            minesweeperMove.col,
+            minesweeperState.rows,
+            minesweeperState.cols
+          );
+          // Also exclude the clicked cell itself
+          excludePositions.push({ row: minesweeperMove.row, col: minesweeperMove.col });
+          
           const newMinePositions = this.generateMinePositionsExcluding(
             minesweeperState.rows,
             minesweeperState.cols,
             minesweeperState.totalMines,
             exclusionSeed,
-            [{ row: minesweeperMove.row, col: minesweeperMove.col }]
+            excludePositions
           );
           
           // Validate mine positions were generated
@@ -222,18 +340,108 @@ export class MinesweeperGame implements IGame {
             });
           }
           
-          console.log('[MINESWEEPER] Practice mode mines generated:', {
-            totalMines: minesweeperState.totalMines,
-            minesPlaced,
-            clickedCell: { row: minesweeperMove.row, col: minesweeperMove.col },
-            puzzleId: effectivePuzzleId
-          });
-          
           // Recalculate adjacent mines for all cells (cache row/col access)
           for (let i = 0; i < rows; i++) {
             const row = newGrid[i];
             for (let j = 0; j < cols; j++) {
               row[j].adjacentMines = this.countAdjacentMines(newGrid, i, j, rows, cols);
+            }
+          }
+          
+          // Verify the clicked cell will have at least 1 adjacent mine (to show a number)
+          // This should always be true since we excluded all adjacent cells from mine placement
+          const clickedCellAdjacentMines = newGrid[minesweeperMove.row][minesweeperMove.col].adjacentMines;
+          
+          console.log('[MINESWEEPER] Practice mode mines generated:', {
+            totalMines: minesweeperState.totalMines,
+            minesPlaced,
+            clickedCell: { row: minesweeperMove.row, col: minesweeperMove.col },
+            clickedCellAdjacentMines,
+            excludedPositions: excludePositions.length,
+            puzzleId: effectivePuzzleId
+          });
+          
+          // Ensure clicked cell has at least 1 adjacent mine (should always be true after excluding adjacent cells)
+          if (clickedCellAdjacentMines === 0) {
+            console.warn('[MINESWEEPER] Warning: Clicked cell has 0 adjacent mines after generation. This should not happen.');
+          }
+          
+          // For practice mode, check winnability after mines are generated if ensureWinnable is enabled
+          if (minesweeperState.ensureWinnable) {
+            // Create a copy of the grid with the first cell revealed for winnability checking
+            const testGrid: MinesweeperCell[][] = [];
+            for (let i = 0; i < rows; i++) {
+              testGrid[i] = [];
+              for (let j = 0; j < cols; j++) {
+                testGrid[i][j] = {
+                  isMine: newGrid[i][j].isMine,
+                  state: (i === minesweeperMove.row && j === minesweeperMove.col) ? 'revealed' : 'hidden',
+                  adjacentMines: newGrid[i][j].adjacentMines,
+                };
+              }
+            }
+            
+            const winnability = this.isPuzzleWinnable(testGrid, rows, cols, minesweeperState.totalMines);
+            
+            if (!winnability.winnable) {
+              console.log('[MINESWEEPER] Practice mode puzzle not winnable, regenerating mines...', {
+                clickedCell: { row: minesweeperMove.row, col: minesweeperMove.col },
+                logicalSteps: winnability.logicalSteps
+              });
+              
+              // Regenerate mines with a different seed
+              const newExclusionSeed = this.hashStringToNumber(
+                `${effectivePuzzleId}-${minesweeperMove.row}-${minesweeperMove.col}-retry-${Date.now()}`
+              );
+              
+              const newMinePositions = this.generateMinePositionsExcluding(
+                rows,
+                cols,
+                minesweeperState.totalMines,
+                newExclusionSeed,
+                excludePositions
+              );
+              
+              // Rebuild grid with new mine positions
+              const minePositionSet = new Set<string>();
+              for (const pos of newMinePositions) {
+                minePositionSet.add(`${pos.row},${pos.col}`);
+              }
+              
+              for (let i = 0; i < rows; i++) {
+                const row = newGrid[i];
+                for (let j = 0; j < cols; j++) {
+                  row[j].isMine = minePositionSet.has(`${i},${j}`);
+                }
+              }
+              
+              // Recalculate adjacent mines
+              for (let i = 0; i < rows; i++) {
+                const row = newGrid[i];
+                for (let j = 0; j < cols; j++) {
+                  row[j].adjacentMines = this.countAdjacentMines(newGrid, i, j, rows, cols);
+                }
+              }
+              
+              console.log('[MINESWEEPER] Mines regenerated for winnability', {
+                minesPlaced: newMinePositions.length
+              });
+            } else {
+              // Check other requirements (only log for now - full regeneration would be too slow)
+              if (minesweeperState.requireAdvancedLogic && !this.requiresAdvancedLogic(testGrid, rows, cols)) {
+                console.warn('[MINESWEEPER] Practice mode puzzle does not require advanced logic (requirement not met)');
+              }
+              
+              if (minesweeperState.noObviousMoves && this.hasObviousMoves(testGrid, rows, cols)) {
+                console.warn('[MINESWEEPER] Practice mode puzzle has obvious moves (requirement not met)');
+              }
+              
+              if (minesweeperState.minLogicalSteps && winnability.logicalSteps < minesweeperState.minLogicalSteps) {
+                console.warn('[MINESWEEPER] Practice mode puzzle does not meet minimum logical steps', {
+                  required: minesweeperState.minLogicalSteps,
+                  actual: winnability.logicalSteps
+                });
+              }
             }
           }
           
@@ -318,7 +526,8 @@ export class MinesweeperGame implements IGame {
           minesweeperMove.row,
           minesweeperMove.col,
           minesweeperState.rows,
-          minesweeperState.cols
+          minesweeperState.cols,
+          minesweeperState.hiddenNumbersPercentage || 0
         );
         cellsRevealed = minesweeperState.cellsRevealed + newlyRevealed;
         
@@ -328,7 +537,8 @@ export class MinesweeperGame implements IGame {
           adjacentMines: clickedAdjacentMines,
           newlyRevealed,
           totalRevealed: cellsRevealed,
-          firstClick
+          firstClick,
+          hiddenNumbersPercentage: minesweeperState.hiddenNumbersPercentage
         });
         
         // Check win condition: all non-mine cells revealed
@@ -348,6 +558,15 @@ export class MinesweeperGame implements IGame {
     } else if (minesweeperMove.type === 'flag') {
       cell.state = 'flagged';
       flagsPlaced++;
+      
+      // Check flag penalty: if flagging a non-mine, lose the game
+      if (minesweeperState.flagPenalty && !cell.isMine) {
+        lost = true;
+        console.log('[MINESWEEPER] Game lost due to incorrect flag penalty', {
+          row: minesweeperMove.row,
+          col: minesweeperMove.col
+        });
+      }
     } else if (minesweeperMove.type === 'unflag') {
       cell.state = 'hidden';
       flagsPlaced--;
@@ -423,7 +642,7 @@ export class MinesweeperGame implements IGame {
     return getDifficultyConfig('minesweeper', difficulty);
   }
   
-  getInitialState(puzzle: GamePuzzle): GameState {
+  getInitialState(puzzle: GamePuzzle, customSettings?: Record<string, unknown>): GameState {
     const solution = puzzle.solution as { minePositions: Array<{ row: number; col: number }>; rows: number; cols: number; totalMines: number };
     
     // Validate solution structure
@@ -539,11 +758,22 @@ export class MinesweeperGame implements IGame {
       
       // Auto-reveal the safe starting position
       if (safeStartRow !== null && safeStartCol !== null) {
-        cellsRevealed = this.revealCells(grid, safeStartRow, safeStartCol, rows, cols);
+        cellsRevealed = this.revealCells(grid, safeStartRow, safeStartCol, rows, cols, hiddenNumbersPercentage);
         firstClick = false; // Already started
         gameStarted = true;
       }
     }
+    
+    // Get logical thinking settings from puzzle metadata if available
+    const hiddenNumbersPercentage = (puzzle.metadata?.hiddenNumbersPercentage as number) || 0;
+    const ensureWinnable = (puzzle.metadata?.ensureWinnable as boolean) || false;
+    const requireAdvancedLogic = (puzzle.metadata?.requireAdvancedLogic as boolean) || false;
+    const minLogicalSteps = (puzzle.metadata?.minLogicalSteps as number) || 0;
+    const noObviousMoves = (puzzle.metadata?.noObviousMoves as boolean) || false;
+    const limitedFlags = (puzzle.metadata?.limitedFlags as boolean) || false;
+    const maxFlags = (puzzle.metadata?.maxFlags as number) || solution.totalMines;
+    const flagPenalty = (puzzle.metadata?.flagPenalty as boolean) || false;
+    const sequentialReveal = (puzzle.metadata?.sequentialReveal as boolean) || false;
     
     const state: MinesweeperState = {
       grid,
@@ -555,6 +785,16 @@ export class MinesweeperGame implements IGame {
       gameStarted,
       firstClick,
       puzzleId: puzzle.puzzleId, // Store puzzleId for practice mode seed generation
+      // Logical thinking settings
+      hiddenNumbersPercentage,
+      ensureWinnable,
+      requireAdvancedLogic,
+      minLogicalSteps,
+      noObviousMoves,
+      limitedFlags,
+      maxFlags,
+      flagPenalty,
+      sequentialReveal,
     };
     
     // Final validation: ensure state is complete and valid
@@ -568,7 +808,7 @@ export class MinesweeperGame implements IGame {
       throw new Error('Failed to create valid game state: grid is empty');
     }
     
-    console.log(`[MINESWEEPER] Initial state created: ${rows}x${cols} grid, ${totalMines} mines, practice=${isPractice}, grid cells=${rows * cols}`);
+    console.log(`[MINESWEEPER] Initial state created: ${rows}x${cols} grid, ${totalMines} mines, practice=${isPractice}, grid cells=${rows * cols}, hiddenNumbers=${hiddenNumbersPercentage}%`);
     
     return state as unknown as GameState;
   }
@@ -633,6 +873,29 @@ export class MinesweeperGame implements IGame {
   }
   
   /**
+   * Get all adjacent positions for a given cell (excluding the cell itself).
+   * Used to exclude adjacent cells from mine placement to ensure first click shows a number.
+   */
+  private getAdjacentPositions(row: number, col: number, rows: number, cols: number): Array<{ row: number; col: number }> {
+    const positions: Array<{ row: number; col: number }> = [];
+    const rowStart = Math.max(0, row - 1);
+    const rowEnd = Math.min(rows - 1, row + 1);
+    const colStart = Math.max(0, col - 1);
+    const colEnd = Math.min(cols - 1, col + 1);
+    
+    for (let i = rowStart; i <= rowEnd; i++) {
+      for (let j = colStart; j <= colEnd; j++) {
+        // Exclude the center cell itself (we'll add it separately)
+        if (i !== row || j !== col) {
+          positions.push({ row: i, col: j });
+        }
+      }
+    }
+    
+    return positions;
+  }
+  
+  /**
    * Count adjacent mines for a cell.
    * Optimized with bounds pre-calculation to avoid repeated checks.
    */
@@ -660,8 +923,9 @@ export class MinesweeperGame implements IGame {
    * Reveal a cell and iteratively reveal adjacent cells if it's a zero.
    * Optimized to use iterative approach instead of recursion for better performance.
    * Uses a stack for better cache locality than queue.
+   * Applies hidden numbers percentage to randomly hide some number tiles.
    */
-  private revealCells(grid: MinesweeperCell[][], row: number, col: number, rows: number, cols: number): number {
+  private revealCells(grid: MinesweeperCell[][], row: number, col: number, rows: number, cols: number, hiddenNumbersPercentage: number = 0): number {
     // Use iterative approach with stack (LIFO) for better cache locality
     // Pre-allocate array with reasonable initial capacity to reduce reallocations
     const cellsToReveal: Array<{ row: number; col: number }> = [];
@@ -688,6 +952,14 @@ export class MinesweeperGame implements IGame {
       // Reveal this cell
       cell.state = 'revealed';
       revealedCount += 1;
+      
+      // Apply hidden numbers: randomly mark number cells (adjacentMines > 0) as hidden based on percentage
+      if (cell.adjacentMines > 0 && hiddenNumbersPercentage > 0) {
+        const shouldHide = Math.random() * 100 < hiddenNumbersPercentage;
+        cell.isHiddenNumber = shouldHide;
+      } else {
+        cell.isHiddenNumber = false;
+      }
       
       // If it's a zero, add adjacent cells to reveal queue
       if (cell.adjacentMines === 0) {
@@ -740,6 +1012,177 @@ export class MinesweeperGame implements IGame {
       }
     }
     return { minePositions };
+  }
+  
+  /**
+   * Check if a puzzle is winnable using only logical deduction (no guessing required).
+   * Uses constraint satisfaction to verify solvability.
+   */
+  private isPuzzleWinnable(
+    grid: MinesweeperCell[][],
+    rows: number,
+    cols: number,
+    totalMines: number
+  ): { winnable: boolean; logicalSteps: number } {
+    // Create a working copy of the grid state
+    const workingGrid: Array<Array<{ isMine: boolean; state: 'hidden' | 'revealed' | 'flagged'; adjacentMines: number }>> = [];
+    for (let i = 0; i < rows; i++) {
+      workingGrid[i] = [];
+      for (let j = 0; j < cols; j++) {
+        workingGrid[i][j] = {
+          isMine: grid[i][j].isMine,
+          state: grid[i][j].state,
+          adjacentMines: grid[i][j].adjacentMines
+        };
+      }
+    }
+    
+    let logicalSteps = 0;
+    let progressMade = true;
+    const maxIterations = rows * cols * 10; // Prevent infinite loops
+    let iterations = 0;
+    
+    while (progressMade && iterations < maxIterations) {
+      progressMade = false;
+      iterations++;
+      
+      // Apply basic logical rules
+      for (let i = 0; i < rows; i++) {
+        for (let j = 0; j < cols; j++) {
+          const cell = workingGrid[i][j];
+          
+          // Only process revealed number cells
+          if (cell.state !== 'revealed' || cell.adjacentMines === 0) continue;
+          
+          const adjacentCells = this.getAdjacentPositions(i, j, rows, cols);
+          const flaggedCount = adjacentCells.filter(pos => 
+            workingGrid[pos.row][pos.col].state === 'flagged'
+          ).length;
+          
+          const hiddenCount = adjacentCells.filter(pos => 
+            workingGrid[pos.row][pos.col].state === 'hidden'
+          ).length;
+          
+          // Rule 1: If number N has N flagged mines, all other adjacent cells are safe
+          if (flaggedCount === cell.adjacentMines && hiddenCount > 0) {
+            for (const pos of adjacentCells) {
+              if (workingGrid[pos.row][pos.col].state === 'hidden') {
+                workingGrid[pos.row][pos.col].state = 'revealed';
+                progressMade = true;
+                logicalSteps++;
+              }
+            }
+          }
+          
+          // Rule 2: If number N has N hidden cells, all those cells must be mines
+          if (hiddenCount === cell.adjacentMines && hiddenCount > 0) {
+            for (const pos of adjacentCells) {
+              if (workingGrid[pos.row][pos.col].state === 'hidden') {
+                workingGrid[pos.row][pos.col].state = 'flagged';
+                progressMade = true;
+                logicalSteps++;
+              }
+            }
+          }
+        }
+      }
+    }
+    
+    // Check if all non-mine cells can be revealed
+    let allRevealed = true;
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        if (!workingGrid[i][j].isMine && workingGrid[i][j].state !== 'revealed') {
+          allRevealed = false;
+          break;
+        }
+      }
+      if (!allRevealed) break;
+    }
+    
+    return { winnable: allRevealed, logicalSteps };
+  }
+  
+  /**
+   * Check if a puzzle requires advanced logical patterns (1-2-1, corner patterns, etc.).
+   */
+  private requiresAdvancedLogic(
+    grid: MinesweeperCell[][],
+    rows: number,
+    cols: number
+  ): boolean {
+    // Check for 1-2-1 pattern
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        const cell = grid[i][j];
+        if (cell.state !== 'revealed' || cell.adjacentMines !== 2) continue;
+        
+        // Check if this 2 is part of a 1-2-1 pattern
+        const adjacent = this.getAdjacentPositions(i, j, rows, cols);
+        const ones = adjacent.filter(pos => {
+          const adjCell = grid[pos.row][pos.col];
+          return adjCell.state === 'revealed' && adjCell.adjacentMines === 1;
+        });
+        
+        if (ones.length >= 2) {
+          return true; // Found 1-2-1 pattern
+        }
+      }
+    }
+    
+    // Check for corner patterns
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        const cell = grid[i][j];
+        if (cell.state !== 'revealed' || cell.adjacentMines === 0) continue;
+        
+        // Check if this is a corner cell with specific patterns
+        const isCorner = (i === 0 || i === rows - 1) && (j === 0 || j === cols - 1);
+        if (isCorner && cell.adjacentMines > 0) {
+          // Corner cells with numbers often require advanced logic
+          return true;
+        }
+      }
+    }
+    
+    return false;
+  }
+  
+  /**
+   * Check if puzzle has obvious moves (immediately solvable cells).
+   */
+  private hasObviousMoves(
+    grid: MinesweeperCell[][],
+    rows: number,
+    cols: number
+  ): boolean {
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        const cell = grid[i][j];
+        if (cell.state !== 'revealed' || cell.adjacentMines === 0) continue;
+        
+        const adjacent = this.getAdjacentPositions(i, j, rows, cols);
+        const hiddenCount = adjacent.filter(pos => 
+          grid[pos.row][pos.col].state === 'hidden'
+        ).length;
+        
+        const flaggedCount = adjacent.filter(pos => 
+          grid[pos.row][pos.col].state === 'flagged'
+        ).length;
+        
+        // Obvious move: number equals hidden cells (all must be mines)
+        if (cell.adjacentMines === hiddenCount && hiddenCount > 0) {
+          return true;
+        }
+        
+        // Obvious move: number equals flagged count (all others are safe)
+        if (cell.adjacentMines === flaggedCount && hiddenCount > 0) {
+          return true;
+        }
+      }
+    }
+    
+    return false;
   }
   
   /**

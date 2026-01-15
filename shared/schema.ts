@@ -412,6 +412,8 @@ export const insertGameSessionSchema = z.object({
   puzzleDate: z.string().optional(), // For daily mode
   puzzleId: z.string().optional(), // Auto-generated if not provided
   maxAttempts: z.number().int().min(1).optional(),
+  // Custom game settings (game-specific, optional)
+  customSettings: z.record(z.unknown()).optional(),
 });
 
 export const updateGameSessionSchema = z.object({
