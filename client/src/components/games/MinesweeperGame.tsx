@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import type { GameSession } from "@shared/schema";
 import { CompletionIndicator } from "./CompletionIndicator";
 import { Flag, Bomb } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 interface MinesweeperCell {
   isMine: boolean;
@@ -122,6 +124,10 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
     hiddenNumbersPercentage: typeof rawState?.hiddenNumbersPercentage === 'number' ? rawState.hiddenNumbersPercentage : (storedSettings?.hiddenNumbersPercentage || 0),
   };
 
+  // Extract additional settings for display
+  const flagPenalty = rawState?.flagPenalty ?? storedSettings?.flagPenalty ?? false;
+
+  const { toast } = useToast();
   const [rightClickMode, setRightClickMode] = useState(false);
   
   // Log state for debugging (only in development)
@@ -200,7 +206,12 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
           }
           
           if (!hasAdjacentRevealed) {
-            // Show error or prevent click - for now just return
+            // Show error message to user
+            toast({
+              title: "Sequential Reveal",
+              description: "You can only reveal cells adjacent to already revealed cells.",
+              variant: "destructive",
+            });
             return;
           }
         }
@@ -256,8 +267,35 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
   const nonMineCells = totalCells - state.totalMines;
   const progress = state.cellsRevealed / nonMineCells;
 
+  // Build settings indicator text
+  const activeSettings: string[] = [];
+  if (state.hiddenNumbersPercentage && state.hiddenNumbersPercentage > 0) {
+    activeSettings.push(`Hidden Numbers: ${state.hiddenNumbersPercentage}%`);
+  }
+  if (state.sequentialReveal) {
+    activeSettings.push('Sequential Reveal');
+  }
+  if (flagPenalty) {
+    activeSettings.push('Flag Penalty');
+  }
+  if (state.limitedFlags) {
+    activeSettings.push(`Limited Flags: ${state.maxFlags || state.totalMines}`);
+  }
+
   return (
     <div className="space-y-6">
+      {/* Active Settings Indicator */}
+      {activeSettings.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+          <span className="font-semibold">Active Settings:</span>
+          {activeSettings.map((setting, idx) => (
+            <Badge key={idx} variant="outline" className="text-xs">
+              {setting}
+            </Badge>
+          ))}
+        </div>
+      )}
+      
       {/* Game Stats */}
       <div className="flex items-center justify-center gap-6 text-sm">
         <div className="flex items-center gap-2">
