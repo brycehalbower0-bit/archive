@@ -37,18 +37,81 @@ interface MinesweeperGameProps {
 export default function MinesweeperGame({ session, onMove, disabled }: MinesweeperGameProps) {
   const rawState = session.state as any;
   
+  // Validate and normalize state with defensive checks
+  const rows = typeof rawState?.rows === 'number' && rawState.rows > 0 ? rawState.rows : 9;
+  const cols = typeof rawState?.cols === 'number' && rawState.cols > 0 ? rawState.cols : 9;
+  const totalMines = typeof rawState?.totalMines === 'number' && rawState.totalMines >= 0 ? rawState.totalMines : 10;
+  
+  // Validate grid structure
+  let grid: MinesweeperCell[][] = [];
+  if (Array.isArray(rawState?.grid) && rawState.grid.length > 0) {
+    // Validate grid dimensions match expected rows/cols
+    if (rawState.grid.length === rows && rawState.grid.every((row: any) => Array.isArray(row) && row.length === cols)) {
+      grid = rawState.grid;
+    } else {
+      console.warn('[MINESWEEPER] Grid dimensions mismatch:', {
+        expected: `${rows}x${cols}`,
+        actual: `${rawState.grid.length}x${rawState.grid[0]?.length || 0}`,
+        sessionId: session.id
+      });
+      // Try to use the grid anyway if it's close
+      if (rawState.grid.length > 0 && rawState.grid[0]?.length > 0) {
+        grid = rawState.grid;
+      }
+    }
+  }
+  
+  // If grid is empty or invalid, create a fallback empty grid (shouldn't happen with server-side validation)
+  if (grid.length === 0 || grid.some(row => !Array.isArray(row) || row.length === 0)) {
+    console.error('[MINESWEEPER] Invalid or empty grid detected, creating fallback:', {
+      gridLength: grid.length,
+      rows,
+      cols,
+      sessionId: session.id,
+      rawState: rawState
+    });
+    
+    // Create a fallback empty grid
+    grid = [];
+    for (let i = 0; i < rows; i++) {
+      grid[i] = [];
+      for (let j = 0; j < cols; j++) {
+        grid[i][j] = {
+          isMine: false,
+          state: 'hidden',
+          adjacentMines: 0,
+        };
+      }
+    }
+  }
+  
   const state: MinesweeperState = {
-    grid: Array.isArray(rawState.grid) ? rawState.grid : [],
-    rows: rawState.rows || 9,
-    cols: rawState.cols || 9,
-    totalMines: rawState.totalMines || 10,
-    flagsPlaced: rawState.flagsPlaced || 0,
-    cellsRevealed: rawState.cellsRevealed || 0,
-    gameStarted: rawState.gameStarted || false,
-    firstClick: rawState.firstClick !== undefined ? rawState.firstClick : true,
+    grid,
+    rows,
+    cols,
+    totalMines,
+    flagsPlaced: typeof rawState?.flagsPlaced === 'number' ? rawState.flagsPlaced : 0,
+    cellsRevealed: typeof rawState?.cellsRevealed === 'number' ? rawState.cellsRevealed : 0,
+    gameStarted: rawState?.gameStarted === true,
+    firstClick: rawState?.firstClick !== undefined ? rawState.firstClick : true,
   };
 
   const [rightClickMode, setRightClickMode] = useState(false);
+  
+  // Log state for debugging (only in development)
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'development') {
+      console.log('[MINESWEEPER] Component state:', {
+        gridSize: `${state.rows}x${state.cols}`,
+        gridCells: state.grid.length * (state.grid[0]?.length || 0),
+        totalMines: state.totalMines,
+        flagsPlaced: state.flagsPlaced,
+        cellsRevealed: state.cellsRevealed,
+        gameStarted: state.gameStarted,
+        firstClick: state.firstClick,
+      });
+    }
+  }, [state.rows, state.cols, state.grid.length, state.totalMines, state.flagsPlaced, state.cellsRevealed, state.gameStarted, state.firstClick]);
 
   // Handle right-click for flagging (on desktop)
   const handleCellRightClick = (e: React.MouseEvent, row: number, col: number) => {
@@ -174,15 +237,21 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
       )}
 
       {/* Minesweeper Grid */}
-      <div className="flex justify-center overflow-x-auto">
-        <div 
-          className="grid gap-0 border-4 border-foreground bg-foreground p-1 inline-grid"
-          style={{
-            gridTemplateColumns: `repeat(${state.cols}, minmax(0, 1fr))`,
-          }}
-        >
-          {state.grid && state.grid.length > 0 ? state.grid.map((row, rowIndex) =>
-            row && row.length > 0 ? row.map((cell, colIndex) => {
+      {state.grid.length === 0 ? (
+        <div className="flex flex-col items-center justify-center p-8 text-center">
+          <p className="text-lg font-semibold text-muted-foreground mb-2">Loading game grid...</p>
+          <p className="text-sm text-muted-foreground">If this persists, please refresh the page.</p>
+        </div>
+      ) : (
+        <div className="flex justify-center overflow-x-auto">
+          <div 
+            className="grid gap-0 border-4 border-foreground bg-foreground p-1 inline-grid"
+            style={{
+              gridTemplateColumns: `repeat(${state.cols}, minmax(0, 1fr))`,
+            }}
+          >
+            {state.grid.map((row, rowIndex) =>
+              row && row.length > 0 ? row.map((cell, colIndex) => {
               const isRevealed = cell.state === 'revealed' || cell.state === 'exploded';
               const isFlagged = cell.state === 'flagged';
               const isExploded = cell.state === 'exploded';
@@ -217,9 +286,9 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
                 </button>
               );
             }) : null
-          ) : null}
+          )}
         </div>
-      </div>
+      )}
 
       {/* Instructions */}
       {!session.completed && (

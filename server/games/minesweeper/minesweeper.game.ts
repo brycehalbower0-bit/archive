@@ -18,6 +18,17 @@ export class MinesweeperGame implements IGame {
     const cols = config.params.cols as number || 9;
     const totalMines = config.params.totalMines as number || 10;
     
+    // Validate configuration
+    if (rows <= 0 || cols <= 0 || totalMines < 0) {
+      console.error('[MINESWEEPER] Invalid puzzle configuration:', { rows, cols, totalMines, difficulty });
+      throw new Error(`Invalid puzzle configuration: rows=${rows}, cols=${cols}, totalMines=${totalMines}`);
+    }
+    
+    if (totalMines >= rows * cols) {
+      console.error('[MINESWEEPER] Too many mines for grid size:', { rows, cols, totalMines });
+      throw new Error(`Too many mines (${totalMines}) for grid size (${rows}x${cols})`);
+    }
+    
     // Check if this is practice mode (practice mode mines are generated on first click)
     const isPractice = puzzleId.includes('-practice-');
     
@@ -27,13 +38,15 @@ export class MinesweeperGame implements IGame {
       // For practice mode, don't generate mines yet - they'll be generated on first click
       // This ensures the first click is always safe
       minePositions = [];
+      console.log(`[MINESWEEPER] Practice mode puzzle generated: ${rows}x${cols}, ${totalMines} mines (will be generated on first click)`);
     } else {
       // For daily mode, generate mines deterministically
       const seed = this.hashStringToNumber(puzzleId);
       minePositions = this.generateMinePositions(rows, cols, totalMines, seed);
+      console.log(`[MINESWEEPER] Daily mode puzzle generated: ${rows}x${cols}, ${totalMines} mines, ${minePositions.length} mine positions`);
     }
     
-    return {
+    const puzzle = {
       puzzleId,
       solution: { minePositions, rows, cols, totalMines },
       difficulty,
@@ -44,6 +57,14 @@ export class MinesweeperGame implements IGame {
         totalMines,
       },
     };
+    
+    // Validate puzzle structure
+    if (!puzzle.solution || !puzzle.solution.rows || !puzzle.solution.cols || puzzle.solution.totalMines === undefined) {
+      console.error('[MINESWEEPER] Invalid puzzle structure generated:', puzzle);
+      throw new Error('Failed to generate valid puzzle structure');
+    }
+    
+    return puzzle;
   }
   
   async validateMove(state: GameState, move: unknown): Promise<MoveValidationResult> {
@@ -330,8 +351,27 @@ export class MinesweeperGame implements IGame {
   getInitialState(puzzle: GamePuzzle): GameState {
     const solution = puzzle.solution as { minePositions: Array<{ row: number; col: number }>; rows: number; cols: number; totalMines: number };
     
+    // Validate solution structure
+    if (!solution || typeof solution.rows !== 'number' || typeof solution.cols !== 'number' || typeof solution.totalMines !== 'number') {
+      console.error('[MINESWEEPER] Invalid solution structure:', solution);
+      throw new Error('Invalid puzzle solution: missing or invalid rows, cols, or totalMines');
+    }
+    
     const rows = solution.rows;
     const cols = solution.cols;
+    const totalMines = solution.totalMines;
+    
+    // Validate dimensions
+    if (rows <= 0 || cols <= 0 || totalMines < 0) {
+      console.error('[MINESWEEPER] Invalid dimensions:', { rows, cols, totalMines });
+      throw new Error(`Invalid grid dimensions: rows=${rows}, cols=${cols}, totalMines=${totalMines}`);
+    }
+    
+    if (totalMines >= rows * cols) {
+      console.error('[MINESWEEPER] Too many mines for grid size:', { rows, cols, totalMines });
+      throw new Error(`Too many mines (${totalMines}) for grid size (${rows}x${cols})`);
+    }
+    
     const grid: MinesweeperCell[][] = [];
     const isPractice = puzzle.puzzleId.includes('-practice-');
     
@@ -339,7 +379,7 @@ export class MinesweeperGame implements IGame {
     // For daily mode, mines are already generated
     const minesGenerated = !isPractice;
     
-    // Initialize grid
+    // Initialize grid - ensure it's always created with correct dimensions
     for (let i = 0; i < rows; i++) {
       grid[i] = [];
       for (let j = 0; j < cols; j++) {
@@ -350,6 +390,17 @@ export class MinesweeperGame implements IGame {
           adjacentMines: 0, // Will be calculated below (or after mine generation)
         };
       }
+    }
+    
+    // Validate grid was created correctly
+    if (grid.length !== rows || grid.some(row => !Array.isArray(row) || row.length !== cols)) {
+      console.error('[MINESWEEPER] Grid initialization failed:', { 
+        expectedRows: rows, 
+        actualRows: grid.length,
+        expectedCols: cols,
+        actualCols: grid[0]?.length 
+      });
+      throw new Error('Failed to initialize grid with correct dimensions');
     }
     
     // Calculate adjacent mines for each cell (only if mines are generated)
@@ -430,6 +481,19 @@ export class MinesweeperGame implements IGame {
       firstClick,
       puzzleId: puzzle.puzzleId, // Store puzzleId for practice mode seed generation
     };
+    
+    // Final validation: ensure state is complete and valid
+    if (!state.grid || state.grid.length === 0) {
+      console.error('[MINESWEEPER] State validation failed: grid is empty', { 
+        isPractice, 
+        rows, 
+        cols, 
+        gridLength: state.grid?.length 
+      });
+      throw new Error('Failed to create valid game state: grid is empty');
+    }
+    
+    console.log(`[MINESWEEPER] Initial state created: ${rows}x${cols} grid, ${totalMines} mines, practice=${isPractice}, grid cells=${rows * cols}`);
     
     return state as unknown as GameState;
   }
