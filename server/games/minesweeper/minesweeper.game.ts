@@ -586,30 +586,6 @@ export class MinesweeperGame implements IGame {
       }
     }
     
-<<<<<<< HEAD
-    // Get logical thinking settings from puzzle metadata if available (needed before starting area reveal)
-    const hiddenNumbersPercentage = (puzzle.metadata?.hiddenNumbersPercentage as number) || 0;
-    
-    // For daily mode, determine and reveal a safe starting position
-    let safeStartRow: number | null = null;
-    let safeStartCol: number | null = null;
-    let cellsRevealed = 0;
-    let firstClick = true;
-    let gameStarted = false;
-    
-    if (!isPractice && minesGenerated) {
-      // Find a safe starting position (not a mine, preferably with adjacentMines = 0)
-      // Use puzzleId as seed to deterministically select starting position
-      const puzzleIdSeed = this.hashStringToNumber(puzzle.puzzleId);
-      let seedValue = puzzleIdSeed;
-      const seededRandom = () => {
-        seedValue = (seedValue * 9301 + 49297) % 233280;
-        return seedValue / 233280;
-      };
-      
-      // First try to find a cell with 0 adjacent mines
-      const zeroCells: Array<{ row: number; col: number }> = [];
-=======
     let startCenterRow: number;
     let startCenterCol: number;
     
@@ -621,7 +597,6 @@ export class MinesweeperGame implements IGame {
     } else {
       // If no zero cells, find any safe cell
       const safeCells: Array<{ row: number; col: number }> = [];
->>>>>>> 8fff4e087e33b6fd5d4075636c1a5c810fa248d6
       for (let i = 0; i < rows; i++) {
         for (let j = 0; j < cols; j++) {
           if (!grid[i][j].isMine) {
@@ -639,24 +614,6 @@ export class MinesweeperGame implements IGame {
         startCenterRow = Math.floor(rows / 2);
         startCenterCol = Math.floor(cols / 2);
       }
-<<<<<<< HEAD
-      
-      // Auto-reveal the safe starting position (use puzzleIdSeed for deterministic hidden numbers)
-      if (safeStartRow !== null && safeStartCol !== null) {
-        cellsRevealed = this.revealCells(grid, safeStartRow, safeStartCol, rows, cols, hiddenNumbersPercentage, puzzleIdSeed);
-        firstClick = false; // Already started
-        gameStarted = true;
-      }
-    }
-    const ensureWinnable = (puzzle.metadata?.ensureWinnable as boolean) || false;
-    const requireAdvancedLogic = (puzzle.metadata?.requireAdvancedLogic as boolean) || false;
-    const minLogicalSteps = (puzzle.metadata?.minLogicalSteps as number) || 0;
-    const noObviousMoves = (puzzle.metadata?.noObviousMoves as boolean) || false;
-    const limitedFlags = (puzzle.metadata?.limitedFlags as boolean) || false;
-    const maxFlags = (puzzle.metadata?.maxFlags as number) || solution.totalMines;
-    const flagPenalty = (puzzle.metadata?.flagPenalty as boolean) || false;
-    const sequentialReveal = (puzzle.metadata?.sequentialReveal as boolean) || false;
-=======
     }
     
     // Reveal starting area (2x2 for daily, 3x3 for practice)
@@ -692,7 +649,9 @@ export class MinesweeperGame implements IGame {
     const actualMineCount = (puzzle.metadata?.actualMineCount as number) ?? solution.totalMines;
     
     // Reveal starting area: use revealCells on center (handles cascade), then reveal rest of area
-    const centerRevealed = this.revealCells(grid, startCenterRow, startCenterCol, rows, cols, hiddenNumbersPercentage);
+    // Use puzzleId as seed for deterministic hidden numbers in daily mode
+    const puzzleIdSeed = !isPractice ? this.hashStringToNumber(puzzle.puzzleId) : undefined;
+    const centerRevealed = this.revealCells(grid, startCenterRow, startCenterCol, rows, cols, hiddenNumbersPercentage, puzzleIdSeed);
     cellsRevealed = centerRevealed;
     
     // Reveal remaining cells in starting area that weren't already revealed by cascade
@@ -702,9 +661,22 @@ export class MinesweeperGame implements IGame {
         cell.state = 'revealed';
         cellsRevealed++;
         
-        // Apply hidden numbers percentage
+        // Apply hidden numbers percentage with deterministic random for daily mode
         if (cell.adjacentMines > 0 && hiddenNumbersPercentage > 0) {
-          const shouldHide = Math.random() * 100 < hiddenNumbersPercentage;
+          let shouldHide: boolean;
+          if (puzzleIdSeed !== undefined) {
+            // Deterministic random for daily mode
+            const cellSeed = this.hashStringToNumber(`${puzzleIdSeed}-${cellPos.row}-${cellPos.col}`);
+            let seedValue = cellSeed;
+            const seededRandom = () => {
+              seedValue = (seedValue * 9301 + 49297) % 233280;
+              return seedValue / 233280;
+            };
+            shouldHide = seededRandom() * 100 < hiddenNumbersPercentage;
+          } else {
+            // Non-deterministic random for practice mode
+            shouldHide = Math.random() * 100 < hiddenNumbersPercentage;
+          }
           cell.isHiddenNumber = shouldHide;
         } else {
           cell.isHiddenNumber = false;
@@ -732,7 +704,6 @@ export class MinesweeperGame implements IGame {
         sequentialReveal,
       },
     });
->>>>>>> 8fff4e087e33b6fd5d4075636c1a5c810fa248d6
     
     const state: MinesweeperState = {
       grid,
