@@ -18,6 +18,7 @@ interface Preferences {
   language: Language;
   uiStyle: UIStyle;
   customColors: CustomColors | null;
+  transitionsEnabled: boolean;
 }
 
 interface PreferencesContextType extends Preferences {
@@ -26,6 +27,7 @@ interface PreferencesContextType extends Preferences {
   setLanguage: (language: Language) => void;
   setUIStyle: (style: UIStyle) => void;
   setCustomColors: (colors: CustomColors | null) => void;
+  setTransitionsEnabled: (enabled: boolean) => void;
   resetToDefaults: () => void;
   t: (key: import("@/lib/i18n").TranslationKey) => string;
 }
@@ -36,6 +38,7 @@ const defaultPreferences: Preferences = {
   language: "en",
   uiStyle: "default",
   customColors: null,
+  transitionsEnabled: true,
 };
 
 const STORAGE_KEY = "inventory-preferences";
@@ -173,6 +176,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
   }, [preferences]);
 
+  const setTransitionsEnabled = (enabled: boolean) => {
+    setPreferences((prev) => ({ ...prev, transitionsEnabled: enabled }));
+  };
+
   useEffect(() => {
     if (preferences.themeMode === "system") {
       const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -217,6 +224,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         setLanguage,
         setUIStyle,
         setCustomColors,
+        setTransitionsEnabled,
         resetToDefaults,
         t,
       }}

@@ -37,11 +37,13 @@ export function SettingsPanel() {
     language,
     uiStyle,
     customColors,
+    transitionsEnabled,
     setThemeMode,
     setUIScale,
     setLanguage,
     setUIStyle,
     setCustomColors,
+    setTransitionsEnabled,
     resetToDefaults,
     t,
   } = usePreferences();
@@ -750,6 +752,20 @@ export function SettingsPanel() {
                   <Book className="h-4 w-4 mr-2" />
                   {t("settings.uiStyle.notebook") || "Notebook"}
                 </Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="transitions-enabled">Page Transitions</Label>
+                  <p className="text-xs text-muted-foreground">Enable smooth page transitions</p>
+                </div>
+                <Switch
+                  id="transitions-enabled"
+                  checked={transitionsEnabled}
+                  onCheckedChange={(checked) => setTransitionsEnabled(checked)}
+                />
               </div>
             </div>
 

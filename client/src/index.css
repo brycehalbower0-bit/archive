@@ -326,6 +326,89 @@
     0 2px 4px rgba(0, 0, 0, 0.15);
 }
 
+/* Minesweeper Grid Fix - Prevent notebook line-height from affecting grid */
+.minesweeper-grid {
+  line-height: 1 !important;
+  /* Ensure grid cells are not affected by notebook line-height */
+  display: grid;
+  grid-auto-rows: 1fr;
+}
+
+.minesweeper-cell {
+  line-height: 1 !important;
+  /* Force square cells with explicit sizing */
+  box-sizing: border-box;
+  /* Maintain square aspect ratio */
+  aspect-ratio: 1 / 1;
+  /* Ensure cells don't stretch */
+  flex-shrink: 0;
+  flex-grow: 0;
+}
+
+/* Responsive cell sizing for minesweeper */
+@media (min-width: 640px) {
+  .minesweeper-cell {
+    width: 2.5rem !important;
+    height: 2.5rem !important;
+    min-width: 2.5rem !important;
+    min-height: 2.5rem !important;
+    max-width: 2.5rem !important;
+    max-height: 2.5rem !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .minesweeper-cell {
+    width: 3rem !important;
+    height: 3rem !important;
+    min-width: 3rem !important;
+    min-height: 3rem !important;
+    max-width: 3rem !important;
+    max-height: 3rem !important;
+  }
+}
+
+/* Notebook paper page styling for Minesweeper */
+.notebook-paper-page {
+  position: relative;
+}
+
+/* Light mode - default */
+.notebook-style:not(.dark) .notebook-paper-page::before,
+.notebook-paper-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: 
+    /* Red margin line */
+    linear-gradient(to right, transparent 48px, hsl(var(--notebook-margin)) 48px, hsl(var(--notebook-margin)) 50px, transparent 50px),
+    /* Ruled lines */
+    repeating-linear-gradient(
+      transparent,
+      transparent calc(var(--notebook-line-height) - 1px),
+      rgba(0, 0, 0, 0.06) calc(var(--notebook-line-height) - 1px),
+      rgba(0, 0, 0, 0.06) var(--notebook-line-height)
+    );
+  background-attachment: local;
+  background-position: 0 0;
+  opacity: 0.3;
+  z-index: 0;
+}
+
+/* Dark mode - override with higher specificity */
+.dark.notebook-style .notebook-paper-page::before,
+.notebook-style.dark .notebook-paper-page::before {
+  background-image: 
+    linear-gradient(to right, transparent 48px, hsl(var(--notebook-margin)) 48px, hsl(var(--notebook-margin)) 50px, transparent 50px),
+    repeating-linear-gradient(
+      transparent,
+      transparent calc(var(--notebook-line-height) - 1px),
+      rgba(255, 255, 255, 0.06) calc(var(--notebook-line-height) - 1px),
+      rgba(255, 255, 255, 0.06) var(--notebook-line-height)
+    ) !important;
+}
+
 /* Responsive: Hide margin line on mobile */
 @media (max-width: 640px) {
   .notebook-style body {
@@ -352,6 +435,26 @@
   
   .notebook-margin::before {
     display: none;
+  }
+  
+  .notebook-style:not(.dark) .notebook-paper-page::before,
+  .notebook-paper-page::before {
+    background-image: repeating-linear-gradient(
+      transparent,
+      transparent calc(var(--notebook-line-height) - 1px),
+      rgba(0, 0, 0, 0.06) calc(var(--notebook-line-height) - 1px),
+      rgba(0, 0, 0, 0.06) var(--notebook-line-height)
+    ) !important;
+  }
+  
+  .dark.notebook-style .notebook-paper-page::before,
+  .notebook-style.dark .notebook-paper-page::before {
+    background-image: repeating-linear-gradient(
+      transparent,
+      transparent calc(var(--notebook-line-height) - 1px),
+      rgba(255, 255, 255, 0.06) calc(var(--notebook-line-height) - 1px),
+      rgba(255, 255, 255, 0.06) var(--notebook-line-height)
+    ) !important;
   }
 }
 

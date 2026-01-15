@@ -413,9 +413,10 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
       ) : (
         <div className="flex justify-center overflow-x-auto">
           <div 
-            className="grid gap-0 border-4 border-foreground bg-foreground p-1 inline-grid"
+            className="grid gap-0 border-4 border-foreground bg-foreground p-1 inline-grid minesweeper-grid"
             style={{
-              gridTemplateColumns: `repeat(${state.cols}, minmax(0, 1fr))`,
+              gridTemplateColumns: `repeat(${state.cols}, 1fr)`,
+              lineHeight: '1',
             }}
           >
             {state.grid.map((row, rowIndex) => {
@@ -433,7 +434,7 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
                     onContextMenu={(e) => handleCellRightClick(e, rowIndex, colIndex)}
                     disabled={disabled || session.completed || isRevealed}
                     className={`
-                      w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12
+                      minesweeper-cell
                       border border-foreground/20
                       flex items-center justify-center
                       font-bold text-sm sm:text-base md:text-lg
@@ -447,7 +448,17 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
                       ${isExploded ? 'bg-red-500/50' : ''}
                       ${isMine && !isExploded ? 'bg-red-500/30' : ''}
                     `}
-                    style={{ minWidth: '2rem', minHeight: '2rem' }}
+                    style={{ 
+                      width: '2rem',
+                      height: '2rem',
+                      minWidth: '2rem',
+                      minHeight: '2rem',
+                      maxWidth: '2rem',
+                      maxHeight: '2rem',
+                      aspectRatio: '1 / 1',
+                      lineHeight: '1',
+                      boxSizing: 'border-box',
+                    }}
                   >
                     <span className={`flex items-center justify-center w-full h-full ${isRevealed && !isMine ? getCellColor(cell.adjacentMines) : ''}`}>
                       {getCellDisplay(cell)}

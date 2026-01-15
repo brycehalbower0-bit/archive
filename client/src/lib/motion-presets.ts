@@ -138,6 +138,42 @@ export const smoothPageTransition = {
 };
 
 /**
+ * Paper turn transition - realistic 3D page turning effect
+ * Optimized for notebook-style UI with natural easing curve
+ */
+export const paperTurnTransition: Transition = {
+  type: "tween",
+  ease: [0.34, 1.56, 0.64, 1], // Enhanced ease-out-back for natural page turn
+  duration: 0.7,
+};
+
+/**
+ * Paper turn transition variants - complete animation config
+ * For use with Framer Motion page transitions
+ */
+export const paperTurnTransitionVariants = {
+  initial: { 
+    opacity: 0,
+    rotateY: -90,
+    scale: 0.98,
+    transformOrigin: "left center",
+  },
+  animate: { 
+    opacity: 1,
+    rotateY: 0,
+    scale: 1,
+    transformOrigin: "left center",
+  },
+  exit: { 
+    opacity: 0,
+    rotateY: 90,
+    scale: 0.98,
+    transformOrigin: "right center",
+  },
+  transition: paperTurnTransition,
+};
+
+/**
  * Fade transition variants
  */
 export const fadeTransition = {
