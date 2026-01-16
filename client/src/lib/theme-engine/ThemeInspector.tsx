@@ -14,6 +14,7 @@ export function ThemeInspector() {
     hasEffectsRoot: false,
     dataSeason: '',
     dataMode: '',
+    allClasses: '',
     cssVars: {
       lgBlur: '',
       lgOpacity: '',
@@ -35,12 +36,28 @@ export function ThemeInspector() {
 
       const effectsRoot = document.getElementById('lg-effects-root');
 
-      // Get computed CSS variables
+      // Get computed CSS variables with better detection
       const computedStyle = getComputedStyle(root);
-      const lgBlur = computedStyle.getPropertyValue('--lg-blur').trim() || computedStyle.getPropertyValue('--glass-blur').trim();
-      const lgOpacity = computedStyle.getPropertyValue('--lg-opacity').trim() || computedStyle.getPropertyValue('--glass-opacity').trim();
-      const glassPrimary = computedStyle.getPropertyValue('--glass-primary').trim();
-      const lgBorderGlow = computedStyle.getPropertyValue('--lg-border-glow').trim();
+      
+      // Try multiple CSS var names for each property
+      const lgBlur = computedStyle.getPropertyValue('--lg-blur').trim() 
+        || computedStyle.getPropertyValue('--glass-blur').trim()
+        || 'not set';
+        
+      const lgOpacity = computedStyle.getPropertyValue('--lg-opacity').trim()
+        || computedStyle.getPropertyValue('--glass-opacity').trim()
+        || 'not set';
+        
+      const glassPrimary = computedStyle.getPropertyValue('--glass-primary').trim()
+        || computedStyle.getPropertyValue('--lg-primary').trim()
+        || 'not set';
+        
+      const lgBorderGlow = computedStyle.getPropertyValue('--lg-border-glow').trim()
+        || computedStyle.getPropertyValue('--glass-border-glow').trim()
+        || 'not set';
+
+      // Get all classes on html element
+      const allClasses = Array.from(root.classList).join(', ');
 
       setThemeState({
         hasLiquidGlassClass: root.classList.contains('liquidglass-style'),
@@ -49,11 +66,12 @@ export function ThemeInspector() {
         hasEffectsRoot: !!effectsRoot,
         dataSeason: root.dataset.lgSeason || '',
         dataMode: root.dataset.lgMode || '',
+        allClasses,
         cssVars: {
-          lgBlur: lgBlur || 'not set',
-          lgOpacity: lgOpacity || 'not set',
-          glassPrimary: glassPrimary || 'not set',
-          lgBorderGlow: lgBorderGlow || 'not set',
+          lgBlur,
+          lgOpacity,
+          glassPrimary,
+          lgBorderGlow,
         },
       });
     };
@@ -151,6 +169,13 @@ export function ThemeInspector() {
           <strong>data-lg-mode:</strong>{' '}
           <span style={{ color: themeState.dataMode ? '#4ade80' : '#f87171' }}>
             {themeState.dataMode || 'not set'}
+          </span>
+        </div>
+        
+        <div>
+          <strong>HTML Classes:</strong>{' '}
+          <span style={{ color: '#60a5fa', fontSize: '11px', wordBreak: 'break-word' }}>
+            {themeState.allClasses || 'none'}
           </span>
         </div>
         

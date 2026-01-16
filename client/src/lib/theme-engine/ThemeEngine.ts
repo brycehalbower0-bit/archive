@@ -56,6 +56,10 @@ export class LiquidGlassThemeEngine {
       return;
     }
 
+    if (import.meta.env?.DEV) {
+      console.info("[THEME] ThemeEngine init");
+    }
+
     // Create effects root container
     if (typeof document !== 'undefined') {
       this.effectsRoot = document.createElement('div');
@@ -65,6 +69,10 @@ export class LiquidGlassThemeEngine {
       this.effectsRoot.style.pointerEvents = 'none';
       this.effectsRoot.style.zIndex = '1';
       document.body.appendChild(this.effectsRoot);
+      
+      if (import.meta.env?.DEV) {
+        console.info("[THEME] effects root created", { exists: !!document.getElementById('lg-effects-root') });
+      }
     }
 
     // Create effect instances
@@ -132,6 +140,10 @@ export class LiquidGlassThemeEngine {
    * Set the current season (fall, winter, spring, summer)
    */
   setSeason(seasonName: Season): void {
+    if (import.meta.env?.DEV) {
+      console.info("[THEME] setSeason called", { seasonName });
+    }
+    
     this.currentSeason = seasonName;
 
     // Get tokens for season
@@ -178,6 +190,28 @@ export class LiquidGlassThemeEngine {
       tokens.applyToRoot(root);
       root.dataset.lgSeason = seasonName;
       root.dataset.lgMode = this.currentMode;
+      
+      if (import.meta.env?.DEV) {
+        const computedStyle = getComputedStyle(root);
+        const lgBlur = computedStyle.getPropertyValue('--lg-blur').trim() || computedStyle.getPropertyValue('--glass-blur').trim();
+        const lgOpacity = computedStyle.getPropertyValue('--lg-opacity').trim() || computedStyle.getPropertyValue('--glass-opacity').trim();
+        
+        console.info("[THEME] set dataset", { 
+          lgSeason: root.dataset.lgSeason, 
+          lgMode: root.dataset.lgMode,
+          hasLiquidGlassClass: root.classList.contains('liquidglass-style'),
+          seasonClass: seasonClassMap[seasonName]
+        });
+        
+        console.info("[THEME] set vars", { 
+          blur: lgBlur || 'not set', 
+          opacity: lgOpacity || 'not set'
+        });
+        
+        console.info("[THEME] effects root", { 
+          exists: !!document.getElementById('lg-effects-root') 
+        });
+      }
     }
 
     // Stop all effects first

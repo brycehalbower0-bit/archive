@@ -1,5 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useTranslation as useI18nTranslation } from "@/lib/i18n";
+import { getThemeEngine as createThemeEngine } from "@/lib/theme-engine/ThemeEngine";
+import type { LiquidGlassThemeEngine, Season } from "@/lib/theme-engine/ThemeEngine";
+import { toast } from "@/hooks/use-toast";
 
 export type ThemeMode = "light" | "dark" | "system";
 export type UIScale = "small" | "medium" | "large";
@@ -93,7 +96,7 @@ let createGlassStyleManager: ((style: UIStyle) => import("@/lib/ui-styles/glass/
 let currentStyleManager: import("@/lib/ui-styles/glass/GlassStyleManager").GlassStyleManager | null = null;
 
 // Import ThemeEngine for seasonal glass themes
-let themeEngine: import("@/lib/theme-engine/ThemeEngine").LiquidGlassThemeEngine | null = null;
+let themeEngine: LiquidGlassThemeEngine | null = null;
 
 // Lazy load factory to avoid circular dependencies
 function getGlassStyleManager(style: UIStyle) {
@@ -109,19 +112,36 @@ function getGlassStyleManager(style: UIStyle) {
   return createGlassStyleManager ? createGlassStyleManager(style) : null;
 }
 
-// Lazy load ThemeEngine
-function getThemeEngine(): import("@/lib/theme-engine/ThemeEngine").LiquidGlassThemeEngine | null {
+// Get or create ThemeEngine instance
+function getThemeEngine(): LiquidGlassThemeEngine | null {
   if (!themeEngine) {
     try {
-      const { getThemeEngine: createThemeEngine } = require("@/lib/theme-engine/ThemeEngine");
       themeEngine = createThemeEngine();
+      
+      if (import.meta.env.DEV) {
+        console.info("[THEME] ThemeEngine created successfully");
+      }
     } catch (error) {
-      console.warn("Failed to load ThemeEngine:", error);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorStack = error instanceof Error ? error.stack : '';
+      
+      console.error("[PreferencesContext] Failed to create ThemeEngine:", error);
+      console.error("[PreferencesContext] Error stack:", errorStack);
+      
+      // Show visible error in dev mode
+      if (import.meta.env.DEV && typeof window !== 'undefined') {
+        toast({
+          title: "ThemeEngine Failed to Load",
+          description: `ThemeEngine failed to load (see console for details). Error: ${errorMessage}`,
+          variant: "destructive",
+          duration: 10000, // Show for 10 seconds
+        });
+      }
+      
       return null;
     }
   }
   // Always ensure engine is initialized before use
-  // Check both isInitialized flag and effects root existence
   if (themeEngine && !themeEngine.getIsInitialized()) {
     themeEngine.init();
   }
@@ -129,7 +149,7 @@ function getThemeEngine(): import("@/lib/theme-engine/ThemeEngine").LiquidGlassT
 }
 
 // Map UIStyle to Season for seasonal variants
-function uiStyleToSeason(style: UIStyle): import("@/lib/theme-engine/ThemeEngine").Season | null {
+function uiStyleToSeason(style: UIStyle): Season | null {
   switch (style) {
     case "amber-drift":
       return "fall";
@@ -145,6 +165,10 @@ function uiStyleToSeason(style: UIStyle): import("@/lib/theme-engine/ThemeEngine
 }
 
 function applyUIStyle(style: UIStyle, isDarkParam: boolean = false) {
+  if (import.meta.env.DEV) {
+    console.info("[UISTYLE] applying", { style, isDark: isDarkParam });
+  }
+  
   const root = document.documentElement;
   const isDark = isDarkParam || root.classList.contains("dark");
   
@@ -156,6 +180,10 @@ function applyUIStyle(style: UIStyle, isDarkParam: boolean = false) {
   // Check if this is a seasonal variant that should use ThemeEngine
   const season = uiStyleToSeason(style);
   const isSeasonalTheme = season !== null;
+  
+  if (import.meta.env.DEV) {
+    console.info("[UISTYLE] resolved season", { style, season, isSeasonalTheme });
+  }
   
   // Clean up old style manager if switching away from glass styles
   if (!isGlassStyle && currentStyleManager) {
@@ -184,17 +212,51 @@ function applyUIStyle(style: UIStyle, isDarkParam: boolean = false) {
     }
     
     // Use ThemeEngine for seasonal themes
-    const engine = getThemeEngine();
-    if (engine) {
+    try {
+      const engine = getThemeEngine();
+      
+      if (import.meta.env.DEV) {
+        console.info("[UISTYLE] ThemeEngine instance", { engine: engine ? "exists" : "null", season });
+      }
+      
+      if (!engine) {
+        throw new Error("ThemeEngine instance is null");
+      }
+      
       // Ensure engine is initialized before setting season
       if (!engine.getIsInitialized()) {
+        if (import.meta.env.DEV) {
+          console.info("[UISTYLE] Initializing ThemeEngine");
+        }
         engine.init();
       }
+      
       engine.setSeason(season);
       engine.setMode("magic"); // Default to magic mode for now
+      
+      if (import.meta.env.DEV) {
+        console.info("[UISTYLE] ThemeEngine applied", { season, mode: "magic" });
+      }
+      
       return;
-    } else {
-      console.error('[PreferencesContext] ThemeEngine is null - cannot apply seasonal theme:', season);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorStack = error instanceof Error ? error.stack : '';
+      
+      console.error('[PreferencesContext] Failed to apply seasonal theme:', error);
+      console.error('[PreferencesContext] Error stack:', errorStack);
+      
+      // Show visible error in dev mode
+      if (import.meta.env.DEV && typeof window !== 'undefined') {
+        toast({
+          title: "Theme Application Failed",
+          description: `Failed to apply seasonal theme "${style}" (see console for details). Error: ${errorMessage}`,
+          variant: "destructive",
+          duration: 10000,
+        });
+      }
+      
+      // Don't return - fall through to default handling
     }
   }
   
