@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { usePreferences } from "@/contexts/PreferencesContext";
 import {
   NotebookPage,
   NotebookPanel,
@@ -126,6 +127,7 @@ export function NotebookToolsLayout() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const { user } = useAuth();
+  const { notebookPreferences } = usePreferences();
 
   const handleToolClick = (tool: Tool) => {
     if (tool.available) {
@@ -196,6 +198,7 @@ export function NotebookToolsLayout() {
                   description={tool.description}
                   available={tool.available}
                   onOpen={() => handleToolClick(tool)}
+                  stickyNote={notebookPreferences?.stickyNotes || false}
                 />
               ))}
             </div>

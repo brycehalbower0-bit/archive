@@ -1,8 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import { NotebookIconStamp } from "./NotebookIconStamp";
-import { NotebookButton } from "./NotebookButton";
-import { ArrowRight } from "lucide-react";
 
 interface NotebookToolEntryProps {
   icon: ReactNode;
@@ -10,6 +8,7 @@ interface NotebookToolEntryProps {
   description: string;
   available: boolean;
   onOpen: () => void;
+  stickyNote?: boolean;
   className?: string;
 }
 
@@ -19,10 +18,20 @@ export function NotebookToolEntry({
   description,
   available,
   onOpen,
+  stickyNote = false,
   className
 }: NotebookToolEntryProps) {
   return (
-    <div className={cn("nb-paper nb-paper-wavy nb-elev-1 nb-hover p-6 space-y-4", className)}>
+    <div 
+      className={cn(
+        "p-6 space-y-4",
+        stickyNote ? "nb-sticky-note" : "nb-paper nb-paper-wavy nb-elev-1",
+        available && "nb-hover cursor-pointer",
+        !available && "opacity-60 cursor-not-allowed",
+        className
+      )}
+      onClick={available ? onOpen : undefined}
+    >
       <div className="flex items-start gap-4">
         <NotebookIconStamp size="md">
           {icon}
@@ -34,16 +43,7 @@ export function NotebookToolEntry({
           </p>
         </div>
       </div>
-      {available ? (
-        <NotebookButton
-          variant="ink"
-          onClick={onOpen}
-          className="w-full justify-center"
-        >
-          Open
-          <ArrowRight className="ml-2 h-4 w-4" />
-        </NotebookButton>
-      ) : (
+      {!available && (
         <div className="text-xs text-[var(--nb-ink-muted)] italic text-center py-2">
           Coming Soon
         </div>
