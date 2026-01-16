@@ -139,7 +139,7 @@ export default function WordSearchPage() {
         )}
 
         <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
-          <Card className={cn(uiStyle === "notebook" && "nb-pasted nb-taped-top")}>
+          <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
             <CollapsibleTrigger className="w-full">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="flex items-center gap-2">

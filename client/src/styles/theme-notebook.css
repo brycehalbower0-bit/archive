@@ -401,7 +401,7 @@ html.theme-notebook .nb-paper > * {
   mask: linear-gradient(to bottom, transparent 2px, black 4px, black calc(100% - 4px), transparent calc(100% - 2px));
   pointer-events: none;
   z-index: 10;
-  opacity: 0.9;
+  opacity: 0.3; /* Reduced from 0.9 for better readability */
   transform: rotate(-0.5deg);
 }
 
@@ -455,6 +455,19 @@ html.theme-notebook .shadcn-card.nb-pasted,
 html.theme-notebook .nb-pasted.shadcn-card {
   background-color: var(--nb-surface);
   border: 1px solid var(--nb-border);
+}
+
+/* Ensure all cards have proper background in notebook theme */
+html.theme-notebook .shadcn-card,
+html.theme-notebook [class*="card"] {
+  background-color: var(--nb-surface) !important;
+}
+
+/* Fix Sheet/Settings backgrounds */
+html.theme-notebook [role="dialog"],
+html.theme-notebook [data-radix-dialog-content],
+html.theme-notebook [data-radix-sheet-content] {
+  background-color: var(--nb-surface) !important;
 }
 
 /* Apply scrapbook effects to game components when notebook theme is active */

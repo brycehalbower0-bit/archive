@@ -10,7 +10,6 @@ import { MagicToolsLayout } from "./components/MagicToolsLayout";
 import { NotebookToolsLayout } from "./components/NotebookToolsLayout";
 import { 
   Package, 
-  ArrowRight,
   Boxes,
   Wallet,
   Calendar,
@@ -263,20 +262,6 @@ export default function ToolsLandingPage() {
                     <CardDescription className="text-base">
                       {tool.description}
                     </CardDescription>
-                    {tool.available && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="mt-4 group/btn"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(tool.route);
-                        }}
-                      >
-                        Open Tool
-                        <ArrowRight className="ml-2 h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
-                      </Button>
-                    )}
                   </div>
                 </CardContent>
               </Card>
