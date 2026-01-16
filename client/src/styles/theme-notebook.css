@@ -35,6 +35,13 @@ html.theme-notebook {
   
   /* Line spacing */
   --nb-line-height: 32px;
+  
+  /* Scrapbook effects */
+  --nb-scrapbook-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.1), inset 0 -1px 2px rgba(0, 0, 0, 0.05);
+  --nb-photo-corner-color: hsl(42, 15%, 70%);
+  --nb-tape-color-start: hsl(35, 45%, 75%);
+  --nb-tape-color-end: hsl(35, 40%, 70%);
+  --nb-pasted-offset: 2px;
 }
 
 /* Dark mode (night notebook) */
@@ -60,6 +67,12 @@ html.theme-notebook.dark {
   
   --nb-grain-opacity: 0.08;
   --nb-focus-ring: rgba(30, 50%, 45%, 0.5);
+  
+  /* Scrapbook effects (dark mode) */
+  --nb-scrapbook-shadow: 0 3px 8px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3), inset 0 -1px 2px rgba(0, 0, 0, 0.2);
+  --nb-photo-corner-color: hsl(42, 10%, 40%);
+  --nb-tape-color-start: hsl(35, 30%, 45%);
+  --nb-tape-color-end: hsl(35, 25%, 40%);
 }
 
 /* ============================================================================
@@ -264,4 +277,156 @@ html.theme-notebook .nb-paper > * {
   .nb-badge-rotate {
     transform: none;
   }
+}
+
+/* ============================================================================
+   Scrapbook Effects (Photo Corners, Taped Borders, Pasted Cards)
+   ============================================================================ */
+
+/* Photo corners - decorative corner elements */
+.nb-photo-corner {
+  position: relative;
+}
+
+.nb-photo-corner::before,
+.nb-photo-corner::after {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.nb-photo-corner::before {
+  top: 0;
+  left: 0;
+  background: 
+    linear-gradient(135deg, transparent 50%, var(--nb-photo-corner-color) 50%),
+    linear-gradient(135deg, var(--nb-photo-corner-color) 50%, transparent 50%);
+  background-size: 10px 10px;
+  clip-path: polygon(0 0, 20px 0, 0 20px);
+  opacity: 0.4;
+}
+
+.nb-photo-corner::after {
+  bottom: 0;
+  right: 0;
+  background: 
+    linear-gradient(225deg, transparent 50%, var(--nb-photo-corner-color) 50%),
+    linear-gradient(225deg, var(--nb-photo-corner-color) 50%, transparent 50%);
+  background-size: 10px 10px;
+  clip-path: polygon(calc(100% - 20px) 100%, 100% 100%, 100% calc(100% - 20px));
+  opacity: 0.4;
+}
+
+/* Taped borders - washi tape effect */
+.nb-taped {
+  position: relative;
+  border: 2px solid transparent;
+}
+
+.nb-taped::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 2px solid transparent;
+  background-image: url('../assets/patterns/tape-texture.svg');
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+  background-position: top;
+  mask: 
+    linear-gradient(to right, transparent 4px, black 8px, black calc(100% - 8px), transparent calc(100% - 4px)) top,
+    linear-gradient(to bottom, transparent 4px, black 8px, black calc(100% - 8px), transparent calc(100% - 4px)) right,
+    linear-gradient(to left, transparent 4px, black 8px, black calc(100% - 8px), transparent calc(100% - 4px)) bottom,
+    linear-gradient(to top, transparent 4px, black 8px, black calc(100% - 8px), transparent calc(100% - 4px)) left;
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.8;
+}
+
+/* Alternative taped effect - top border only */
+.nb-taped-top::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: -4px;
+  right: -4px;
+  height: 16px;
+  background-image: url('../assets/patterns/tape-texture.svg');
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+  background-position: center;
+  mask: linear-gradient(to bottom, transparent 2px, black 4px, black calc(100% - 4px), transparent calc(100% - 2px));
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0.9;
+  transform: rotate(-0.5deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-taped-top::before {
+    transform: none;
+  }
+}
+
+/* Pasted cards - elements that look like they're stuck to the page */
+.nb-pasted {
+  position: relative;
+  box-shadow: var(--nb-scrapbook-shadow);
+  background-image: url('../assets/patterns/paper-texture.svg');
+  background-repeat: repeat;
+  background-size: 200px 200px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nb-pasted:hover {
+  transform: translateY(var(--nb-pasted-offset));
+  box-shadow: 
+    0 4px 12px rgba(0, 0, 0, 0.2), 
+    0 2px 4px rgba(0, 0, 0, 0.15), 
+    inset 0 -1px 3px rgba(0, 0, 0, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-pasted {
+    transition: none;
+  }
+  .nb-pasted:hover {
+    transform: none;
+  }
+}
+
+/* Dark mode adjustments for scrapbook effects */
+html.theme-notebook.dark .nb-pasted {
+  background-image: url('../assets/patterns/paper-texture.svg');
+  background-blend-mode: overlay;
+  opacity: 0.95;
+}
+
+html.theme-notebook.dark .nb-taped::before,
+html.theme-notebook.dark .nb-taped-top::before {
+  opacity: 0.6;
+}
+
+/* Game card scrapbook styling */
+html.theme-notebook .shadcn-card.nb-pasted,
+html.theme-notebook .nb-pasted.shadcn-card {
+  background-color: var(--nb-surface);
+  border: 1px solid var(--nb-border);
+}
+
+/* Apply scrapbook effects to game components when notebook theme is active */
+html.theme-notebook .nb-pasted-card {
+  @apply nb-pasted;
+}
+
+html.theme-notebook .nb-taped-card {
+  @apply nb-taped;
+}
+
+html.theme-notebook .nb-photo-card {
+  @apply nb-photo-corner;
 }

@@ -145,7 +145,7 @@ export default function WordlePage() {
         {/* Stats */}
         {gameStats && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Card>
+            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">Games Played</CardTitle>
               </CardHeader>
@@ -153,7 +153,7 @@ export default function WordlePage() {
                 <div className="text-2xl font-bold">{gameStats.totalGames}</div>
               </CardContent>
             </Card>
-            <Card>
+            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
                   <Flame className="h-4 w-4" />
@@ -192,7 +192,7 @@ export default function WordlePage() {
 
         {/* Settings Panel */}
         <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
-          <Card>
+          <Card className={cn(uiStyle === "notebook" && "nb-pasted nb-taped-top")}>
             <CollapsibleTrigger className="w-full">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="flex items-center gap-2">
@@ -256,7 +256,7 @@ export default function WordlePage() {
         {!session && (
           <div className="grid md:grid-cols-2 gap-6">
             {/* Daily Mode */}
-            <Card>
+            <Card className={cn(uiStyle === "notebook" && "nb-pasted nb-photo-corner")}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Target className="h-5 w-5" />
@@ -280,7 +280,7 @@ export default function WordlePage() {
             </Card>
 
             {/* Practice Mode */}
-            <Card>
+            <Card className={cn(uiStyle === "notebook" && "nb-pasted nb-photo-corner")}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Target className="h-5 w-5" />
@@ -308,7 +308,7 @@ export default function WordlePage() {
 
         {/* Game Component */}
         {session && (
-          <Card>
+          <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle>

@@ -1,0 +1,24 @@
+<svg width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Torn edge variations for clip-path use -->
+    <clipPath id="tornEdgeTop" clipPathUnits="objectBoundingBox">
+      <path d="M0,0 L1,0 L1,0.02 Q0.98,0.01 1,0.04 T0.95,0.08 T1,0.12 T0.97,0.16 T1,0.2 T0.98,0.24 T1,0.28 T0.96,0.32 T1,0.36 T0.99,0.4 T1,0.44 T0.97,0.48 T1,0.52 T0.98,0.56 T1,0.6 T0.96,0.64 T1,0.68 T0.99,0.72 T1,0.76 T0.97,0.8 T1,0.84 T0.98,0.88 T1,0.92 T0.96,0.96 T1,1 L0,1 Z"/>
+    </clipPath>
+    
+    <clipPath id="tornEdgeBottom" clipPathUnits="objectBoundingBox">
+      <path d="M0,0 L1,0 L1,0.04 Q0.98,0.08 1,0.12 T0.95,0.16 T1,0.2 T0.97,0.24 T1,0.28 T0.98,0.32 T1,0.36 T0.96,0.4 T1,0.44 T0.99,0.48 T1,0.52 T0.97,0.56 T1,0.6 T0.98,0.64 T1,0.68 T0.96,0.72 T1,0.76 T0.99,0.8 T1,0.84 T0.97,0.88 T1,0.92 T0.98,0.96 T1,1 L0,1 Z"/>
+    </clipPath>
+    
+    <clipPath id="tornEdgeLeft" clipPathUnits="objectBoundingBox">
+      <path d="M0,0 L0.02,0 Q0.01,0.02 0.04,0 T0.08,0.05 T0.12,0 T0.16,0.03 T0.2,0 T0.24,0.02 T0.28,0 T0.32,0.04 T0.36,0 T0.4,0.01 T0.44,0 T0.48,0.03 T0.52,0 T0.56,0.02 T0.6,0 T0.64,0.04 T0.68,0 T0.72,0.01 T0.76,0 T0.8,0.03 T0.84,0 T0.88,0.02 T0.92,0 T0.96,0.04 L1,0 L1,1 L0,1 Z"/>
+    </clipPath>
+    
+    <clipPath id="tornEdgeRight" clipPathUnits="objectBoundingBox">
+      <path d="M0,0 L1,0 L1,0.02 Q0.99,0.01 0.96,0.04 T0.92,0.08 T0.96,0.12 T0.99,0.16 T0.96,0.2 T0.98,0.24 T0.96,0.28 T0.97,0.32 T0.96,0.36 T0.99,0.4 T0.96,0.44 T0.97,0.48 T0.96,0.52 T0.98,0.56 T0.96,0.6 T0.97,0.64 T0.96,0.68 T0.99,0.72 T0.96,0.76 T0.97,0.8 T0.96,0.84 T0.98,0.88 T0.96,0.92 T0.99,0.96 L1,1 L0,1 Z"/>
+    </clipPath>
+    
+    <clipPath id="tornEdgeAll" clipPathUnits="objectBoundingBox">
+      <path d="M0.02,0 Q0.01,0.02 0.04,0 T0.08,0.05 T0.12,0 T0.16,0.03 T0.2,0 L0.8,0 Q0.99,0.01 0.96,0.04 T0.92,0 L1,0.12 T0.98,0.28 T1,0.44 T0.97,0.6 T1,0.76 T0.98,0.92 L0.96,1 T0.8,1 T0.64,0.97 T0.48,1 T0.32,0.98 T0.16,1 T0,0.96 L0,0.8 T0,0.64 T0,0.48 T0,0.32 T0,0.16 T0.02,0 Z"/>
+    </clipPath>
+  </defs>
+</svg>

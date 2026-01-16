@@ -3,6 +3,8 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { GameSession } from "@shared/schema";
 import { CompletionIndicator } from "./CompletionIndicator";
+import { usePreferences } from "@/contexts/PreferencesContext";
+import { cn } from "@/lib/utils";
 
 interface WordSearchState {
   grid: string[][];
@@ -28,6 +30,8 @@ interface WordSearchGameProps {
 }
 
 export default function WordSearchGame({ session, onMove, disabled }: WordSearchGameProps) {
+  const { uiStyle } = usePreferences();
+  const isNotebookTheme = uiStyle === "notebook";
   const rawState = session.state as any;
   // Handle foundWords - it might be a Set, array, or object from JSON
   const foundWordsSet = rawState.foundWords instanceof Set 
@@ -227,10 +231,119 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
            selectedCells[selectedCells.length - 1].col === col;
   };
 
+  // Calculate positions of all found words in the grid
+  const getFoundWordPositions = (): Set<string> => {
+    const foundPositions = new Set<string>();
+    
+    // For each found word, search the grid to find its location
+    for (const word of state.foundWords) {
+      const wordUpper = word.toUpperCase();
+      const reversedWord = wordUpper.split('').reverse().join('');
+      
+      // Check all possible directions
+      const directions = state.allowDiagonal
+        ? [
+            { dr: 0, dc: 1 },   // horizontal →
+            { dr: 1, dc: 0 },   // vertical ↓
+            { dr: 1, dc: 1 },   // diagonal ↘
+            { dr: 1, dc: -1 },  // diagonal ↙
+          ]
+        : [
+            { dr: 0, dc: 1 },   // horizontal →
+            { dr: 1, dc: 0 },   // vertical ↓
+          ];
+      
+      let wordFound = false;
+      
+      // Search grid for this word
+      for (let row = 0; row < state.gridSize && !wordFound; row++) {
+        for (let col = 0; col < state.gridSize && !wordFound; col++) {
+          for (const dir of directions) {
+            // Check forward direction
+            let match = true;
+            const cells: Array<{ row: number; col: number }> = [];
+            
+            for (let i = 0; i < wordUpper.length; i++) {
+              const r = row + dir.dr * i;
+              const c = col + dir.dc * i;
+              
+              if (r < 0 || r >= state.gridSize || c < 0 || c >= state.gridSize) {
+                match = false;
+                break;
+              }
+              
+              if (state.grid[r][c] !== wordUpper[i]) {
+                match = false;
+                break;
+              }
+              
+              cells.push({ row: r, col: c });
+            }
+            
+            if (match && cells.length === wordUpper.length) {
+              // Found the word - add all cells to the set
+              cells.forEach(cell => {
+                foundPositions.add(`${cell.row},${cell.col}`);
+              });
+              wordFound = true;
+              break;
+            }
+            
+            // Check reverse direction if forward didn't match
+            match = true;
+            const reverseCells: Array<{ row: number; col: number }> = [];
+            
+            for (let i = 0; i < reversedWord.length; i++) {
+              const r = row + dir.dr * i;
+              const c = col + dir.dc * i;
+              
+              if (r < 0 || r >= state.gridSize || c < 0 || c >= state.gridSize) {
+                match = false;
+                break;
+              }
+              
+              if (state.grid[r][c] !== reversedWord[i]) {
+                match = false;
+                break;
+              }
+              
+              reverseCells.push({ row: r, col: c });
+            }
+            
+            if (match && reverseCells.length === reversedWord.length) {
+              // Found the word in reverse - add all cells to the set
+              reverseCells.forEach(cell => {
+                foundPositions.add(`${cell.row},${cell.col}`);
+              });
+              wordFound = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+    
+    return foundPositions;
+  };
+
+  // Memoize found word positions to avoid recalculating on every render
+  const foundWordPositions = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    foundWordPositions.current = getFoundWordPositions();
+  }, [state.foundWords, state.grid]);
+
+  // Check if a cell is part of any found word
+  const isCellInFoundWord = (row: number, col: number): boolean => {
+    return foundWordPositions.current.has(`${row},${col}`);
+  };
+
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Word List */}
-      <Card className="p-3 sm:p-4 bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 border-purple-200 dark:border-purple-800">
+      <Card className={cn(
+        "p-3 sm:p-4 bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 border-purple-200 dark:border-purple-800",
+        isNotebookTheme && "nb-pasted"
+      )}>
         <h3 className="font-semibold mb-2 sm:mb-3 text-sm sm:text-base text-foreground">Words to Find:</h3>
         <div className="flex flex-wrap gap-1.5 sm:gap-2">
           {state.words.map((word, index) => {
@@ -258,9 +371,15 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
 
       {/* Grid */}
       <div className="flex justify-center overflow-x-auto">
-        <Card className="p-2 sm:p-4 bg-gradient-to-br from-slate-50 to-purple-50 dark:from-slate-900/50 dark:to-purple-950/30 border-2 border-purple-200 dark:border-purple-800">
+        <Card className={cn(
+          "p-2 sm:p-4 bg-gradient-to-br from-slate-50 to-purple-50 dark:from-slate-900/50 dark:to-purple-950/30 border-2 border-purple-200 dark:border-purple-800",
+          isNotebookTheme && "nb-pasted nb-photo-corner"
+        )}>
           <div 
-            className="grid gap-1 sm:gap-1.5 select-none" 
+            className={cn(
+              "grid gap-1 sm:gap-1.5 select-none",
+              isNotebookTheme && "relative z-10"
+            )}
             style={{ gridTemplateColumns: `repeat(${state.gridSize}, minmax(0, 1fr))` }}
             onMouseUp={handleCellMouseUp}
             onMouseLeave={handleCellMouseUp}
@@ -268,9 +387,27 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
             {state.grid.map((row, rowIndex) =>
               row.map((letter, colIndex) => {
                 const selected = isSelected(rowIndex, colIndex);
+                const inFoundWord = isCellInFoundWord(rowIndex, colIndex);
                 const cellIndex = getCellIndex(rowIndex, colIndex);
                 const isFirst = isFirstSelected(rowIndex, colIndex);
                 const isLast = isLastSelected(rowIndex, colIndex);
+                
+                // Priority: selected (while dragging) > found word (persistent) > default
+                let cellClassName = '';
+                if (selected) {
+                  // Selection highlighting (purple/pink) - shown on top
+                  cellClassName = cellIndex === 0
+                    ? 'bg-gradient-to-br from-purple-500 to-pink-500 text-white border-purple-600 shadow-lg scale-105 z-10'
+                    : cellIndex === selectedCells.length - 1
+                    ? 'bg-gradient-to-br from-purple-400 to-pink-400 text-white border-purple-500 shadow-md scale-105 z-10'
+                    : 'bg-gradient-to-br from-purple-400/80 to-pink-400/80 text-white border-purple-400 shadow-md';
+                } else if (inFoundWord) {
+                  // Found word highlighting (green) - persistent
+                  cellClassName = 'bg-gradient-to-r from-green-500 to-emerald-500 text-white border-green-600 shadow-md';
+                } else {
+                  // Default state
+                  cellClassName = 'bg-white dark:bg-slate-800 text-foreground border-slate-300 dark:border-slate-700 hover:bg-purple-100 dark:hover:bg-purple-900/30 hover:border-purple-400 dark:hover:border-purple-600';
+                }
                 
                 return (
                   <button
@@ -291,14 +428,7 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
                       text-xs sm:text-sm md:text-lg
                       rounded-lg transition-all duration-200
                       flex items-center justify-center
-                      ${selected
-                        ? cellIndex === 0
-                          ? 'bg-gradient-to-br from-purple-500 to-pink-500 text-white border-purple-600 shadow-lg scale-105 z-10'
-                          : cellIndex === selectedCells.length - 1
-                          ? 'bg-gradient-to-br from-purple-400 to-pink-400 text-white border-purple-500 shadow-md scale-105 z-10'
-                          : 'bg-gradient-to-br from-purple-400/80 to-pink-400/80 text-white border-purple-400 shadow-md'
-                        : 'bg-white dark:bg-slate-800 text-foreground border-slate-300 dark:border-slate-700 hover:bg-purple-100 dark:hover:bg-purple-900/30 hover:border-purple-400 dark:hover:border-purple-600'
-                      }
+                      ${cellClassName}
                       ${!disabled && !session.completed ? 'cursor-pointer active:scale-95' : 'cursor-not-allowed'}
                     `}
                   >
