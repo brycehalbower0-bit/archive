@@ -1,0 +1,267 @@
+/* ============================================================================
+   Premium Notebook Theme - Design Token System
+   ============================================================================ */
+
+/* Base tokens - scoped to html.theme-notebook */
+html.theme-notebook {
+  /* Paper surfaces */
+  --nb-bg: hsl(42, 30%, 96%);
+  --nb-surface: hsl(42, 35%, 98%);
+  --nb-surface-2: hsl(42, 40%, 99%);
+  --nb-border: hsl(42, 20%, 85%);
+  
+  /* Ink colors */
+  --nb-ink: hsl(25, 20%, 20%);
+  --nb-ink-muted: hsl(25, 15%, 50%);
+  
+  /* Accents */
+  --nb-accent: hsl(45, 90%, 65%); /* Sticky note yellow */
+  --nb-accent-2: hsl(30, 70%, 50%); /* Pen color */
+  
+  /* Shadows (paper stack) */
+  --nb-shadow-0: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --nb-shadow-1: 0 2px 4px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --nb-shadow-2: 0 4px 8px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.06);
+  
+  /* Layout */
+  --nb-radius: 8px;
+  --nb-line: rgba(0, 0, 0, 0.08);
+  --nb-dot: rgba(0, 0, 0, 0.12);
+  --nb-margin: hsl(0, 70%, 60%);
+  
+  /* Effects */
+  --nb-grain-opacity: 0.15;
+  --nb-focus-ring: rgba(30, 70%, 50%, 0.4);
+  
+  /* Line spacing */
+  --nb-line-height: 32px;
+}
+
+/* Dark mode (night notebook) */
+html.theme-notebook.dark {
+  --nb-bg: hsl(25, 20%, 12%);
+  --nb-surface: hsl(25, 25%, 15%);
+  --nb-surface-2: hsl(25, 30%, 18%);
+  --nb-border: hsl(25, 20%, 25%);
+  
+  --nb-ink: hsl(42, 30%, 88%);
+  --nb-ink-muted: hsl(42, 20%, 65%);
+  
+  --nb-accent: hsl(45, 60%, 50%);
+  --nb-accent-2: hsl(30, 50%, 45%);
+  
+  --nb-shadow-0: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --nb-shadow-1: 0 2px 4px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --nb-shadow-2: 0 4px 8px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.3);
+  
+  --nb-line: rgba(255, 255, 255, 0.08);
+  --nb-dot: rgba(255, 255, 255, 0.12);
+  --nb-margin: hsl(0, 60%, 50%);
+  
+  --nb-grain-opacity: 0.08;
+  --nb-focus-ring: rgba(30, 50%, 45%, 0.5);
+}
+
+/* ============================================================================
+   Background Layers (Toggleable via data attributes)
+   ============================================================================ */
+
+/* Paper grain overlay */
+html.theme-notebook[data-nb-grain="on"]::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='notebookPaperGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.04' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23notebookPaperGrain)' opacity='0.4'/%3E%3C/svg%3E");
+  opacity: var(--nb-grain-opacity);
+  mix-blend-mode: multiply;
+  z-index: 0;
+}
+
+html.theme-notebook.dark[data-nb-grain="on"]::before {
+  mix-blend-mode: screen;
+  opacity: calc(var(--nb-grain-opacity) * 0.5);
+}
+
+/* Ruled lines */
+html.theme-notebook[data-nb-lines="ruled"] body {
+  background-image: 
+    repeating-linear-gradient(
+      transparent,
+      transparent calc(var(--nb-line-height) - 1px),
+      var(--nb-line) calc(var(--nb-line-height) - 1px),
+      var(--nb-line) var(--nb-line-height)
+    );
+  background-attachment: local;
+  background-position: 0 0;
+  line-height: var(--nb-line-height);
+}
+
+/* Dotted grid */
+html.theme-notebook[data-nb-lines="dotted"] body {
+  background-image: 
+    radial-gradient(circle, var(--nb-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: 0 0;
+}
+
+/* Margin line */
+html.theme-notebook[data-nb-margin="on"] body {
+  background-image: 
+    linear-gradient(to right, transparent 48px, var(--nb-margin) 48px, var(--nb-margin) 50px, transparent 50px),
+    var(--nb-lines-bg, none);
+  background-attachment: local;
+}
+
+/* Combine margin with ruled lines */
+html.theme-notebook[data-nb-margin="on"][data-nb-lines="ruled"] body {
+  background-image: 
+    linear-gradient(to right, transparent 48px, var(--nb-margin) 48px, var(--nb-margin) 50px, transparent 50px),
+    repeating-linear-gradient(
+      transparent,
+      transparent calc(var(--nb-line-height) - 1px),
+      var(--nb-line) calc(var(--nb-line-height) - 1px),
+      var(--nb-line) var(--nb-line-height)
+    );
+}
+
+/* Combine margin with dotted grid */
+html.theme-notebook[data-nb-margin="on"][data-nb-lines="dotted"] body {
+  background-image: 
+    linear-gradient(to right, transparent 48px, var(--nb-margin) 48px, var(--nb-margin) 50px, transparent 50px),
+    radial-gradient(circle, var(--nb-dot) 1px, transparent 1px);
+  background-size: auto, 20px 20px;
+}
+
+/* ============================================================================
+   Paper Surface Classes
+   ============================================================================ */
+
+/* Base paper surface */
+.nb-paper {
+  background: var(--nb-surface);
+  border: 1px solid var(--nb-border);
+  border-radius: var(--nb-radius);
+  box-shadow: var(--nb-shadow-1);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Paper texture overlay */
+.nb-paper::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='notebookPaperGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.04' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23notebookPaperGrain)' opacity='0.4'/%3E%3C/svg%3E");
+  opacity: calc(var(--nb-grain-opacity) * 0.5);
+  mix-blend-mode: multiply;
+  z-index: 0;
+}
+
+html.theme-notebook.dark .nb-paper::before {
+  mix-blend-mode: screen;
+  opacity: calc(var(--nb-grain-opacity) * 0.3);
+}
+
+/* Subtle wavy border effect */
+.nb-paper-wavy {
+  position: relative;
+}
+
+.nb-paper-wavy::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--nb-border);
+  border-radius: var(--nb-radius);
+  filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='wavy'%3E%3CfeTurbulence baseFrequency='0.02' numOctaves='2'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='1'/%3E%3C/filter%3E%3C/svg%3E#wavy");
+  opacity: 0.2;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Elevation classes */
+.nb-elev-0 {
+  box-shadow: var(--nb-shadow-0);
+}
+
+.nb-elev-1 {
+  box-shadow: var(--nb-shadow-1);
+}
+
+.nb-elev-2 {
+  box-shadow: var(--nb-shadow-2);
+}
+
+/* ============================================================================
+   Interaction Helpers
+   ============================================================================ */
+
+.nb-hover:hover {
+  box-shadow: var(--nb-shadow-2);
+  transform: translateY(-1px);
+  transition: all 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-hover:hover {
+    transform: none;
+  }
+}
+
+.nb-focus:focus-visible {
+  outline: 2px solid var(--nb-focus-ring);
+  outline-offset: 2px;
+}
+
+.nb-active:active {
+  transform: translateY(0);
+  box-shadow: var(--nb-shadow-0);
+}
+
+/* ============================================================================
+   Typography Overrides (Notebook Mode Only)
+   ============================================================================ */
+
+html.theme-notebook .text-foreground,
+html.theme-notebook h1,
+html.theme-notebook h2,
+html.theme-notebook h3,
+html.theme-notebook h4,
+html.theme-notebook h5,
+html.theme-notebook h6 {
+  color: var(--nb-ink);
+}
+
+html.theme-notebook .text-muted-foreground,
+html.theme-notebook .text-muted {
+  color: var(--nb-ink-muted);
+}
+
+html.theme-notebook h1 {
+  letter-spacing: -0.02em;
+}
+
+html.theme-notebook h2,
+html.theme-notebook h3 {
+  letter-spacing: -0.01em;
+}
+
+/* Ensure content stays above overlays */
+html.theme-notebook .nb-paper > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Sticky note rotation (disabled in reduced motion) */
+.nb-badge-rotate {
+  transform: rotate(-1deg);
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-badge-rotate {
+    transform: none;
+  }
+}

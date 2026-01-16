@@ -15,6 +15,12 @@ export interface CustomColors {
   background: string;
 }
 
+export interface NotebookPreferences {
+  grain: boolean;
+  lines: 'ruled' | 'dotted' | 'none';
+  margin: boolean;
+}
+
 interface Preferences {
   themeMode: ThemeMode;
   uiScale: UIScale;
@@ -22,6 +28,7 @@ interface Preferences {
   uiStyle: UIStyle;
   customColors: CustomColors | null;
   transitionsEnabled: boolean;
+  notebookPreferences: NotebookPreferences;
 }
 
 interface PreferencesContextType extends Preferences {
@@ -31,9 +38,16 @@ interface PreferencesContextType extends Preferences {
   setUIStyle: (style: UIStyle) => void;
   setCustomColors: (colors: CustomColors | null) => void;
   setTransitionsEnabled: (enabled: boolean) => void;
+  setNotebookPreferences: (prefs: NotebookPreferences) => void;
   resetToDefaults: () => void;
   t: (key: import("@/lib/i18n").TranslationKey) => string;
 }
+
+const defaultNotebookPreferences: NotebookPreferences = {
+  grain: true,
+  lines: 'ruled',
+  margin: true,
+};
 
 const defaultPreferences: Preferences = {
   themeMode: "system",
@@ -42,6 +56,7 @@ const defaultPreferences: Preferences = {
   uiStyle: "default",
   customColors: null,
   transitionsEnabled: true,
+  notebookPreferences: defaultNotebookPreferences,
 };
 
 const STORAGE_KEY = "inventory-preferences";
@@ -82,16 +97,21 @@ function isValidHSL(value: string): boolean {
   return hslPattern.test(value.trim());
 }
 
-function applyUIStyle(style: UIStyle) {
+function applyUIStyle(style: UIStyle, notebookPrefs?: NotebookPreferences) {
   const root = document.documentElement;
   
   // Remove all style classes first
-  root.classList.remove("notebook-style", "magic-amber");
+  root.classList.remove("theme-notebook", "notebook-style", "magic-amber");
   
   // Remove font style properties
   root.style.removeProperty("--font-display");
   root.style.removeProperty("--font-body");
   root.style.removeProperty("--font-sans");
+  
+  // Remove notebook data attributes
+  root.removeAttribute("data-nb-grain");
+  root.removeAttribute("data-nb-lines");
+  root.removeAttribute("data-nb-margin");
   
   // Clean up any glass-related CSS variables (just in case)
   const glassVarNames = [
@@ -113,10 +133,17 @@ function applyUIStyle(style: UIStyle) {
       console.info("[UISTYLE] Magic Amber theme applied");
     }
   } else if (style === "notebook") {
-    root.classList.add("notebook-style");
-    root.style.setProperty("--font-display", "'Kalam', 'Architects Daughter', cursive");
-    root.style.setProperty("--font-body", "'Kalam', 'Architects Daughter', cursive");
-    root.style.setProperty("--font-sans", "'Kalam', 'Architects Daughter', cursive");
+    root.classList.add("theme-notebook");
+    
+    // Apply notebook preferences as data attributes
+    const prefs = notebookPrefs || defaultNotebookPreferences;
+    root.setAttribute("data-nb-grain", prefs.grain ? "on" : "off");
+    root.setAttribute("data-nb-lines", prefs.lines);
+    root.setAttribute("data-nb-margin", prefs.margin ? "on" : "off");
+    
+    if (import.meta.env.DEV) {
+      console.info("[UISTYLE] Notebook theme applied", prefs);
+    }
   } else {
     // Default style - ensure clean state
     if (import.meta.env.DEV) {
@@ -129,6 +156,12 @@ function applyUIStyle(style: UIStyle) {
     const hasClass = root.classList.contains("magic-amber");
     if (hasClass) {
       console.warn("[MAGIC-AMBER] Cleanup: magic-amber class still present after switching away");
+    }
+  }
+  if (import.meta.env.DEV && style !== "notebook") {
+    const hasClass = root.classList.contains("theme-notebook");
+    if (hasClass) {
+      console.warn("[NOTEBOOK] Cleanup: theme-notebook class still present after switching away");
     }
   }
 }
@@ -188,10 +221,15 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         try {
           const parsed = JSON.parse(stored);
           // If language preference exists, use it; otherwise detect from browser
+          // Merge notebook preferences with defaults
           return { 
             ...defaultPreferences, 
             ...parsed,
-            language: parsed.language || getBrowserLanguage()
+            language: parsed.language || getBrowserLanguage(),
+            notebookPreferences: {
+              ...defaultNotebookPreferences,
+              ...(parsed.notebookPreferences || {})
+            }
           };
         } catch {
           return { ...defaultPreferences, language: getBrowserLanguage() };
@@ -208,8 +246,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     applyUIScale(preferences.uiScale);
     applyLanguage(preferences.language);
     
-    // Apply UI style
-    applyUIStyle(preferences.uiStyle);
+    // Apply UI style with notebook preferences
+    applyUIStyle(preferences.uiStyle, preferences.notebookPreferences);
     
     applyCustomColors(preferences.customColors);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
@@ -224,13 +262,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
       const handler = () => {
         applyTheme("system");
-        // Re-apply UI style
-        applyUIStyle(preferences.uiStyle);
+        // Re-apply UI style with notebook preferences
+        applyUIStyle(preferences.uiStyle, preferences.notebookPreferences);
       };
       mediaQuery.addEventListener("change", handler);
       return () => mediaQuery.removeEventListener("change", handler);
     }
-  }, [preferences.themeMode, preferences.uiStyle]);
+  }, [preferences.themeMode, preferences.uiStyle, preferences.notebookPreferences]);
 
   const setThemeMode = (mode: ThemeMode) => {
     setPreferences((prev) => ({ ...prev, themeMode: mode }));
@@ -252,6 +290,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setPreferences((prev) => ({ ...prev, customColors: colors }));
   };
 
+  const setNotebookPreferences = (prefs: NotebookPreferences) => {
+    setPreferences((prev) => ({ ...prev, notebookPreferences: prefs }));
+  };
+
   const resetToDefaults = () => {
     setPreferences(defaultPreferences);
   };
@@ -268,6 +310,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         setUIStyle,
         setCustomColors,
         setTransitionsEnabled,
+        setNotebookPreferences,
         resetToDefaults,
         t,
       }}

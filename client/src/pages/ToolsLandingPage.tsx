@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { MagicToolsLayout } from "./components/MagicToolsLayout";
+import { NotebookToolsLayout } from "./components/NotebookToolsLayout";
 import { 
   Package, 
   ArrowRight,
@@ -154,6 +155,11 @@ export default function ToolsLandingPage() {
   // Magic Amber UI Mode
   if (uiStyle === "magic-amber") {
     return <MagicToolsLayout />;
+  }
+
+  // Notebook UI Mode
+  if (uiStyle === "notebook") {
+    return <NotebookToolsLayout />;
   }
 
   // Default UI

@@ -322,7 +322,6 @@ export default function Dashboard() {
         {/* Main Content Card */}
         <div className={cn(
           "bg-white/60 dark:bg-zinc-900/40 backdrop-blur-xl border border-white/20 dark:border-white/5 rounded-3xl shadow-xl overflow-hidden flex flex-col min-h-[500px]",
-          uiStyle === "notebook" && "notebook-ruled notebook-shadow"
         )}>
           
           {/* Toolbar */}

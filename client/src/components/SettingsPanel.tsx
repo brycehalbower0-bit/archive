@@ -39,12 +39,14 @@ export function SettingsPanel() {
     uiStyle,
     customColors,
     transitionsEnabled,
+    notebookPreferences,
     setThemeMode,
     setUIScale,
     setLanguage,
     setUIStyle,
     setCustomColors,
     setTransitionsEnabled,
+    setNotebookPreferences,
     resetToDefaults,
     t,
   } = usePreferences();
@@ -748,6 +750,83 @@ export function SettingsPanel() {
                 </SelectContent>
               </Select>
             </div>
+
+            {/* Notebook Theme Settings - Only visible when notebook theme is active */}
+            {uiStyle === "notebook" && (
+              <div className="space-y-4 pt-4 border-t">
+                <div className="space-y-2">
+                  <Label className="text-base font-semibold">Notebook Theme Options</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Customize the notebook paper appearance
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  {/* Paper Grain Toggle */}
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="notebook-grain">Paper Grain</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Add subtle paper texture
+                      </p>
+                    </div>
+                    <Switch
+                      id="notebook-grain"
+                      checked={notebookPreferences.grain}
+                      onCheckedChange={(checked) => {
+                        setNotebookPreferences({
+                          ...notebookPreferences,
+                          grain: checked,
+                        });
+                      }}
+                    />
+                  </div>
+
+                  {/* Lines Type Selector */}
+                  <div className="space-y-2">
+                    <Label htmlFor="notebook-lines">Paper Lines</Label>
+                    <Select
+                      value={notebookPreferences.lines}
+                      onValueChange={(value: 'ruled' | 'dotted' | 'none') => {
+                        setNotebookPreferences({
+                          ...notebookPreferences,
+                          lines: value,
+                        });
+                      }}
+                    >
+                      <SelectTrigger id="notebook-lines">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ruled">Ruled Lines</SelectItem>
+                        <SelectItem value="dotted">Dotted Grid</SelectItem>
+                        <SelectItem value="none">None</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Margin Line Toggle */}
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="notebook-margin">Margin Line</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Show vertical margin line
+                      </p>
+                    </div>
+                    <Switch
+                      id="notebook-margin"
+                      checked={notebookPreferences.margin}
+                      onCheckedChange={(checked) => {
+                        setNotebookPreferences({
+                          ...notebookPreferences,
+                          margin: checked,
+                        });
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">

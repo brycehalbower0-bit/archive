@@ -31,6 +31,7 @@ import MinesweeperPage from "@/pages/MinesweeperPage";
 import NotFound from "@/pages/not-found";
 import ThemePlaygroundPage from "@/pages/ThemePlaygroundPage";
 import MagicAmberPlayground from "@/pages/MagicAmberPlayground";
+import NotebookPlayground from "@/pages/NotebookPlayground";
 import { Loader2 } from "lucide-react";
 import { useRoute, useLocation } from "wouter";
 
@@ -166,7 +167,10 @@ function AppContentInner() {
             <>
               <Route path="/theme-playground" component={() => <ProtectedRoute component={ThemePlaygroundPage} />} />
               {import.meta.env.DEV && (
-                <Route path="/magic-amber-playground" component={() => <ProtectedRoute component={MagicAmberPlayground} />} />
+                <>
+                  <Route path="/magic-amber-playground" component={() => <ProtectedRoute component={MagicAmberPlayground} />} />
+                  <Route path="/notebook-playground" component={() => <ProtectedRoute component={NotebookPlayground} />} />
+                </>
               )}
             </>
           )}
