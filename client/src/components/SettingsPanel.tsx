@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User, Mail, HelpCircle, Shield, Languages, Gamepad2, Book, Palette } from "lucide-react";
+import { getUIStyleDisplayName, getAllUIStyles } from "@/lib/ui-styles/factory";
 import { useLocation } from "wouter";
 import { Switch } from "@/components/ui/switch";
 import { apiRequest } from "@/lib/queryClient";
@@ -731,28 +732,21 @@ export function SettingsPanel() {
 
             <div className="space-y-2">
               <Label htmlFor="ui-style">{t("settings.uiStyle") || "UI Style"}</Label>
-              <div className="flex gap-2">
-                <Button
-                  variant={uiStyle === "default" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setUIStyle("default")}
-                  data-testid="button-ui-style-default"
-                  className="flex-1"
-                >
-                  <Palette className="h-4 w-4 mr-2" />
-                  {t("settings.uiStyle.default") || "Default"}
-                </Button>
-                <Button
-                  variant={uiStyle === "notebook" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setUIStyle("notebook")}
-                  data-testid="button-ui-style-notebook"
-                  className="flex-1"
-                >
-                  <Book className="h-4 w-4 mr-2" />
-                  {t("settings.uiStyle.notebook") || "Notebook"}
-                </Button>
-              </div>
+              <Select
+                value={uiStyle}
+                onValueChange={(value) => setUIStyle(value as import("@/contexts/PreferencesContext").UIStyle)}
+              >
+                <SelectTrigger id="ui-style" data-testid="select-ui-style">
+                  <SelectValue placeholder="Select UI Style" />
+                </SelectTrigger>
+                <SelectContent>
+                  {getAllUIStyles().map((style) => (
+                    <SelectItem key={style} value={style}>
+                      {getUIStyleDisplayName(style)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">

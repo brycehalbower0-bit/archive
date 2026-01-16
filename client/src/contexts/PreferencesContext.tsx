@@ -4,7 +4,14 @@ import { useTranslation as useI18nTranslation } from "@/lib/i18n";
 export type ThemeMode = "light" | "dark" | "system";
 export type UIScale = "small" | "medium" | "large";
 export type Language = "en" | "de" | "es";
-export type UIStyle = "default" | "notebook";
+export type UIStyle = 
+  | "default" 
+  | "notebook" 
+  | "liquidglass"
+  | "amber-drift"
+  | "frosted-silence"
+  | "petal-bloom"
+  | "solar-wave";
 
 export interface CustomColors {
   primary: string;
@@ -79,21 +86,120 @@ function isValidHSL(value: string): boolean {
   return hslPattern.test(value.trim());
 }
 
-function applyUIStyle(style: UIStyle) {
+// Import glass style factory at module level
+let createGlassStyleManager: ((style: UIStyle) => import("@/lib/ui-styles/glass/GlassStyleManager").GlassStyleManager | null) | null = null;
+
+// Track current style manager for cleanup
+let currentStyleManager: import("@/lib/ui-styles/glass/GlassStyleManager").GlassStyleManager | null = null;
+
+// Lazy load factory to avoid circular dependencies
+function getGlassStyleManager(style: UIStyle) {
+  if (!createGlassStyleManager) {
+    try {
+      const factory = require("@/lib/ui-styles/factory");
+      createGlassStyleManager = factory.createGlassStyleManager;
+    } catch (error) {
+      console.warn("Failed to load glass style factory:", error);
+      return null;
+    }
+  }
+  return createGlassStyleManager ? createGlassStyleManager(style) : null;
+}
+
+function applyUIStyle(style: UIStyle, isDarkParam: boolean = false) {
   const root = document.documentElement;
+  const isDark = isDarkParam || root.classList.contains("dark");
   
+  // Clean up previous glass style manager if switching away from glass styles
+  const isGlassStyle = style === "liquidglass" || style === "amber-drift" || 
+                       style === "frosted-silence" || style === "petal-bloom" || 
+                       style === "solar-wave";
+  
+  if (!isGlassStyle && currentStyleManager) {
+    currentStyleManager.removeStyle(root);
+    currentStyleManager = null;
+  }
+  
+  // Handle glass styles using style manager
+  if (isGlassStyle) {
+    // Remove notebook style if active
+    root.classList.remove("notebook-style");
+    root.style.removeProperty("--font-display");
+    root.style.removeProperty("--font-body");
+    root.style.removeProperty("--font-sans");
+    
+    // Clean up previous manager if switching between glass styles
+    if (currentStyleManager) {
+      currentStyleManager.removeStyle(root);
+    }
+    
+    // Apply glass style using manager
+    const manager = getGlassStyleManager(style);
+    if (manager) {
+      currentStyleManager = manager;
+      manager.applyStyle(root, isDark);
+      return;
+    }
+  }
+  
+  // Handle notebook style
   if (style === "notebook") {
+    // Remove glass styles
+    const glassClasses = [
+      "liquidglass-style",
+      "amber-drift",
+      "frosted-silence",
+      "petal-bloom",
+      "solar-wave"
+    ];
+    glassClasses.forEach(className => {
+      root.classList.remove(className);
+    });
+    
+    // Remove glass CSS variables
+    const glassVarNames = [
+      "--glass-blur", "--glass-opacity", "--glass-refraction-intensity",
+      "--glass-caustics-opacity", "--glass-bloom-radius", "--glass-depth",
+      "--glass-primary", "--glass-secondary", "--glass-accent",
+      "--glass-muted", "--glass-highlight"
+    ];
+    glassVarNames.forEach(varName => {
+      root.style.removeProperty(varName);
+    });
+    
     root.classList.add("notebook-style");
-    // Update font families for notebook style
     root.style.setProperty("--font-display", "'Kalam', 'Architects Daughter', cursive");
     root.style.setProperty("--font-body", "'Kalam', 'Architects Daughter', cursive");
     root.style.setProperty("--font-sans", "'Kalam', 'Architects Daughter', cursive");
   } else {
+    // Default style - remove all special styles
     root.classList.remove("notebook-style");
-    // Reset to default fonts
     root.style.removeProperty("--font-display");
     root.style.removeProperty("--font-body");
     root.style.removeProperty("--font-sans");
+    
+    // Remove glass styles
+    const glassClasses = [
+      "liquidglass-style",
+      "amber-drift",
+      "frosted-silence",
+      "petal-bloom",
+      "solar-wave"
+    ];
+    glassClasses.forEach(className => {
+      root.classList.remove(className);
+    });
+    
+    // Remove glass CSS variables
+    const glassVarNames = [
+      "--glass-blur", "--glass-opacity", "--glass-refraction-intensity",
+      "--glass-caustics-opacity", "--glass-bloom-radius", "--glass-depth",
+      "--glass-primary", "--glass-secondary", "--glass-accent",
+      "--glass-muted", "--glass-highlight"
+    ];
+    glassVarNames.forEach(varName => {
+      root.style.removeProperty(varName);
+    });
   }
 }
 
@@ -171,7 +277,12 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     applyTheme(preferences.themeMode);
     applyUIScale(preferences.uiScale);
     applyLanguage(preferences.language);
-    applyUIStyle(preferences.uiStyle);
+    
+    // Apply UI style with dark mode awareness
+    const root = document.documentElement;
+    const isDark = root.classList.contains("dark");
+    applyUIStyle(preferences.uiStyle, isDark);
+    
     applyCustomColors(preferences.customColors);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
   }, [preferences]);
@@ -183,11 +294,17 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (preferences.themeMode === "system") {
       const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-      const handler = () => applyTheme("system");
+      const handler = () => {
+        applyTheme("system");
+        // Re-apply UI style with updated dark mode state
+        const root = document.documentElement;
+        const isDark = root.classList.contains("dark");
+        applyUIStyle(preferences.uiStyle, isDark);
+      };
       mediaQuery.addEventListener("change", handler);
       return () => mediaQuery.removeEventListener("change", handler);
     }
-  }, [preferences.themeMode]);
+  }, [preferences.themeMode, preferences.uiStyle]);
 
   const setThemeMode = (mode: ThemeMode) => {
     setPreferences((prev) => ({ ...prev, themeMode: mode }));

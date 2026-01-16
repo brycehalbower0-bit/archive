@@ -38,6 +38,14 @@ export type TranslationKey =
   | "settings.loggedIn"
   | "settings.signOut"
   | "settings.signingOut"
+  | "settings.uiStyle"
+  | "settings.uiStyle.default"
+  | "settings.uiStyle.notebook"
+  | "settings.uiStyle.liquidglass"
+  | "settings.uiStyle.amberDrift"
+  | "settings.uiStyle.frostedSilence"
+  | "settings.uiStyle.petalBloom"
+  | "settings.uiStyle.solarWave"
   // Common
   | "common.save"
   | "common.cancel"
@@ -266,6 +274,14 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "settings.loggedIn": "Logged in",
     "settings.signOut": "Sign Out",
     "settings.signingOut": "Signing out...",
+    "settings.uiStyle": "UI Style",
+    "settings.uiStyle.default": "Default",
+    "settings.uiStyle.notebook": "Notebook",
+    "settings.uiStyle.liquidglass": "Liquid Glass",
+    "settings.uiStyle.amberDrift": "Fall - Amber Drift",
+    "settings.uiStyle.frostedSilence": "Winter - Frosted Silence",
+    "settings.uiStyle.petalBloom": "Spring - Petal Bloom",
+    "settings.uiStyle.solarWave": "Summer - Solar Wave",
     // Common
     "common.save": "Save",
     "common.cancel": "Cancel",
@@ -491,6 +507,14 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "settings.loggedIn": "Angemeldet",
     "settings.signOut": "Abmelden",
     "settings.signingOut": "Abmeldung läuft...",
+    "settings.uiStyle": "UI-Stil",
+    "settings.uiStyle.default": "Standard",
+    "settings.uiStyle.notebook": "Notizbuch",
+    "settings.uiStyle.liquidglass": "Flüssigglas",
+    "settings.uiStyle.amberDrift": "Herbst - Bernstein Drift",
+    "settings.uiStyle.frostedSilence": "Winter - Frostige Stille",
+    "settings.uiStyle.petalBloom": "Frühling - Blütenblätter",
+    "settings.uiStyle.solarWave": "Sommer - Sonnenwelle",
     // Common
     "common.save": "Speichern",
     "common.cancel": "Abbrechen",
@@ -716,6 +740,14 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "settings.loggedIn": "Conectado",
     "settings.signOut": "Cerrar Sesión",
     "settings.signingOut": "Cerrando sesión...",
+    "settings.uiStyle": "Estilo de UI",
+    "settings.uiStyle.default": "Predeterminado",
+    "settings.uiStyle.notebook": "Cuaderno",
+    "settings.uiStyle.liquidglass": "Vidrio Líquido",
+    "settings.uiStyle.amberDrift": "Otoño - Deriva Ámbar",
+    "settings.uiStyle.frostedSilence": "Invierno - Silencio Escarchado",
+    "settings.uiStyle.petalBloom": "Primavera - Flor de Pétalos",
+    "settings.uiStyle.solarWave": "Verano - Onda Solar",
     // Common
     "common.save": "Guardar",
     "common.cancel": "Cancelar",

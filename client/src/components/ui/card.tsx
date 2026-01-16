@@ -6,13 +6,14 @@ import { cn } from "@/lib/utils"
 
 const Card = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & { enableHover?: boolean }
->(({ className, enableHover = false, onMouseEnter, onMouseLeave, ...props }, ref) => {
+  React.HTMLAttributes<HTMLDivElement> & { enableHover?: boolean; glassMaterial?: "primary" | "secondary" | "accent" }
+>(({ className, enableHover = false, glassMaterial, onMouseEnter, onMouseLeave, ...props }, ref) => {
   const hoverAnimation = enableHover ? useHoverAnimation(1.02) : null
   
   const cardClasses = cn(
     "shadcn-card rounded-2xl border bg-card border-card-border/50 text-card-foreground shadow-sm",
     "texture-paper transition-all duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1)]",
+    glassMaterial && `liquidglass-${glassMaterial} glass-caustics`,
     enableHover && "hover:shadow-md hover:border-card-border",
     className
   )
