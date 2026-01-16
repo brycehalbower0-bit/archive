@@ -5,6 +5,7 @@ import { type Item } from "@shared/schema";
 import { ItemFormModal } from "@/components/ItemFormModal";
 import { StatCard } from "@/components/StatCard";
 import { usePreferences } from "@/contexts/PreferencesContext";
+import { NotebookDashboardLayout } from "./components/NotebookDashboardLayout";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -182,6 +183,11 @@ function TagManager({ tags, allTags, onAddTag, onRemoveTag, quickEditMode }: Tag
 export default function Dashboard() {
   const [, navigate] = useLocation();
   const { t, uiStyle } = usePreferences();
+  
+  // Notebook theme layout
+  if (uiStyle === "notebook") {
+    return <NotebookDashboardLayout />;
+  }
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("newest");
   const [quickEditMode, setQuickEditMode] = useState(false);

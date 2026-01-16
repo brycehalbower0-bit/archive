@@ -41,6 +41,7 @@ import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip, 
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Account, Category, SubCategory, Transaction } from "@shared/schema";
+import { NotebookBudgetLayout } from "./components/NotebookBudgetLayout";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,7 +54,12 @@ const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'
 export default function BudgetPage() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const { t } = usePreferences();
+  const { t, uiStyle } = usePreferences();
+  
+  // Notebook theme layout
+  if (uiStyle === "notebook") {
+    return <NotebookBudgetLayout />;
+  }
   const isMobile = useIsMobile();
   const [, navigate] = useLocation();
   
