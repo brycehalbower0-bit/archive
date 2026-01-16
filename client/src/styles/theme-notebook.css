@@ -419,14 +419,15 @@ html.theme-notebook .nb-pasted.shadcn-card {
 }
 
 /* Apply scrapbook effects to game components when notebook theme is active */
+/* Note: These are just aliases - components should use the classes directly */
 html.theme-notebook .nb-pasted-card {
-  @apply nb-pasted;
+  /* Same styles as .nb-pasted - use .nb-pasted directly instead */
 }
 
 html.theme-notebook .nb-taped-card {
-  @apply nb-taped;
+  /* Same styles as .nb-taped - use .nb-taped directly instead */
 }
 
 html.theme-notebook .nb-photo-card {
-  @apply nb-photo-corner;
+  /* Same styles as .nb-photo-corner - use .nb-photo-corner directly instead */
 }

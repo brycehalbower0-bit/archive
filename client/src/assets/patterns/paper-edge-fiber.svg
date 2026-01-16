@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">
+  <defs>
+    <!-- Paper fiber pattern for edges -->
+    <pattern id="paperFiber" x="0" y="0" width="200" height="200" patternUnits="userSpaceOnUse">
+      <!-- Base background -->
+      <rect width="200" height="200" fill="hsl(42, 30%, 96%)"/>
+      
+      <!-- Fine fibrous lines for deckled edge effect -->
+      <g opacity="0.15" stroke="hsl(25, 20%, 30%)" stroke-width="0.3">
+        <!-- Vertical fibers -->
+        <line x1="0" y1="10" x2="8" y2="0"/>
+        <line x1="0" y1="25" x2="6" y2="15"/>
+        <line x1="0" y1="40" x2="10" y2="30"/>
+        <line x1="0" y1="55" x2="5" y2="45"/>
+        <line x1="0" y1="70" x2="9" y2="60"/>
+        <line x1="0" y1="85" x2="7" y2="75"/>
+        <line x1="0" y1="100" x2="11" y2="90"/>
+        <line x1="0" y1="115" x2="6" y2="105"/>
+        <line x1="0" y1="130" x2="8" y2="120"/>
+        <line x1="0" y1="145" x2="5" y2="135"/>
+        <line x1="0" y1="160" x2="9" y2="150"/>
+        <line x1="0" y1="175" x2="7" y2="165"/>
+        <line x1="0" y1="190" x2="10" y2="180"/>
+        
+        <!-- Horizontal fibers -->
+        <line x1="10" y1="0" x2="0" y2="8"/>
+        <line x1="25" y1="0" x2="15" y2="6"/>
+        <line x1="40" y1="0" x2="30" y2="10"/>
+        <line x1="55" y1="0" x2="45" y2="5"/>
+        <line x1="70" y1="0" x2="60" y2="9"/>
+        <line x1="85" y1="0" x2="75" y2="7"/>
+        <line x1="100" y1="0" x2="90" y2="11"/>
+        <line x1="115" y1="0" x2="105" y2="6"/>
+        <line x1="130" y1="0" x2="120" y2="8"/>
+        <line x1="145" y1="0" x2="135" y2="5"/>
+        <line x1="160" y1="0" x2="150" y2="9"/>
+        <line x1="175" y1="0" x2="165" y2="7"/>
+        <line x1="190" y1="0" x2="180" y2="10"/>
+      </g>
+      
+      <!-- Rough edge texture using noise -->
+      <filter id="edgeNoise">
+        <feTurbulence type="fractalNoise" baseFrequency="0.3 0.8" numOctaves="2" stitchTiles="stitch"/>
+        <feColorMatrix type="saturate" values="0"/>
+      </filter>
+      <rect x="0" y="0" width="15" height="200" filter="url(#edgeNoise)" opacity="0.2" fill="hsl(25, 20%, 50%)"/>
+      <rect x="0" y="0" width="200" height="15" filter="url(#edgeNoise)" opacity="0.2" fill="hsl(25, 20%, 50%)"/>
+    </pattern>
+    
+    <!-- Torn edge path for use with clip-path -->
+    <path id="tornEdge" d="M0,0 Q2,5 0,10 T0,20 T0,30 T2,35 0,40 T0,50 T1,55 0,60 T0,70 T2,75 0,80 T0,90 T1,95 0,100 T0,110 T2,115 0,120 T0,130 T1,135 0,140 T0,150 T2,155 0,160 T0,170 T1,175 0,180 T0,190 T2,195 0,200 L0,200 Z"/>
+  </defs>
+  
+  <!-- Pattern tile -->
+  <rect width="200" height="200" fill="url(#paperFiber)"/>
+  
+  <!-- Example torn edge visualization -->
+  <use href="#tornEdge" fill="none" stroke="hsl(25, 20%, 30%)" stroke-width="0.5" opacity="0.3"/>
+</svg>
