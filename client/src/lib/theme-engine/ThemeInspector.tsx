@@ -94,8 +94,8 @@ export function ThemeInspector() {
       subtree: false,
     });
 
-    // Update periodically to catch CSS variable changes
-    const interval = setInterval(updateState, 1000);
+    // Update periodically to catch CSS variable changes (500ms max)
+    const interval = setInterval(updateState, 500);
 
     return () => {
       observer.disconnect();

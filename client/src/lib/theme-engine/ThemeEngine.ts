@@ -32,6 +32,9 @@ export class LiquidGlassThemeEngine {
   private isInitialized: boolean = false;
   private resizeObserver: ResizeObserver | null = null;
   private effectsRoot: HTMLElement | null = null;
+  private activeRAFCount: number = 0; // Track active RAF loops
+  private particlesDisabled: boolean = false; // Panic flag
+  private effectInstanceCount: number = 0; // Track effect instances
 
   // Effect instances
   private particlesEffect: ParticlesEffect | null = null;
@@ -84,6 +87,7 @@ export class LiquidGlassThemeEngine {
     this.effects.set('particles', this.particlesEffect);
     this.effects.set('frost', this.frostOverlayEffect);
     this.effects.set('heat', this.heatHazeEffect);
+    this.effectInstanceCount = this.effects.size;
 
     // Mount all effects to effectsRoot instead of container
     this.effects.forEach((effect) => {
@@ -100,6 +104,13 @@ export class LiquidGlassThemeEngine {
       this.setSeason(this.currentSeason);
     }
 
+    if (import.meta.env?.DEV) {
+      console.info("[THEME] ThemeEngine initialized", {
+        effectsRoot: !!this.effectsRoot,
+        effectCount: this.effectInstanceCount
+      });
+    }
+
     this.isInitialized = true;
   }
 
@@ -111,11 +122,21 @@ export class LiquidGlassThemeEngine {
       return;
     }
 
-    this.resizeObserver = new ResizeObserver(() => {
-      this.effects.forEach((effect) => {
-        effect.resize();
-      });
-    });
+    // Debounced resize handler (150ms)
+    let resizeTimeout: number | null = null;
+    const debouncedResize = () => {
+      if (resizeTimeout !== null) {
+        clearTimeout(resizeTimeout);
+      }
+      resizeTimeout = window.setTimeout(() => {
+        this.effects.forEach((effect) => {
+          effect.resize();
+        });
+        resizeTimeout = null;
+      }, 150); // 150ms debounce
+    };
+
+    this.resizeObserver = new ResizeObserver(debouncedResize);
 
     // Observe effectsRoot instead of container for better layering
     if (this.effectsRoot) {
@@ -124,15 +145,12 @@ export class LiquidGlassThemeEngine {
       this.resizeObserver.observe(this.container);
     }
 
-    // Also listen to window resize for canvas effects
+    // Also listen to window resize for canvas effects (debounced)
     if (typeof window !== 'undefined') {
-      const resizeHandler = () => {
-        this.effects.forEach((effect) => {
-          effect.resize();
-        });
-      };
+      const resizeHandler = debouncedResize;
       window.addEventListener('resize', resizeHandler);
       (this as any)._resizeHandler = resizeHandler;
+      (this as any)._resizeDebounceTimer = resizeTimeout;
     }
   }
 
@@ -232,8 +250,11 @@ export class LiquidGlassThemeEngine {
       this.init();
     }
 
-    // Start particles effect based on season
-    if (this.particlesEffect) {
+    // Stop all effects first to prevent double RAF loops
+    this.stopAllEffects();
+
+    // Start particles (only if not disabled)
+    if (this.particlesEffect && !this.particlesDisabled) {
       let particleType: 'leaves' | 'snow' | 'petals' | 'light' | 'none';
       let density: 'low' | 'medium' | 'high' = 'medium';
 
@@ -255,18 +276,34 @@ export class LiquidGlassThemeEngine {
           particleType = 'none';
       }
 
-      this.particlesEffect.initializeParticles(particleType, density);
-      this.particlesEffect.start();
+      try {
+        this.particlesEffect.initializeParticles(particleType, density);
+        this.particlesEffect.start();
+        this.activeRAFCount++; // Track RAF loop
+      } catch (error) {
+        console.error("[THEME] Particles effect failed, disabling for session:", error);
+        this.particlesDisabled = true;
+      }
     }
 
     // Start winter-specific effects
     if (season === 'winter' && this.frostOverlayEffect) {
-      this.frostOverlayEffect.start();
+      try {
+        this.frostOverlayEffect.start();
+        this.activeRAFCount++; // Track RAF loop
+      } catch (error) {
+        console.error("[THEME] Frost effect failed:", error);
+      }
     }
 
     // Start summer-specific effects
     if (season === 'summer' && this.heatHazeEffect) {
-      this.heatHazeEffect.start();
+      try {
+        this.heatHazeEffect.start();
+        this.activeRAFCount++; // Track RAF loop
+      } catch (error) {
+        console.error("[THEME] Heat haze effect failed:", error);
+      }
     }
   }
 
@@ -274,9 +311,34 @@ export class LiquidGlassThemeEngine {
    * Stop all effects
    */
   private stopAllEffects(): void {
+    this.activeRAFCount = 0; // Reset RAF count when stopping
     this.effects.forEach((effect) => {
       effect.stop();
     });
+  }
+
+  /**
+   * Get active RAF count (for instrumentation)
+   */
+  getActiveRAFCount(): number {
+    return this.activeRAFCount;
+  }
+
+  /**
+   * Get effect instance count (for instrumentation)
+   */
+  getEffectInstanceCount(): number {
+    return this.effectInstanceCount;
+  }
+
+  /**
+   * Disable particles (panic fallback)
+   */
+  disableParticles(): void {
+    this.particlesDisabled = true;
+    if (this.particlesEffect) {
+      this.particlesEffect.stop();
+    }
   }
 
   /**
@@ -398,6 +460,11 @@ export class LiquidGlassThemeEngine {
         window.removeEventListener('resize', handler);
         delete (this as any)._resizeHandler;
       }
+      // Cleanup debounce timer if exists
+      if ((this as any)._resizeDebounceTimer) {
+        clearTimeout((this as any)._resizeDebounceTimer);
+        delete (this as any)._resizeDebounceTimer;
+      }
     }
 
     // Remove effects root container
@@ -434,6 +501,11 @@ let themeEngineInstance: LiquidGlassThemeEngine | null = null;
 export function getThemeEngine(config?: ThemeEngineConfig): LiquidGlassThemeEngine {
   if (!themeEngineInstance) {
     themeEngineInstance = new LiquidGlassThemeEngine(config);
+  } else if (config) {
+    // If instance exists but config provided, ignore config (singleton is already initialized)
+    if (import.meta.env?.DEV) {
+      console.warn("[THEME] ThemeEngine singleton already exists, ignoring config");
+    }
   }
   return themeEngineInstance;
 }

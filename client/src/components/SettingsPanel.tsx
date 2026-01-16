@@ -39,12 +39,14 @@ export function SettingsPanel() {
     uiStyle,
     customColors,
     transitionsEnabled,
+    showThemeInspector,
     setThemeMode,
     setUIScale,
     setLanguage,
     setUIStyle,
     setCustomColors,
     setTransitionsEnabled,
+    setShowThemeInspector,
     resetToDefaults,
     t,
   } = usePreferences();
@@ -749,6 +751,48 @@ export function SettingsPanel() {
               </Select>
             </div>
 
+            {/* Stress Test Button (dev/tester only) */}
+            {(user?.role === 'tester' || user?.role === 'admin') && import.meta.env.DEV && (
+              <div className="space-y-2">
+                <Label>Theme Engine Stress Test</Label>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    try {
+                      const { getThemeEngine } = await import("@/lib/theme-engine/ThemeEngine");
+                      const engine = getThemeEngine();
+                      engine.init();
+                      
+                      const seasons = ['fall', 'winter', 'spring', 'summer'] as const;
+                      for (let i = 0; i < 20; i++) {
+                        const season = seasons[i % 4];
+                        engine.setSeason(season);
+                        await new Promise(resolve => setTimeout(resolve, 100));
+                      }
+                      
+                      // Verify no leaks
+                      const effectsRoot = document.getElementById('lg-effects-root');
+                      const canvases = document.querySelectorAll('.lg-particles-canvas');
+                      
+                      toast({
+                        title: "Stress Test Complete",
+                        description: `RAF loops: ${engine.getActiveRAFCount()}, Effects: ${engine.getEffectInstanceCount()}, Root: ${!!effectsRoot}, Canvases: ${canvases.length}`,
+                      });
+                    } catch (error) {
+                      toast({
+                        title: "Stress Test Failed",
+                        description: error instanceof Error ? error.message : String(error),
+                        variant: "destructive",
+                      });
+                    }
+                  }}
+                >
+                  Run Stress Test (20 toggles)
+                </Button>
+              </div>
+            )}
+
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
@@ -762,6 +806,25 @@ export function SettingsPanel() {
                 />
               </div>
             </div>
+
+            {/* Theme Inspector Toggle (tester/admin only) */}
+            {(user?.role === 'tester' || user?.role === 'admin') && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="show-theme-inspector">Show Theme Inspector</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Developer/testing tool to verify Liquid Glass tokens/effects.
+                    </p>
+                  </div>
+                  <Switch
+                    id="show-theme-inspector"
+                    checked={showThemeInspector}
+                    onCheckedChange={setShowThemeInspector}
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="ui-scale">{t("settings.uiSize")}</Label>

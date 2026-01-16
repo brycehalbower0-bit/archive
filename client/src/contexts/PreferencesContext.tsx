@@ -29,6 +29,7 @@ interface Preferences {
   uiStyle: UIStyle;
   customColors: CustomColors | null;
   transitionsEnabled: boolean;
+  showThemeInspector: boolean;
 }
 
 interface PreferencesContextType extends Preferences {
@@ -38,6 +39,7 @@ interface PreferencesContextType extends Preferences {
   setUIStyle: (style: UIStyle) => void;
   setCustomColors: (colors: CustomColors | null) => void;
   setTransitionsEnabled: (enabled: boolean) => void;
+  setShowThemeInspector: (enabled: boolean) => void;
   resetToDefaults: () => void;
   t: (key: import("@/lib/i18n").TranslationKey) => string;
 }
@@ -49,6 +51,7 @@ const defaultPreferences: Preferences = {
   uiStyle: "default",
   customColors: null,
   transitionsEnabled: true,
+  showThemeInspector: false,
 };
 
 const STORAGE_KEY = "inventory-preferences";
@@ -472,6 +475,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setPreferences((prev) => ({ ...prev, customColors: colors }));
   };
 
+  const setShowThemeInspector = (enabled: boolean) => {
+    setPreferences((prev) => ({ ...prev, showThemeInspector: enabled }));
+  };
+
   const resetToDefaults = () => {
     setPreferences(defaultPreferences);
   };
@@ -488,6 +495,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         setUIStyle,
         setCustomColors,
         setTransitionsEnabled,
+        setShowThemeInspector,
         resetToDefaults,
         t,
       }}

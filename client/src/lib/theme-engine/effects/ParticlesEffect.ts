@@ -33,6 +33,7 @@ export class ParticlesEffect extends Effect {
   private ctx: CanvasRenderingContext2D | null = null;
   private particles: Particle[] = [];
   private animationFrame: number | null = null;
+  private activeRAF: number | null = null; // Track RAF ID
   private particleConfig: ParticleConfig | null = null;
   private devicePerformance: DevicePerformance = 'medium';
   private isVisible: boolean = true;
@@ -280,7 +281,7 @@ export class ParticlesEffect extends Effect {
 
     this.isRunning = true;
     this.lastFrameTime = performance.now();
-    this.animate();
+    this.activeRAF = requestAnimationFrame(this.animate);
   }
 
   /**
@@ -291,6 +292,10 @@ export class ParticlesEffect extends Effect {
     if (this.animationFrame !== null) {
       cancelAnimationFrame(this.animationFrame);
       this.animationFrame = null;
+    }
+    if (this.activeRAF !== null) {
+      cancelAnimationFrame(this.activeRAF);
+      this.activeRAF = null;
     }
     // Clear canvas
     if (this.canvas && this.ctx) {
@@ -303,10 +308,12 @@ export class ParticlesEffect extends Effect {
    */
   private animate = (): void => {
     if (!this.isRunning || !this.isVisible || this.getReducedMotion()) {
+      this.activeRAF = null;
       return;
     }
 
     if (!this.canvas || !this.ctx || !this.particleConfig) {
+      this.activeRAF = null;
       return;
     }
 
@@ -315,17 +322,31 @@ export class ParticlesEffect extends Effect {
     this.lastFrameTime = now;
 
     // Calculate FPS
-    this.fps = 1000 / deltaTime;
+    this.fps = deltaTime > 0 ? 1000 / deltaTime : 60;
 
-    // Clear canvas
-    this.clearCanvas();
+    // Monitor FPS - if FPS drops below 10, disable particles
+    if (this.fps < 10 && this.fps > 0) {
+      console.warn("[THEME] Particles FPS too low, disabling:", this.fps);
+      this.stop();
+      this.activeRAF = null;
+      return;
+    }
 
-    // Update and render particles
-    this.updateParticles(deltaTime / 16.67); // Normalize to ~60fps
-    this.renderParticles();
+    try {
+      // Clear canvas
+      this.clearCanvas();
 
-    // Continue animation
-    this.animationFrame = requestAnimationFrame(this.animate);
+      // Update and render particles
+      this.updateParticles(deltaTime / 16.67); // Normalize to ~60fps
+      this.renderParticles();
+
+      // Continue animation
+      this.activeRAF = requestAnimationFrame(this.animate);
+    } catch (error) {
+      console.error("[THEME] Particles animation error, stopping:", error);
+      this.stop();
+      this.activeRAF = null;
+    }
   };
 
   /**
