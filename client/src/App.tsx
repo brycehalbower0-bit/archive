@@ -31,6 +31,7 @@ import MathPuzzlePage from "@/pages/MathPuzzlePage";
 import MemoryGamePage from "@/pages/MemoryGamePage";
 import MinesweeperPage from "@/pages/MinesweeperPage";
 import NotFound from "@/pages/not-found";
+import ThemePlaygroundPage from "@/pages/ThemePlaygroundPage";
 import { Loader2 } from "lucide-react";
 import { useRoute, useLocation } from "wouter";
 
@@ -167,6 +168,9 @@ function AppContentInner() {
           <Route path="/games" component={() => <ProtectedRoute component={GamesPage} />} />
           <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
           <Route path="/admin" component={() => <ProtectedRoute component={AdminPage} />} />
+          {user && (user.role === 'tester' || user.role === 'admin') && (
+            <Route path="/theme-playground" component={() => <ProtectedRoute component={ThemePlaygroundPage} />} />
+          )}
           <Route path="/login" component={LoginPage} />
           <Route component={NotFound} />
           </Switch>
