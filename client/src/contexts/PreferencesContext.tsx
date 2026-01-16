@@ -115,14 +115,15 @@ function getThemeEngine(): import("@/lib/theme-engine/ThemeEngine").LiquidGlassT
     try {
       const { getThemeEngine: createThemeEngine } = require("@/lib/theme-engine/ThemeEngine");
       themeEngine = createThemeEngine();
-      // Initialize if not already done
-      if (!themeEngine.getCurrentSeason()) {
-        themeEngine.init();
-      }
     } catch (error) {
       console.warn("Failed to load ThemeEngine:", error);
       return null;
     }
+  }
+  // Always ensure engine is initialized before use
+  // Check if effects root exists to determine if init has been called
+  if (themeEngine && typeof document !== 'undefined' && !document.getElementById('lg-effects-root')) {
+    themeEngine.init();
   }
   return themeEngine;
 }
@@ -185,6 +186,11 @@ function applyUIStyle(style: UIStyle, isDarkParam: boolean = false) {
     // Use ThemeEngine for seasonal themes
     const engine = getThemeEngine();
     if (engine) {
+      // Ensure engine is initialized before setting season
+      // Check if effects root exists to determine if init has been called
+      if (typeof document !== 'undefined' && !document.getElementById('lg-effects-root')) {
+        engine.init();
+      }
       engine.setSeason(season);
       engine.setMode("magic"); // Default to magic mode for now
       return;
