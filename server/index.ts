@@ -96,49 +96,76 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  // Initialize WebSocket server
-  gameWebSocketManager.initialize(httpServer);
+  try {
+    // Initialize WebSocket server
+    gameWebSocketManager.initialize(httpServer);
 
-  await registerRoutes(httpServer, app);
+    await registerRoutes(httpServer, app);
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
+    app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+      const status = err.status || err.statusCode || 500;
+      const message = err.message || "Internal Server Error";
 
-    // Log error before sending response
-    console.error(`[ERROR] ${status} ${message}`, err);
-    
-    // Send response
-    res.status(status).json({ message });
-    // Don't throw after sending response - the error has been handled
-  });
-
-  if (process.env.NODE_ENV === "production") {
-    serveStatic(app);
-  } else {
-    const { setupVite } = await import("./vite");
-    await setupVite(httpServer, app);
-  }
-
-  const port = parseInt(process.env.PORT || "5000", 10);
-  httpServer.listen(
-    {
-      port,
-      host: "0.0.0.0",
-      reusePort: true,
-    },
-    () => {
-      log(`serving on port ${port}`);
-    },
-  );
-
-  // Graceful shutdown
-  process.on('SIGTERM', () => {
-    log('SIGTERM received, closing WebSocket server...');
-    gameWebSocketManager.close();
-    httpServer.close(() => {
-      log('HTTP server closed');
-      process.exit(0);
+      // Log error before sending response
+      console.error(`[ERROR] ${status} ${message}`, err);
+      
+      // Send response
+      res.status(status).json({ message });
+      // Don't throw after sending response - the error has been handled
     });
-  });
+
+    if (process.env.NODE_ENV === "production") {
+      try {
+        serveStatic(app);
+        log("Static files configured successfully");
+      } catch (staticError: any) {
+        console.error("[STARTUP] Failed to configure static file serving:", staticError);
+        // Don't throw - allow server to start even if static files fail
+        // This allows debugging on Render
+        log("WARNING: Static file serving failed, but continuing startup");
+      }
+    } else {
+      const { setupVite } = await import("./vite");
+      await setupVite(httpServer, app);
+    }
+
+    const port = parseInt(process.env.PORT || "5000", 10);
+    httpServer.listen(
+      {
+        port,
+        host: "0.0.0.0",
+        reusePort: true,
+      },
+      () => {
+        log(`serving on port ${port}`);
+      },
+    );
+
+    // Graceful shutdown
+    process.on('SIGTERM', () => {
+      log('SIGTERM received, closing WebSocket server...');
+      gameWebSocketManager.close();
+      httpServer.close(() => {
+        log('HTTP server closed');
+        process.exit(0);
+      });
+    });
+
+    // Handle unhandled promise rejections
+    process.on('unhandledRejection', (reason: any, promise: Promise<any>) => {
+      console.error('[UNHANDLED REJECTION]', reason);
+      console.error('[PROMISE]', promise);
+    });
+
+    // Handle uncaught exceptions
+    process.on('uncaughtException', (error: Error) => {
+      console.error('[UNCAUGHT EXCEPTION]', error);
+      // Don't exit immediately - log the error so we can see it on Render
+    });
+  } catch (error: any) {
+    console.error('[STARTUP ERROR]', error);
+    console.error('[STACK]', error.stack);
+    // Exit with error code so Render knows the process failed
+    process.exit(1);
+  }
 })();

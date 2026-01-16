@@ -36,10 +36,10 @@ export default function ThemePlaygroundPage() {
   return (
     <div className="min-h-screen p-8 space-y-8">
       <div className="max-w-7xl mx-auto space-y-8">
-        <header className="lg-glass lg-elev-2 p-6 rounded-2xl">
+        <header className="p-6 rounded-2xl border bg-card">
           <h1 className="text-4xl font-bold mb-2">Theme Playground</h1>
           <p className="text-muted-foreground">
-            Preview Liquid Glass themes in both light and dark modes
+            Preview themes in both light and dark modes
           </p>
           
           <div className="mt-6 flex gap-4 flex-wrap">
@@ -51,10 +51,8 @@ export default function ThemePlaygroundPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="default">Default</SelectItem>
-                  <SelectItem value="amber-drift">Amber Drift</SelectItem>
-                  <SelectItem value="frosted-silence">Frosted Silence</SelectItem>
-                  <SelectItem value="petal-bloom">Petal Bloom</SelectItem>
-                  <SelectItem value="solar-wave">Solar Wave</SelectItem>
+                  <SelectItem value="notebook">Notebook</SelectItem>
+                  <SelectItem value="magic-amber">Magic Amber Crystal</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -82,13 +80,13 @@ export default function ThemePlaygroundPage() {
         {/* Preview Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Cards */}
-          <Card className="lg-glass lg-elev-1">
+          <Card>
             <CardHeader>
-              <CardTitle>Elevation 1 Card</CardTitle>
-              <CardDescription>Standard card with lg-elev-1</CardDescription>
+              <CardTitle>Standard Card</CardTitle>
+              <CardDescription>Default card styling</CardDescription>
             </CardHeader>
             <CardContent>
-              <p>This is a standard glass card with elevation 1.</p>
+              <p>This is a standard card.</p>
               <div className="mt-4 flex gap-2">
                 <Badge>Tag 1</Badge>
                 <Badge>Tag 2</Badge>
@@ -96,18 +94,18 @@ export default function ThemePlaygroundPage() {
             </CardContent>
           </Card>
 
-          <Card className="lg-glass lg-elev-2">
+          <Card>
             <CardHeader>
-              <CardTitle>Elevation 2 Card</CardTitle>
-              <CardDescription>Hero panel with lg-elev-2</CardDescription>
+              <CardTitle>Hero Card</CardTitle>
+              <CardDescription>Card for emphasis</CardDescription>
             </CardHeader>
             <CardContent>
-              <p>This is a hero panel with elevation 2 for emphasis.</p>
+              <p>This is a hero panel card.</p>
             </CardContent>
           </Card>
 
           {/* Form Elements */}
-          <Card className="lg-glass lg-elev-1">
+          <Card>
             <CardHeader>
               <CardTitle>Form Elements</CardTitle>
             </CardHeader>
@@ -132,7 +130,7 @@ export default function ThemePlaygroundPage() {
           </Card>
 
           {/* Buttons */}
-          <Card className="lg-glass lg-elev-1">
+          <Card>
             <CardHeader>
               <CardTitle>Buttons</CardTitle>
             </CardHeader>

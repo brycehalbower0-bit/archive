@@ -1,15 +1,11 @@
 /**
- * UI Style type definitions for liquid glass system
+ * UI Style type definitions
  */
 
 export type UIStyle = 
   | "default" 
   | "notebook" 
-  | "liquidglass"
-  | "amber-drift"
-  | "frosted-silence"
-  | "petal-bloom"
-  | "solar-wave";
+  | "magic-amber";
 
 /**
  * Glass material types for different UI layers

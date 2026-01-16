@@ -41,11 +41,7 @@ export type TranslationKey =
   | "settings.uiStyle"
   | "settings.uiStyle.default"
   | "settings.uiStyle.notebook"
-  | "settings.uiStyle.liquidglass"
-  | "settings.uiStyle.amberDrift"
-  | "settings.uiStyle.frostedSilence"
-  | "settings.uiStyle.petalBloom"
-  | "settings.uiStyle.solarWave"
+  | "settings.uiStyle.magicAmber"
   // Common
   | "common.save"
   | "common.cancel"
@@ -277,11 +273,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "settings.uiStyle": "UI Style",
     "settings.uiStyle.default": "Default",
     "settings.uiStyle.notebook": "Notebook",
-    "settings.uiStyle.liquidglass": "Liquid Glass",
-    "settings.uiStyle.amberDrift": "Fall - Amber Drift",
-    "settings.uiStyle.frostedSilence": "Winter - Frosted Silence",
-    "settings.uiStyle.petalBloom": "Spring - Petal Bloom",
-    "settings.uiStyle.solarWave": "Summer - Solar Wave",
+    "settings.uiStyle.magicAmber": "Magic Amber Crystal",
     // Common
     "common.save": "Save",
     "common.cancel": "Cancel",
@@ -510,11 +502,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "settings.uiStyle": "UI-Stil",
     "settings.uiStyle.default": "Standard",
     "settings.uiStyle.notebook": "Notizbuch",
-    "settings.uiStyle.liquidglass": "Flüssigglas",
-    "settings.uiStyle.amberDrift": "Herbst - Bernstein Drift",
-    "settings.uiStyle.frostedSilence": "Winter - Frostige Stille",
-    "settings.uiStyle.petalBloom": "Frühling - Blütenblätter",
-    "settings.uiStyle.solarWave": "Sommer - Sonnenwelle",
+    "settings.uiStyle.magicAmber": "Magisches Bernstein Kristall",
     // Common
     "common.save": "Speichern",
     "common.cancel": "Abbrechen",
@@ -743,11 +731,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "settings.uiStyle": "Estilo de UI",
     "settings.uiStyle.default": "Predeterminado",
     "settings.uiStyle.notebook": "Cuaderno",
-    "settings.uiStyle.liquidglass": "Vidrio Líquido",
-    "settings.uiStyle.amberDrift": "Otoño - Deriva Ámbar",
-    "settings.uiStyle.frostedSilence": "Invierno - Silencio Escarchado",
-    "settings.uiStyle.petalBloom": "Primavera - Flor de Pétalos",
-    "settings.uiStyle.solarWave": "Verano - Onda Solar",
+    "settings.uiStyle.magicAmber": "Cristal Ámbar Mágico",
     // Common
     "common.save": "Guardar",
     "common.cancel": "Cancelar",

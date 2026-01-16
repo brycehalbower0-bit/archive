@@ -8,8 +8,6 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ToolSettingsProvider } from "@/contexts/ToolSettingsContext";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { PageTransition } from "@/components/animations/PageTransition";
-import { ThemeInspector } from "@/lib/theme-engine/ThemeInspector";
-import { usePreferences } from "@/contexts/PreferencesContext";
 import Dashboard from "@/pages/Dashboard";
 import LoginPage from "@/pages/LoginPage";
 import ItemDetailPage from "@/pages/ItemDetailPage";
@@ -32,6 +30,7 @@ import MemoryGamePage from "@/pages/MemoryGamePage";
 import MinesweeperPage from "@/pages/MinesweeperPage";
 import NotFound from "@/pages/not-found";
 import ThemePlaygroundPage from "@/pages/ThemePlaygroundPage";
+import MagicAmberPlayground from "@/pages/MagicAmberPlayground";
 import { Loader2 } from "lucide-react";
 import { useRoute, useLocation } from "wouter";
 
@@ -133,11 +132,6 @@ function HomeRoute() {
 
 function AppContentInner() {
   const { user } = useAuth();
-  const { showThemeInspector } = usePreferences();
-
-  // Check if inspector should be shown (tester/admin only AND toggle enabled)
-  const canAccessDevTools = user?.role === 'tester' || user?.role === 'admin';
-  const shouldShowInspector = canAccessDevTools && showThemeInspector;
 
   return (
     <>
@@ -169,7 +163,12 @@ function AppContentInner() {
           <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
           <Route path="/admin" component={() => <ProtectedRoute component={AdminPage} />} />
           {user && (user.role === 'tester' || user.role === 'admin') && (
-            <Route path="/theme-playground" component={() => <ProtectedRoute component={ThemePlaygroundPage} />} />
+            <>
+              <Route path="/theme-playground" component={() => <ProtectedRoute component={ThemePlaygroundPage} />} />
+              {import.meta.env.DEV && (
+                <Route path="/magic-amber-playground" component={() => <ProtectedRoute component={MagicAmberPlayground} />} />
+              )}
+            </>
           )}
           <Route path="/login" component={LoginPage} />
           <Route component={NotFound} />
@@ -177,7 +176,6 @@ function AppContentInner() {
         </PageTransition>
       </div>
       <Toaster />
-      {shouldShowInspector && <ThemeInspector />}
     </>
   );
 }
