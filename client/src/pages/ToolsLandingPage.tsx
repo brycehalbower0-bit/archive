@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePreferences } from "@/contexts/PreferencesContext";
+import { isLiquidGlassMode } from "@/lib/liquidglass/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { GlassToolTile, GlassHeader, GlassPanel, GlassButton } from "@/ui/liquidglass";
 import { 
   Package, 
   ArrowRight,
@@ -135,6 +138,8 @@ export default function ToolsLandingPage() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const { user } = useAuth();
+  const { uiStyle } = usePreferences();
+  const isLG = isLiquidGlassMode(uiStyle);
 
   const handleToolClick = (tool: Tool) => {
     if (tool.available) {
@@ -148,6 +153,75 @@ export default function ToolsLandingPage() {
     }
   };
 
+  // Liquid Glass UI Mode
+  if (isLG) {
+    return (
+      <div className="min-h-screen p-4 sm:p-8">
+        <div className="max-w-7xl mx-auto space-y-12">
+          {/* Glass Header */}
+          <GlassHeader
+            icon={<Boxes className="h-8 w-8" />}
+            title="Tools"
+            subtitle={user?.role === "admin" || user?.username === "dev" 
+              ? "Development tools and user features" 
+              : "Available tools and features"}
+            gradient="bg-gradient-to-br from-primary to-primary/80"
+          />
+          
+          {/* Quick Access Glass Panel */}
+          <GlassPanel elevation={2}>
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <Package className="h-5 w-5 text-primary" />
+                <h2 className="text-xl font-semibold">Quick Access</h2>
+              </div>
+              <p className="text-muted-foreground">
+                Jump directly to your most-used tools
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <GlassButton
+                  variant="outline"
+                  onClick={() => navigate("/inventory")}
+                  className="flex-1 min-w-[200px]"
+                >
+                  <Boxes className="mr-2 h-4 w-4" />
+                  Inventory Manager
+                </GlassButton>
+                <GlassButton
+                  variant="outline"
+                  onClick={() => navigate("/budget")}
+                  className="flex-1 min-w-[200px]"
+                >
+                  <Wallet className="mr-2 h-4 w-4" />
+                  Budget Manager
+                </GlassButton>
+              </div>
+            </div>
+          </GlassPanel>
+          
+          {/* Tool Tiles Grid */}
+          <div className="space-y-6">
+            <h2 className="text-2xl font-semibold">Available Tools</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {tools.map((tool) => (
+                <GlassToolTile
+                  key={tool.id}
+                  icon={tool.icon}
+                  title={tool.name}
+                  subtitle={tool.description}
+                  color={tool.color}
+                  available={tool.available}
+                  onOpen={() => handleToolClick(tool)}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Default UI
   return (
     <div className="min-h-screen p-4 sm:p-8 font-sans bg-background text-foreground">
       <div className="max-w-7xl mx-auto space-y-8">
