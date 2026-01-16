@@ -44,14 +44,14 @@ html.theme-notebook {
   --nb-pasted-offset: 2px;
 
   /* Override Tailwind default variables so components use notebook colors */
-  --background: var(--nb-bg);
-  --foreground: var(--nb-ink);
-  --card: var(--nb-surface);
-  --card-foreground: var(--nb-ink);
-  --card-border: var(--nb-border);
-  --muted: var(--nb-surface-2);
-  --muted-foreground: var(--nb-ink-muted);
-  --border: var(--nb-border);
+  --background: var(--nb-bg) !important;
+  --foreground: var(--nb-ink) !important;
+  --card: var(--nb-surface) !important;
+  --card-foreground: var(--nb-ink) !important;
+  --card-border: var(--nb-border) !important;
+  --muted: var(--nb-surface-2) !important;
+  --muted-foreground: var(--nb-ink-muted) !important;
+  --border: var(--nb-border) !important;
 }
 
 /* Dark mode (night notebook) */
@@ -85,14 +85,14 @@ html.theme-notebook.dark {
   --nb-tape-color-end: hsl(35, 25%, 40%);
 
   /* Override Tailwind dark mode defaults */
-  --background: var(--nb-bg);
-  --foreground: var(--nb-ink);
-  --card: var(--nb-surface);
-  --card-foreground: var(--nb-ink);
-  --card-border: var(--nb-border);
-  --muted: var(--nb-surface-2);
-  --muted-foreground: var(--nb-ink-muted);
-  --border: var(--nb-border);
+  --background: var(--nb-bg) !important;
+  --foreground: var(--nb-ink) !important;
+  --card: var(--nb-surface) !important;
+  --card-foreground: var(--nb-ink) !important;
+  --card-border: var(--nb-border) !important;
+  --muted: var(--nb-surface-2) !important;
+  --muted-foreground: var(--nb-ink-muted) !important;
+  --border: var(--nb-border) !important;
 }
 
 /* ============================================================================
@@ -109,6 +109,8 @@ html.theme-notebook[data-nb-grain="on"]::before {
   opacity: var(--nb-grain-opacity);
   mix-blend-mode: multiply;
   z-index: 0;
+  will-change: opacity;
+  transform: translateZ(0);
 }
 
 html.theme-notebook.dark[data-nb-grain="on"]::before {
@@ -171,8 +173,15 @@ html.theme-notebook[data-nb-margin="on"][data-nb-lines="dotted"] body {
   background-size: auto, 20px 20px;
 }
 
-/* Ensure body background is set when notebook theme is active but no lines/margin */
+/* Explicit body background override to ensure notebook colors apply */
+/* This ensures body gets notebook colors even when no data attributes are set */
 html.theme-notebook body {
+  background-color: var(--nb-bg) !important;
+  color: var(--nb-ink) !important;
+}
+
+/* Ensure body gets notebook background even when no data attributes are set */
+html.theme-notebook:not([data-nb-lines]):not([data-nb-margin]) body {
   background-color: var(--nb-bg) !important;
 }
 
@@ -552,4 +561,43 @@ html.theme-notebook.dark .nb-sticky-note:hover {
     0 6px 16px rgba(0, 0, 0, 0.5),
     0 -2px 4px rgba(0, 0, 0, 0.3),
     0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* ============================================================================
+   Override Hardcoded Colors in @layer components for Notebook Theme
+   ============================================================================ */
+
+/* Override glass-card hardcoded colors when notebook theme is active */
+html.theme-notebook .glass-card {
+  background-color: var(--nb-surface) !important;
+  border-color: var(--nb-border) !important;
+}
+
+html.theme-notebook.dark .glass-card {
+  background-color: var(--nb-surface) !important;
+  border-color: var(--nb-border) !important;
+}
+
+/* Override glass-input hardcoded colors when notebook theme is active */
+html.theme-notebook .glass-input {
+  background-color: var(--nb-surface) !important;
+}
+
+html.theme-notebook .glass-input:focus {
+  background-color: var(--nb-surface-2) !important;
+}
+
+html.theme-notebook.dark .glass-input {
+  background-color: var(--nb-surface) !important;
+}
+
+html.theme-notebook.dark .glass-input:focus {
+  background-color: var(--nb-surface-2) !important;
+}
+
+/* Override dialog/sheet overlay opacity for better theme integration */
+/* Note: bg-black/80 overlays should remain dark for accessibility, but we can adjust opacity */
+html.theme-notebook [role="dialog"] > div:first-child,
+html.theme-notebook [data-radix-dialog-overlay] {
+  background-color: rgba(0, 0, 0, 0.7) !important;
 }
