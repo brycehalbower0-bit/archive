@@ -19,6 +19,7 @@ export interface NotebookPreferences {
   grain: boolean;
   lines: 'ruled' | 'dotted' | 'none';
   margin: boolean;
+  stickyNotes: boolean;
 }
 
 interface Preferences {
@@ -47,6 +48,7 @@ const defaultNotebookPreferences: NotebookPreferences = {
   grain: true,
   lines: 'ruled',
   margin: true,
+  stickyNotes: false,
 };
 
 const defaultPreferences: Preferences = {

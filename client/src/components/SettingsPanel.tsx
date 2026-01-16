@@ -58,6 +58,15 @@ export function SettingsPanel() {
   const { getSetting, setSetting } = useToolSettings();
   const [, setLocation] = useLocation();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  
+  // Theme Inspector state (admin only)
+  const [themeInspectorEnabled, setThemeInspectorEnabled] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('theme-inspector-enabled');
+      return stored === 'true';
+    }
+    return false;
+  });
   const pageContext = usePageContext();
   
   // Budget import/export state
@@ -824,6 +833,26 @@ export function SettingsPanel() {
                       }}
                     />
                   </div>
+
+                  {/* Sticky Notes Toggle */}
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="notebook-sticky-notes">Sticky Notes</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Make tool cards look like sticky notes
+                      </p>
+                    </div>
+                    <Switch
+                      id="notebook-sticky-notes"
+                      checked={notebookPreferences.stickyNotes}
+                      onCheckedChange={(checked) => {
+                        setNotebookPreferences({
+                          ...notebookPreferences,
+                          stickyNotes: checked,
+                        });
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
             )}
@@ -841,6 +870,31 @@ export function SettingsPanel() {
                 />
               </div>
             </div>
+
+            {/* Theme Inspector Toggle - Admin Only */}
+            {(user?.role === "admin" || user?.username === "dev") && (
+              <div className="space-y-2 pt-4 border-t">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="theme-inspector-enabled" className="flex items-center gap-2">
+                      <Shield className="h-4 w-4" />
+                      Theme Inspector
+                    </Label>
+                    <p className="text-xs text-muted-foreground">Debug theme settings and styles (admin only)</p>
+                  </div>
+                  <Switch
+                    id="theme-inspector-enabled"
+                    checked={themeInspectorEnabled}
+                    onCheckedChange={(checked) => {
+                      setThemeInspectorEnabled(checked);
+                      localStorage.setItem('theme-inspector-enabled', checked.toString());
+                      // Notify parent component via event or context
+                      window.dispatchEvent(new CustomEvent('theme-inspector-toggle', { detail: checked }));
+                    }}
+                  />
+                </div>
+              </div>
+            )}
 
 
             <div className="space-y-2">

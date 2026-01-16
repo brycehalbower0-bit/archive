@@ -34,6 +34,8 @@ import MagicAmberPlayground from "@/pages/MagicAmberPlayground";
 import NotebookPlayground from "@/pages/NotebookPlayground";
 import { Loader2 } from "lucide-react";
 import { useRoute, useLocation } from "wouter";
+import { ThemeInspector } from "@/components/ThemeInspector";
+import { useState, useEffect } from "react";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
   const { user, isLoading } = useAuth();
@@ -133,6 +135,23 @@ function HomeRoute() {
 
 function AppContentInner() {
   const { user } = useAuth();
+  const [themeInspectorEnabled, setThemeInspectorEnabled] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('theme-inspector-enabled') === 'true';
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    const handleToggle = (e: CustomEvent<boolean>) => {
+      setThemeInspectorEnabled(e.detail);
+    };
+
+    window.addEventListener('theme-inspector-toggle', handleToggle as EventListener);
+    return () => {
+      window.removeEventListener('theme-inspector-toggle', handleToggle as EventListener);
+    };
+  }, []);
 
   return (
     <>
@@ -141,6 +160,16 @@ function AppContentInner() {
           <div className="fixed top-4 right-4 z-50">
             <SettingsPanel />
           </div>
+        )}
+        {(user?.role === "admin" || user?.username === "dev") && (
+          <ThemeInspector
+            enabled={themeInspectorEnabled}
+            onClose={() => {
+              setThemeInspectorEnabled(false);
+              localStorage.setItem('theme-inspector-enabled', 'false');
+              window.dispatchEvent(new CustomEvent('theme-inspector-toggle', { detail: false }));
+            }}
+          />
         )}
         <PageTransition>
           <Switch>

@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { MagicToolsLayout } from "./components/MagicToolsLayout";
 import { NotebookToolsLayout } from "./components/NotebookToolsLayout";
@@ -138,7 +139,7 @@ export default function ToolsLandingPage() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const { user } = useAuth();
-  const { uiStyle } = usePreferences();
+  const { uiStyle, notebookPreferences } = usePreferences();
 
   const handleToolClick = (tool: Tool) => {
     if (tool.available) {
@@ -221,13 +222,13 @@ export default function ToolsLandingPage() {
             {tools.map((tool) => (
               <Card
                 key={tool.id}
-                className={`
-                  relative overflow-hidden border-2 transition-all duration-300 cursor-pointer
-                  ${tool.available 
+                className={cn(
+                  "relative overflow-hidden border-2 transition-all duration-300 cursor-pointer",
+                  tool.available 
                     ? "hover:border-primary/50 hover:shadow-xl hover:shadow-primary/20" 
-                    : "opacity-60 cursor-not-allowed"
-                  }
-                `}
+                    : "opacity-60 cursor-not-allowed",
+                  uiStyle === "notebook" && notebookPreferences.stickyNotes && "nb-sticky-note"
+                )}
                 onClick={() => handleToolClick(tool)}
               >
                 {/* Gradient Background */}
