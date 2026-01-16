@@ -24,7 +24,8 @@ const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>(
     };
 
     return (
-      <Comp
+      <button
+        type="button"
         className={cn(
           "lg-button",
           variantClasses[variant],
