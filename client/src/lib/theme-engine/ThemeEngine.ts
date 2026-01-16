@@ -1,0 +1,362 @@
+/**
+ * ThemeEngine - Core coordinator for liquid glass seasonal themes
+ * Manages current season, applies CSS variables, enables/disables effects
+ * Integrates with PreferencesContext and maintains effect registry
+ */
+import { ThemeTokens } from './ThemeTokens';
+import { createFallMagicTokens } from './seasons/fall.magic';
+import { createWinterMagicTokens } from './seasons/winter.magic';
+import { createSpringMagicTokens } from './seasons/spring.magic';
+import { createSummerMagicTokens } from './seasons/summer.magic';
+import { ParticlesEffect } from './effects/ParticlesEffect';
+import { FrostOverlayEffect } from './effects/FrostOverlayEffect';
+import { HeatHazeEffect } from './effects/HeatHazeEffect';
+import type { Effect } from './effects/Effect';
+
+export type Season = 'fall' | 'winter' | 'spring' | 'summer';
+export type ThemeMode = 'magic' | 'realistic';
+
+export interface ThemeEngineConfig {
+  container?: HTMLElement;
+  defaultSeason?: Season;
+  mode?: ThemeMode;
+  reducedMotion?: boolean;
+}
+
+export class LiquidGlassThemeEngine {
+  private currentSeason: Season | null = null;
+  private currentMode: ThemeMode = 'magic';
+  private container: HTMLElement;
+  private effects: Map<string, Effect> = new Map();
+  private tokens: ThemeTokens | null = null;
+  private isInitialized: boolean = false;
+  private resizeObserver: ResizeObserver | null = null;
+
+  // Effect instances
+  private particlesEffect: ParticlesEffect | null = null;
+  private frostOverlayEffect: FrostOverlayEffect | null = null;
+  private heatHazeEffect: HeatHazeEffect | null = null;
+
+  constructor(config: ThemeEngineConfig = {}) {
+    this.container = config.container || (typeof document !== 'undefined' ? document.documentElement : null as any);
+    if (config.defaultSeason) {
+      this.currentSeason = config.defaultSeason;
+    }
+    if (config.mode) {
+      this.currentMode = config.mode;
+    }
+  }
+
+  /**
+   * Initialize the theme engine
+   */
+  init(): void {
+    if (this.isInitialized) {
+      return;
+    }
+
+    // Create effect instances
+    this.particlesEffect = new ParticlesEffect();
+    this.frostOverlayEffect = new FrostOverlayEffect();
+    this.heatHazeEffect = new HeatHazeEffect();
+
+    // Register effects
+    this.effects.set('particles', this.particlesEffect);
+    this.effects.set('frost', this.frostOverlayEffect);
+    this.effects.set('heat', this.heatHazeEffect);
+
+    // Mount all effects to container
+    this.effects.forEach((effect) => {
+      if (this.container) {
+        effect.mount(this.container);
+      }
+    });
+
+    // Setup resize observer
+    this.setupResizeObserver();
+
+    // Apply initial season if set
+    if (this.currentSeason) {
+      this.setSeason(this.currentSeason);
+    }
+
+    this.isInitialized = true;
+  }
+
+  /**
+   * Setup resize observer for effects
+   */
+  private setupResizeObserver(): void {
+    if (typeof window === 'undefined' || !window.ResizeObserver) {
+      return;
+    }
+
+    this.resizeObserver = new ResizeObserver(() => {
+      this.effects.forEach((effect) => {
+        effect.resize();
+      });
+    });
+
+    if (this.container) {
+      this.resizeObserver.observe(this.container);
+    }
+
+    // Also listen to window resize for canvas effects
+    if (typeof window !== 'undefined') {
+      const resizeHandler = () => {
+        this.effects.forEach((effect) => {
+          effect.resize();
+        });
+      };
+      window.addEventListener('resize', resizeHandler);
+      (this as any)._resizeHandler = resizeHandler;
+    }
+  }
+
+  /**
+   * Set the current season (fall, winter, spring, summer)
+   */
+  setSeason(seasonName: Season): void {
+    this.currentSeason = seasonName;
+
+    // Get tokens for season
+    let tokens: ThemeTokens;
+    switch (seasonName) {
+      case 'fall':
+        tokens = createFallMagicTokens();
+        break;
+      case 'winter':
+        tokens = createWinterMagicTokens();
+        break;
+      case 'spring':
+        tokens = createSpringMagicTokens();
+        break;
+      case 'summer':
+        tokens = createSummerMagicTokens();
+        break;
+      default:
+        throw new Error(`Unknown season: ${seasonName}`);
+    }
+
+    this.tokens = tokens;
+
+    // Apply tokens to root element
+    const root = typeof document !== 'undefined' ? document.documentElement : null;
+    if (root) {
+      tokens.applyToRoot(root);
+
+      // Set data attributes
+      root.dataset.lgSeason = seasonName;
+      root.dataset.lgMode = this.currentMode;
+    }
+
+    // Stop all effects first
+    this.stopAllEffects();
+
+    // Start appropriate effects for season
+    this.startSeasonalEffects(seasonName);
+
+    // Persist to localStorage
+    this.persistSeason();
+  }
+
+  /**
+   * Start effects appropriate for the season
+   */
+  private startSeasonalEffects(season: Season): void {
+    if (!this.isInitialized) {
+      this.init();
+    }
+
+    // Start particles effect based on season
+    if (this.particlesEffect) {
+      let particleType: 'leaves' | 'snow' | 'petals' | 'light' | 'none';
+      let density: 'low' | 'medium' | 'high' = 'medium';
+
+      switch (season) {
+        case 'fall':
+          particleType = 'leaves';
+          break;
+        case 'winter':
+          particleType = 'snow';
+          density = 'medium';
+          break;
+        case 'spring':
+          particleType = 'petals';
+          break;
+        case 'summer':
+          particleType = 'light';
+          break;
+        default:
+          particleType = 'none';
+      }
+
+      this.particlesEffect.initializeParticles(particleType, density);
+      this.particlesEffect.start();
+    }
+
+    // Start winter-specific effects
+    if (season === 'winter' && this.frostOverlayEffect) {
+      this.frostOverlayEffect.start();
+    }
+
+    // Start summer-specific effects
+    if (season === 'summer' && this.heatHazeEffect) {
+      this.heatHazeEffect.start();
+    }
+  }
+
+  /**
+   * Stop all effects
+   */
+  private stopAllEffects(): void {
+    this.effects.forEach((effect) => {
+      effect.stop();
+    });
+  }
+
+  /**
+   * Set theme mode (magic or realistic)
+   */
+  setMode(mode: ThemeMode): void {
+    this.currentMode = mode;
+
+    const root = typeof document !== 'undefined' ? document.documentElement : null;
+    if (root) {
+      root.dataset.lgMode = mode;
+    }
+
+    // Re-apply season to update mode
+    if (this.currentSeason) {
+      this.setSeason(this.currentSeason);
+    }
+  }
+
+  /**
+   * Get current season
+   */
+  getCurrentSeason(): Season | null {
+    return this.currentSeason;
+  }
+
+  /**
+   * Get current mode
+   */
+  getCurrentMode(): ThemeMode {
+    return this.currentMode;
+  }
+
+  /**
+   * Get effect instance by name
+   */
+  getEffect(name: string): Effect | undefined {
+    return this.effects.get(name);
+  }
+
+  /**
+   * Get particles effect (for FPS monitoring)
+   */
+  getParticlesEffect(): ParticlesEffect | null {
+    return this.particlesEffect;
+  }
+
+  /**
+   * Persist season to localStorage
+   */
+  private persistSeason(): void {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return;
+    }
+
+    try {
+      localStorage.setItem('lg-season', this.currentSeason || '');
+      localStorage.setItem('lg-mode', this.currentMode);
+    } catch (e) {
+      // Ignore localStorage errors
+    }
+  }
+
+  /**
+   * Load season from localStorage
+   */
+  loadPersistedSeason(): Season | null {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return null;
+    }
+
+    try {
+      const season = localStorage.getItem('lg-season') as Season | null;
+      const mode = localStorage.getItem('lg-mode') as ThemeMode | null;
+
+      if (season && ['fall', 'winter', 'spring', 'summer'].includes(season)) {
+        this.currentSeason = season;
+      }
+      if (mode && ['magic', 'realistic'].includes(mode)) {
+        this.currentMode = mode;
+      }
+
+      return this.currentSeason;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /**
+   * Destroy the theme engine and cleanup
+   */
+  destroy(): void {
+    // Stop all effects
+    this.stopAllEffects();
+
+    // Destroy all effects
+    this.effects.forEach((effect) => {
+      effect.destroy();
+    });
+    this.effects.clear();
+
+    // Cleanup resize observer
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+
+    // Cleanup resize handler
+    if (typeof window !== 'undefined') {
+      const handler = (this as any)._resizeHandler;
+      if (handler) {
+        window.removeEventListener('resize', handler);
+        delete (this as any)._resizeHandler;
+      }
+    }
+
+    // Clear effects references
+    this.particlesEffect = null;
+    this.frostOverlayEffect = null;
+    this.heatHazeEffect = null;
+    this.tokens = null;
+    this.isInitialized = false;
+  }
+}
+
+// Singleton instance (optional - can be created per-application)
+let themeEngineInstance: LiquidGlassThemeEngine | null = null;
+
+/**
+ * Get or create singleton theme engine instance
+ */
+export function getThemeEngine(config?: ThemeEngineConfig): LiquidGlassThemeEngine {
+  if (!themeEngineInstance) {
+    themeEngineInstance = new LiquidGlassThemeEngine(config);
+  }
+  return themeEngineInstance;
+}
+
+/**
+ * Reset singleton instance (useful for testing)
+ */
+export function resetThemeEngine(): void {
+  if (themeEngineInstance) {
+    themeEngineInstance.destroy();
+    themeEngineInstance = null;
+  }
+}

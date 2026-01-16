@@ -92,6 +92,9 @@ let createGlassStyleManager: ((style: UIStyle) => import("@/lib/ui-styles/glass/
 // Track current style manager for cleanup
 let currentStyleManager: import("@/lib/ui-styles/glass/GlassStyleManager").GlassStyleManager | null = null;
 
+// Import ThemeEngine for seasonal glass themes
+let themeEngine: import("@/lib/theme-engine/ThemeEngine").LiquidGlassThemeEngine | null = null;
+
 // Lazy load factory to avoid circular dependencies
 function getGlassStyleManager(style: UIStyle) {
   if (!createGlassStyleManager) {
@@ -106,6 +109,40 @@ function getGlassStyleManager(style: UIStyle) {
   return createGlassStyleManager ? createGlassStyleManager(style) : null;
 }
 
+// Lazy load ThemeEngine
+function getThemeEngine(): import("@/lib/theme-engine/ThemeEngine").LiquidGlassThemeEngine | null {
+  if (!themeEngine) {
+    try {
+      const { getThemeEngine: createThemeEngine } = require("@/lib/theme-engine/ThemeEngine");
+      themeEngine = createThemeEngine();
+      // Initialize if not already done
+      if (!themeEngine.getCurrentSeason()) {
+        themeEngine.init();
+      }
+    } catch (error) {
+      console.warn("Failed to load ThemeEngine:", error);
+      return null;
+    }
+  }
+  return themeEngine;
+}
+
+// Map UIStyle to Season for seasonal variants
+function uiStyleToSeason(style: UIStyle): import("@/lib/theme-engine/ThemeEngine").Season | null {
+  switch (style) {
+    case "amber-drift":
+      return "fall";
+    case "frosted-silence":
+      return "winter";
+    case "petal-bloom":
+      return "spring";
+    case "solar-wave":
+      return "summer";
+    default:
+      return null;
+  }
+}
+
 function applyUIStyle(style: UIStyle, isDarkParam: boolean = false) {
   const root = document.documentElement;
   const isDark = isDarkParam || root.classList.contains("dark");
@@ -115,25 +152,65 @@ function applyUIStyle(style: UIStyle, isDarkParam: boolean = false) {
                        style === "frosted-silence" || style === "petal-bloom" || 
                        style === "solar-wave";
   
+  // Check if this is a seasonal variant that should use ThemeEngine
+  const season = uiStyleToSeason(style);
+  const isSeasonalTheme = season !== null;
+  
+  // Clean up old style manager if switching away from glass styles
   if (!isGlassStyle && currentStyleManager) {
     currentStyleManager.removeStyle(root);
     currentStyleManager = null;
   }
   
-  // Handle glass styles using style manager
-  if (isGlassStyle) {
+  // Destroy ThemeEngine if switching away from seasonal themes
+  if (!isSeasonalTheme && themeEngine) {
+    themeEngine.destroy();
+    themeEngine = null;
+  }
+  
+  // Handle seasonal glass themes using ThemeEngine (new system)
+  if (isSeasonalTheme && season) {
     // Remove notebook style if active
     root.classList.remove("notebook-style");
     root.style.removeProperty("--font-display");
     root.style.removeProperty("--font-body");
     root.style.removeProperty("--font-sans");
     
+    // Clean up old manager if exists
+    if (currentStyleManager) {
+      currentStyleManager.removeStyle(root);
+      currentStyleManager = null;
+    }
+    
+    // Use ThemeEngine for seasonal themes
+    const engine = getThemeEngine();
+    if (engine) {
+      engine.setSeason(season);
+      engine.setMode("magic"); // Default to magic mode for now
+      return;
+    }
+  }
+  
+  // Handle non-seasonal glass styles using old GlassStyleManager (backward compatibility)
+  if (isGlassStyle && !isSeasonalTheme) {
+    // Remove notebook style if active
+    root.classList.remove("notebook-style");
+    root.style.removeProperty("--font-display");
+    root.style.removeProperty("--font-body");
+    root.style.removeProperty("--font-sans");
+    
+    // Clean up ThemeEngine if exists
+    if (themeEngine) {
+      themeEngine.destroy();
+      themeEngine = null;
+    }
+    
     // Clean up previous manager if switching between glass styles
     if (currentStyleManager) {
       currentStyleManager.removeStyle(root);
     }
     
-    // Apply glass style using manager
+    // Apply glass style using old manager (for "liquidglass" style)
     const manager = getGlassStyleManager(style);
     if (manager) {
       currentStyleManager = manager;

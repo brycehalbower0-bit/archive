@@ -459,6 +459,137 @@
 }
 
 /* ============================================================================
+   Liquid Glass UI System - Theme Engine Support
+   ============================================================================ */
+
+/* Data attribute selectors for ThemeEngine */
+[data-lg-season="fall"],
+[data-lg-season="winter"],
+[data-lg-season="spring"],
+[data-lg-season="summer"] {
+  /* Ensure base liquid glass styles are applied */
+  --glass-blur: var(--lg-blur, 20px);
+  --glass-opacity: var(--lg-opacity, 0.85);
+  --glass-primary: var(--lg-primary, var(--glass-primary));
+  --glass-secondary: var(--lg-secondary, var(--glass-secondary));
+  --glass-accent: var(--lg-accent, var(--glass-accent));
+  --glass-muted: var(--lg-muted, var(--glass-muted));
+  --glass-highlight: var(--lg-highlight, var(--glass-highlight));
+}
+
+/* Fall season styles */
+[data-lg-season="fall"] {
+  /* Fall-specific overrides if needed */
+}
+
+[data-lg-season="fall"].amber-drift {
+  /* Apply existing amber-drift class styles */
+}
+
+/* Winter season styles */
+[data-lg-season="winter"] {
+  /* Winter-specific overrides if needed */
+}
+
+[data-lg-season="winter"].frosted-silence {
+  /* Apply existing frosted-silence class styles */
+}
+
+/* Spring season styles */
+[data-lg-season="spring"] {
+  /* Spring-specific overrides if needed */
+}
+
+[data-lg-season="spring"].petal-bloom {
+  /* Apply existing petal-bloom class styles */
+}
+
+/* Summer season styles */
+[data-lg-season="summer"] {
+  /* Summer-specific overrides if needed */
+}
+
+[data-lg-season="summer"].solar-wave {
+  /* Apply existing solar-wave class styles */
+}
+
+/* Theme mode support */
+[data-lg-mode="magic"] {
+  /* Magic mode enhancements */
+}
+
+[data-lg-mode="realistic"] {
+  /* Realistic mode (future implementation) */
+}
+
+/* Particle canvas styling */
+.lg-particles-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  will-change: transform;
+}
+
+/* Frost overlay styling */
+.lg-frost-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.lg-frost-noise {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.25;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+/* Heat haze overlay styling */
+.lg-heat-haze-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, opacity;
+}
+
+/* Glass card and button classes */
+.lg-glass-card {
+  background: rgba(255, 255, 255, var(--lg-opacity, 0.85));
+  backdrop-filter: blur(var(--lg-blur, 20px)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--lg-blur, 20px)) saturate(180%);
+  border: 1px solid var(--lg-border-glow, rgba(255, 255, 255, 0.2));
+  box-shadow: 
+    0 8px 32px rgba(0, 0, 0, 0.1),
+    0 2px 8px rgba(0, 0, 0, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+
+.lg-glass-button {
+  backdrop-filter: blur(var(--lg-blur, 20px)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--lg-blur, 20px)) saturate(150%);
+  border-color: var(--lg-border-glow, rgba(255, 255, 255, 0.2));
+}
+
+/* Shimmer animation */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* ============================================================================
    Liquid Glass UI System
    ============================================================================ */
 
