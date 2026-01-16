@@ -121,8 +121,8 @@ function getThemeEngine(): import("@/lib/theme-engine/ThemeEngine").LiquidGlassT
     }
   }
   // Always ensure engine is initialized before use
-  // Check if effects root exists to determine if init has been called
-  if (themeEngine && typeof document !== 'undefined' && !document.getElementById('lg-effects-root')) {
+  // Check both isInitialized flag and effects root existence
+  if (themeEngine && !themeEngine.getIsInitialized()) {
     themeEngine.init();
   }
   return themeEngine;
@@ -187,13 +187,14 @@ function applyUIStyle(style: UIStyle, isDarkParam: boolean = false) {
     const engine = getThemeEngine();
     if (engine) {
       // Ensure engine is initialized before setting season
-      // Check if effects root exists to determine if init has been called
-      if (typeof document !== 'undefined' && !document.getElementById('lg-effects-root')) {
+      if (!engine.getIsInitialized()) {
         engine.init();
       }
       engine.setSeason(season);
       engine.setMode("magic"); // Default to magic mode for now
       return;
+    } else {
+      console.error('[PreferencesContext] ThemeEngine is null - cannot apply seasonal theme:', season);
     }
   }
   

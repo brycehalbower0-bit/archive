@@ -291,6 +291,13 @@ export class LiquidGlassThemeEngine {
   }
 
   /**
+   * Check if engine is initialized
+   */
+  getIsInitialized(): boolean {
+    return this.isInitialized;
+  }
+
+  /**
    * Persist season to localStorage
    */
   private persistSeason(): void {
