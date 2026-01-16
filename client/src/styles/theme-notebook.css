@@ -5,33 +5,33 @@
 /* Base tokens - scoped to html.theme-notebook */
 html.theme-notebook {
   /* Paper surfaces */
-  --nb-bg: hsl(42, 30%, 96%);
-  --nb-surface: hsl(42, 35%, 98%);
-  --nb-surface-2: hsl(42, 40%, 99%);
-  --nb-border: hsl(42, 20%, 85%);
+  --nb-bg: hsl(55 15% 92%);
+  --nb-surface: hsl(55 18% 95%);
+  --nb-surface-2: hsl(52 14% 90%);
+  --nb-border: hsl(40 12% 80%);
   
   /* Ink colors */
-  --nb-ink: hsl(25, 20%, 20%);
-  --nb-ink-muted: hsl(25, 15%, 50%);
+  --nb-ink: hsl(30 15% 18%);
+  --nb-ink-muted: hsl(30 10% 38%);
   
   /* Accents */
-  --nb-accent: hsl(45, 90%, 65%); /* Sticky note yellow */
-  --nb-accent-2: hsl(30, 70%, 50%); /* Pen color */
+  --nb-accent: hsl(48 90% 75%);
+  --nb-accent-2: hsl(25 70% 55%);
   
   /* Shadows (paper stack) */
-  --nb-shadow-0: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --nb-shadow-1: 0 2px 4px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --nb-shadow-2: 0 4px 8px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.06);
+  --nb-shadow-0: 0 1px 1px hsl(30 20% 20% / 0.08);
+  --nb-shadow-1: 0 3px 6px hsl(30 20% 20% / 0.12);
+  --nb-shadow-2: 0 8px 16px hsl(30 20% 20% / 0.16);
   
   /* Layout */
   --nb-radius: 8px;
-  --nb-line: rgba(0, 0, 0, 0.08);
-  --nb-dot: rgba(0, 0, 0, 0.12);
-  --nb-margin: hsl(0, 70%, 60%);
+  --nb-line: hsl(210 25% 70% / 0.45);
+  --nb-dot: hsl(210 15% 60% / 0.35);
+  --nb-margin: hsl(355 65% 65% / 0.6);
   
   /* Effects */
   --nb-grain-opacity: 0.15;
-  --nb-focus-ring: rgba(30, 70%, 50%, 0.4);
+  --nb-focus-ring: hsl(210 90% 60% / 0.6);
   
   /* Line spacing */
   --nb-line-height: 32px;
@@ -42,37 +42,57 @@ html.theme-notebook {
   --nb-tape-color-start: hsl(35, 45%, 75%);
   --nb-tape-color-end: hsl(35, 40%, 70%);
   --nb-pasted-offset: 2px;
+
+  /* Override Tailwind default variables so components use notebook colors */
+  --background: var(--nb-bg);
+  --foreground: var(--nb-ink);
+  --card: var(--nb-surface);
+  --card-foreground: var(--nb-ink);
+  --card-border: var(--nb-border);
+  --muted: var(--nb-surface-2);
+  --muted-foreground: var(--nb-ink-muted);
+  --border: var(--nb-border);
 }
 
 /* Dark mode (night notebook) */
 html.theme-notebook.dark {
-  --nb-bg: hsl(25, 20%, 12%);
-  --nb-surface: hsl(25, 25%, 15%);
-  --nb-surface-2: hsl(25, 30%, 18%);
-  --nb-border: hsl(25, 20%, 25%);
+  --nb-bg: hsl(35 25% 25%);
+  --nb-surface: hsl(35 22% 28%);
+  --nb-surface-2: hsl(35 20% 22%);
+  --nb-border: hsl(35 15% 35%);
   
-  --nb-ink: hsl(42, 30%, 88%);
-  --nb-ink-muted: hsl(42, 20%, 65%);
+  --nb-ink: hsl(40 20% 88%);
+  --nb-ink-muted: hsl(40 10% 65%);
   
-  --nb-accent: hsl(45, 60%, 50%);
-  --nb-accent-2: hsl(30, 50%, 45%);
+  --nb-accent: hsl(45 70% 55%);
+  --nb-accent-2: hsl(25 60% 60%);
   
-  --nb-shadow-0: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --nb-shadow-1: 0 2px 4px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.2);
-  --nb-shadow-2: 0 4px 8px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.3);
+  --nb-shadow-0: 0 1px 1px hsl(30 50% 5% / 0.4);
+  --nb-shadow-1: 0 4px 10px hsl(30 50% 5% / 0.5);
+  --nb-shadow-2: 0 10px 24px hsl(30 50% 5% / 0.6);
   
-  --nb-line: rgba(255, 255, 255, 0.08);
-  --nb-dot: rgba(255, 255, 255, 0.12);
-  --nb-margin: hsl(0, 60%, 50%);
+  --nb-line: hsl(210 20% 55% / 0.25);
+  --nb-dot: hsl(210 15% 50% / 0.22);
+  --nb-margin: hsl(5 60% 60% / 0.45);
   
   --nb-grain-opacity: 0.08;
-  --nb-focus-ring: rgba(30, 50%, 45%, 0.5);
+  --nb-focus-ring: hsl(210 80% 70% / 0.7);
   
   /* Scrapbook effects (dark mode) */
   --nb-scrapbook-shadow: 0 3px 8px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3), inset 0 -1px 2px rgba(0, 0, 0, 0.2);
   --nb-photo-corner-color: hsl(42, 10%, 40%);
   --nb-tape-color-start: hsl(35, 30%, 45%);
   --nb-tape-color-end: hsl(35, 25%, 40%);
+
+  /* Override Tailwind dark mode defaults */
+  --background: var(--nb-bg);
+  --foreground: var(--nb-ink);
+  --card: var(--nb-surface);
+  --card-foreground: var(--nb-ink);
+  --card-border: var(--nb-border);
+  --muted: var(--nb-surface-2);
+  --muted-foreground: var(--nb-ink-muted);
+  --border: var(--nb-border);
 }
 
 /* ============================================================================
@@ -429,18 +449,7 @@ html.theme-notebook .nb-pasted.shadcn-card {
 }
 
 /* Apply scrapbook effects to game components when notebook theme is active */
-/* Note: These are just aliases - components should use the classes directly */
-html.theme-notebook .nb-pasted-card {
-  /* Same styles as .nb-pasted - use .nb-pasted directly instead */
-}
-
-html.theme-notebook .nb-taped-card {
-  /* Same styles as .nb-taped - use .nb-taped directly instead */
-}
-
-html.theme-notebook .nb-photo-card {
-  /* Same styles as .nb-photo-corner - use .nb-photo-corner directly instead */
-}
+/* Note: Components should use the classes (.nb-pasted, .nb-taped, .nb-photo-corner) directly */
 
 /* ============================================================================
    Sticky Note Styling for Tool Cards
