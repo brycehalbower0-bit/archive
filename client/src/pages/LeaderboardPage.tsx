@@ -124,7 +124,7 @@ export default function LeaderboardPage() {
   const getRankIcon = (rank: number | undefined) => {
     if (!rank) return null;
     if (rank === 1) return <Crown className="h-5 w-5 text-yellow-500" />;
-    if (rank === 2) return <Medal className="h-5 w-5 text-gray-400" />;
+    if (rank === 2) return <Medal className="h-5 w-5 text-muted-foreground" />;
     if (rank === 3) return <Medal className="h-5 w-5 text-orange-400" />;
     return null;
   };
@@ -322,7 +322,7 @@ export default function LeaderboardPage() {
                               </p>
                             </div>
                             <div className="flex items-center gap-2 mt-1">
-                              <Badge className={difficultyColors[entry.difficulty] || 'bg-gray-500'}>
+                              <Badge className={difficultyColors[entry.difficulty] || 'bg-muted'}>
                                 {entry.difficulty}
                               </Badge>
                               <span className="text-sm text-muted-foreground">

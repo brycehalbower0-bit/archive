@@ -270,7 +270,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-slate-50 to-slate-100 dark:from-background dark:to-slate-900/50 p-4 sm:p-8 font-sans">
+    <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-muted/50 dark:from-background dark:via-muted/20 dark:to-muted/30 p-4 sm:p-8 font-sans">
       <div className="max-w-7xl mx-auto space-y-8">
         
         {/* Header Section */}
