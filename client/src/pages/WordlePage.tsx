@@ -127,14 +127,8 @@ export default function WordlePage() {
   };
 
   return (
-    <div className={cn(
-      "min-h-screen bg-background p-4 sm:p-8",
-      uiStyle === "notebook" && "notebook-paper-page"
-    )}>
-      <div className={cn(
-        "max-w-4xl mx-auto space-y-6",
-        uiStyle === "notebook" && "notebook-ruled notebook-shadow rounded-xl p-6 bg-card"
-      )}>
+    <div className="min-h-screen bg-background p-4 sm:p-8">
+      <div className="max-w-4xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
@@ -151,7 +145,7 @@ export default function WordlePage() {
         {/* Stats */}
         {gameStats && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Card className={cn(uiStyle === "notebook" && "notebook-shadow")}>
+            <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">Games Played</CardTitle>
               </CardHeader>
@@ -159,7 +153,7 @@ export default function WordlePage() {
                 <div className="text-2xl font-bold">{gameStats.totalGames}</div>
               </CardContent>
             </Card>
-            <Card className={cn(uiStyle === "notebook" && "notebook-shadow")}>
+            <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
                   <Flame className="h-4 w-4" />
@@ -170,7 +164,7 @@ export default function WordlePage() {
                 <div className="text-2xl font-bold">{gameStats.currentStreak}</div>
               </CardContent>
             </Card>
-            <Card className={cn(uiStyle === "notebook" && "notebook-shadow")}>
+            <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
                   <Trophy className="h-4 w-4" />
@@ -181,7 +175,7 @@ export default function WordlePage() {
                 <div className="text-2xl font-bold">{gameStats.maxStreak}</div>
               </CardContent>
             </Card>
-            <Card className={cn(uiStyle === "notebook" && "notebook-shadow")}>
+            <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">Win Rate</CardTitle>
               </CardHeader>
@@ -198,7 +192,7 @@ export default function WordlePage() {
 
         {/* Settings Panel */}
         <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
-          <Card className={cn(uiStyle === "notebook" && "notebook-shadow notebook-border")}>
+          <Card>
             <CollapsibleTrigger className="w-full">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="flex items-center gap-2">
@@ -262,7 +256,7 @@ export default function WordlePage() {
         {!session && (
           <div className="grid md:grid-cols-2 gap-6">
             {/* Daily Mode */}
-            <Card className={cn(uiStyle === "notebook" && "notebook-shadow notebook-border")}>
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Target className="h-5 w-5" />
@@ -286,7 +280,7 @@ export default function WordlePage() {
             </Card>
 
             {/* Practice Mode */}
-            <Card className={cn(uiStyle === "notebook" && "notebook-shadow notebook-border")}>
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Target className="h-5 w-5" />
@@ -314,7 +308,7 @@ export default function WordlePage() {
 
         {/* Game Component */}
         {session && (
-          <Card className={cn(uiStyle === "notebook" && "notebook-shadow notebook-border")}>
+          <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle>
@@ -330,7 +324,7 @@ export default function WordlePage() {
                 )}
               </div>
             </CardHeader>
-            <CardContent className={cn(uiStyle === "notebook" && "relative z-10")}>
+            <CardContent>
               <WordleGame 
                 session={session} 
                 onMove={handleMove}

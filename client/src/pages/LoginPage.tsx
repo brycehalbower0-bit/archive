@@ -169,10 +169,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-      <Card className={cn(
-        "w-full max-w-md",
-        uiStyle === "notebook" && "notebook-shadow"
-      )}>
+      <Card className="w-full max-w-md">
         <CardHeader className="text-center space-y-2">
           <div className="flex justify-center">
             <div className="p-3 rounded-full bg-primary/10">

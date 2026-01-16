@@ -115,14 +115,8 @@ export default function MemoryGamePage() {
   };
 
   return (
-    <div className={cn(
-      "min-h-screen bg-background p-4 sm:p-8",
-      uiStyle === "notebook" && "notebook-paper-page"
-    )}>
-      <div className={cn(
-        "max-w-4xl mx-auto space-y-6",
-        uiStyle === "notebook" && "notebook-ruled notebook-shadow rounded-xl p-6 bg-card"
-      )}>
+    <div className="min-h-screen bg-background p-4 sm:p-8">
+      <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
             <ArrowLeft className="h-4 w-4" />
@@ -137,15 +131,15 @@ export default function MemoryGamePage() {
 
         {gameStats && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Card className={cn(uiStyle === "notebook" && "notebook-shadow")}><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Games Played</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.totalGames}</div></CardContent></Card>
-            <Card className={cn(uiStyle === "notebook" && "notebook-shadow")}><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1"><Flame className="h-4 w-4" />Current Streak</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.currentStreak}</div></CardContent></Card>
-            <Card className={cn(uiStyle === "notebook" && "notebook-shadow")}><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1"><Trophy className="h-4 w-4" />Max Streak</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.maxStreak}</div></CardContent></Card>
-            <Card className={cn(uiStyle === "notebook" && "notebook-shadow")}><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Win Rate</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.totalGames > 0 ? Math.round((gameStats.gamesWon / gameStats.totalGames) * 100) : 0}%</div></CardContent></Card>
+            <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Games Played</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.totalGames}</div></CardContent></Card>
+            <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1"><Flame className="h-4 w-4" />Current Streak</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.currentStreak}</div></CardContent></Card>
+            <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1"><Trophy className="h-4 w-4" />Max Streak</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.maxStreak}</div></CardContent></Card>
+            <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Win Rate</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.totalGames > 0 ? Math.round((gameStats.gamesWon / gameStats.totalGames) * 100) : 0}%</div></CardContent></Card>
           </div>
         )}
 
         <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
-          <Card className={cn(uiStyle === "notebook" && "notebook-shadow notebook-border")}>
+          <Card>
             <CollapsibleTrigger className="w-full">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="flex items-center gap-2">
@@ -203,11 +197,11 @@ export default function MemoryGamePage() {
 
         {!session && (
           <div className="grid md:grid-cols-2 gap-6">
-            <Card className={cn(uiStyle === "notebook" && "notebook-shadow notebook-border")}>
+            <Card>
               <CardHeader><CardTitle className="flex items-center gap-2"><Target className="h-5 w-5" />Daily Puzzle</CardTitle><CardDescription>Play today's unique puzzle.</CardDescription></CardHeader>
               <CardContent><Button className="w-full" size="lg" onClick={() => handleStartGame('daily')} disabled={startGame.isPending}><Play className="h-4 w-4 mr-2" />Play Daily</Button></CardContent>
             </Card>
-            <Card className={cn(uiStyle === "notebook" && "notebook-shadow notebook-border")}>
+            <Card>
               <CardHeader><CardTitle className="flex items-center gap-2"><Target className="h-5 w-5" />Practice Mode</CardTitle><CardDescription>Practice with unlimited puzzles.</CardDescription></CardHeader>
               <CardContent><Button className="w-full" size="lg" variant="outline" onClick={() => handleStartGame('practice')} disabled={startGame.isPending}><Play className="h-4 w-4 mr-2" />Start Practice</Button></CardContent>
             </Card>
@@ -215,7 +209,7 @@ export default function MemoryGamePage() {
         )}
 
         {session && (
-          <Card className={cn(uiStyle === "notebook" && "notebook-shadow notebook-border")}>
+          <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle>
