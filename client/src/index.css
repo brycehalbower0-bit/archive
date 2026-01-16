@@ -1329,13 +1329,18 @@
 
 /* Auto-apply glass styles to Card components based on UI style */
 .liquidglass-style [class*="shadcn-card"],
+.liquidglass-style .bg-card,
 .amber-drift [class*="shadcn-card"],
+.amber-drift .bg-card,
 .frosted-silence [class*="shadcn-card"],
+.frosted-silence .bg-card,
 .petal-bloom [class*="shadcn-card"],
-.solar-wave [class*="shadcn-card"] {
-  background: rgba(255, 255, 255, var(--glass-opacity));
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+.petal-bloom .bg-card,
+.solar-wave [class*="shadcn-card"],
+.solar-wave .bg-card {
+  background: rgba(255, 255, 255, var(--glass-opacity, 0.85));
+  backdrop-filter: blur(var(--glass-blur, 20px)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 20px)) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.2);
   box-shadow: 
     0 8px 32px rgba(0, 0, 0, 0.1),

@@ -31,6 +31,7 @@ export class LiquidGlassThemeEngine {
   private tokens: ThemeTokens | null = null;
   private isInitialized: boolean = false;
   private resizeObserver: ResizeObserver | null = null;
+  private effectsRoot: HTMLElement | null = null;
 
   // Effect instances
   private particlesEffect: ParticlesEffect | null = null;
@@ -55,6 +56,17 @@ export class LiquidGlassThemeEngine {
       return;
     }
 
+    // Create effects root container
+    if (typeof document !== 'undefined') {
+      this.effectsRoot = document.createElement('div');
+      this.effectsRoot.id = 'lg-effects-root';
+      this.effectsRoot.style.position = 'fixed';
+      this.effectsRoot.style.inset = '0';
+      this.effectsRoot.style.pointerEvents = 'none';
+      this.effectsRoot.style.zIndex = '1';
+      document.body.appendChild(this.effectsRoot);
+    }
+
     // Create effect instances
     this.particlesEffect = new ParticlesEffect();
     this.frostOverlayEffect = new FrostOverlayEffect();
@@ -65,10 +77,10 @@ export class LiquidGlassThemeEngine {
     this.effects.set('frost', this.frostOverlayEffect);
     this.effects.set('heat', this.heatHazeEffect);
 
-    // Mount all effects to container
+    // Mount all effects to effectsRoot instead of container
     this.effects.forEach((effect) => {
-      if (this.container) {
-        effect.mount(this.container);
+      if (this.effectsRoot) {
+        effect.mount(this.effectsRoot);
       }
     });
 
@@ -97,7 +109,10 @@ export class LiquidGlassThemeEngine {
       });
     });
 
-    if (this.container) {
+    // Observe effectsRoot instead of container for better layering
+    if (this.effectsRoot) {
+      this.resizeObserver.observe(this.effectsRoot);
+    } else if (this.container) {
       this.resizeObserver.observe(this.container);
     }
 
@@ -143,9 +158,24 @@ export class LiquidGlassThemeEngine {
     // Apply tokens to root element
     const root = typeof document !== 'undefined' ? document.documentElement : null;
     if (root) {
-      tokens.applyToRoot(root);
+      // Add base liquid glass class
+      root.classList.add('liquidglass-style');
+      
+      // Remove all season classes
+      const seasonClasses = ['amber-drift', 'frosted-silence', 'petal-bloom', 'solar-wave'];
+      seasonClasses.forEach(cls => root.classList.remove(cls));
+      
+      // Add current season class
+      const seasonClassMap: Record<Season, string> = {
+        fall: 'amber-drift',
+        winter: 'frosted-silence',
+        spring: 'petal-bloom',
+        summer: 'solar-wave'
+      };
+      root.classList.add(seasonClassMap[seasonName]);
 
-      // Set data attributes
+      // Apply tokens and data attributes
+      tokens.applyToRoot(root);
       root.dataset.lgSeason = seasonName;
       root.dataset.lgMode = this.currentMode;
     }
@@ -327,6 +357,22 @@ export class LiquidGlassThemeEngine {
         window.removeEventListener('resize', handler);
         delete (this as any)._resizeHandler;
       }
+    }
+
+    // Remove effects root container
+    if (this.effectsRoot && this.effectsRoot.parentNode) {
+      this.effectsRoot.parentNode.removeChild(this.effectsRoot);
+    }
+    this.effectsRoot = null;
+
+    // Remove CSS classes and data attributes from root
+    const root = typeof document !== 'undefined' ? document.documentElement : null;
+    if (root) {
+      root.classList.remove('liquidglass-style');
+      const seasonClasses = ['amber-drift', 'frosted-silence', 'petal-bloom', 'solar-wave'];
+      seasonClasses.forEach(cls => root.classList.remove(cls));
+      delete root.dataset.lgSeason;
+      delete root.dataset.lgMode;
     }
 
     // Clear effects references

@@ -195,7 +195,8 @@ export class ParticlesEffect extends Effect {
     this.canvas.width = rect.width * dpr;
     this.canvas.height = rect.height * dpr;
     
-    // Scale context to match devicePixelRatio
+    // Reset transform before scaling (prevents compounding scale issues)
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.ctx.scale(dpr, dpr);
   }
 

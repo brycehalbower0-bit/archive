@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ToolSettingsProvider } from "@/contexts/ToolSettingsContext";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { PageTransition } from "@/components/animations/PageTransition";
+import { ThemeInspector } from "@/lib/theme-engine/ThemeInspector";
 import Dashboard from "@/pages/Dashboard";
 import LoginPage from "@/pages/LoginPage";
 import ItemDetailPage from "@/pages/ItemDetailPage";
@@ -168,6 +169,7 @@ function AppContent() {
             </PageTransition>
           </div>
           <Toaster />
+          <ThemeInspector />
         </TooltipProvider>
       </ToolSettingsProvider>
     </PreferencesProvider>
