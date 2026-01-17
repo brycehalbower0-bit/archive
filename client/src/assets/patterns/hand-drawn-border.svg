@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="8" viewBox="0 0 200 8">
+  <defs>
+    <filter id="borderBlur">
+      <feGaussianBlur stdDeviation="0.3"/>
+    </filter>
+  </defs>
+  <!-- Hand-drawn wavy line -->
+  <path d="M0,4 Q5,2 10,4 T20,4 T30,3.5 T40,4 T50,4.5 T60,4 T70,3.5 T80,4 T90,4.5 T100,4
+           T110,3.5 T120,4 T130,4.5 T140,4 T150,3.5 T160,4 T170,4.5 T180,4 T190,3.5 T200,4"
+        stroke="rgba(0,0,0,0.2)"
+        stroke-width="1.5"
+        fill="none"
+        filter="url(#borderBlur)"/>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="8" viewBox="0 0 200 8">
+  <defs>
+    <filter id="creaseGrain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <!-- Main crease line with slight variation -->
+  <path d="M0,4 Q20,3.5 40,4 T80,4 T120,4 T160,4 T200,4" 
+        stroke="rgba(0,0,0,0.15)" 
+        stroke-width="1.5" 
+        fill="none" 
+        filter="url(#creaseGrain)"/>
+  <!-- Subtle highlight on crease -->
+  <path d="M0,3.5 Q20,3 40,3.5 T80,3.5 T120,3.5 T160,3.5 T200,3.5" 
+        stroke="rgba(255,255,255,0.3)" 
+        stroke-width="0.5" 
+        fill="none"/>
+  <!-- Shadow below crease -->
+  <path d="M0,4.5 Q20,4 40,4.5 T80,4.5 T120,4.5 T160,4.5 T200,4.5" 
+        stroke="rgba(0,0,0,0.08)" 
+        stroke-width="1" 
+        fill="none"/>
+</svg>

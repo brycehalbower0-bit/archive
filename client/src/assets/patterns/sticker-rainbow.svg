@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50">
+  <!-- Rainbow sticker -->
+  <defs>
+    <filter id="stickerGrain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <!-- Rainbow arc -->
+  <path d="M5,35 Q25,10 45,35" stroke="hsl(355, 70%, 60%)" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M8,35 Q25,15 42,35" stroke="hsl(25, 70%, 60%)" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M11,35 Q25,20 39,35" stroke="hsl(48, 80%, 65%)" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M14,35 Q25,25 36,35" stroke="hsl(142, 60%, 55%)" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M17,35 Q25,30 33,35" stroke="hsl(210, 70%, 60%)" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- Clouds -->
+  <circle cx="10" cy="35" r="3" fill="hsl(0, 0%, 95%)" opacity="0.9"/>
+  <circle cx="13" cy="35" r="3.5" fill="hsl(0, 0%, 95%)" opacity="0.9"/>
+  <circle cx="40" cy="35" r="3" fill="hsl(0, 0%, 95%)" opacity="0.9"/>
+  <circle cx="37" cy="35" r="3.5" fill="hsl(0, 0%, 95%)" opacity="0.9"/>
+</svg>

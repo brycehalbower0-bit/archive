@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50">
+  <!-- Moon and stars sticker -->
+  <!-- Crescent moon -->
+  <path d="M15,20 Q25,15 25,25 Q25,35 15,30 Q20,25 15,20 Z" fill="hsl(48, 40%, 85%)" stroke="hsl(48, 30%, 75%)" stroke-width="0.5"/>
+  <!-- Stars -->
+  <path d="M32,15 L33,17 L35,17 L33.5,18.5 L34,21 L32,19.5 L30,21 L30.5,18.5 L29,17 L31,17 Z" fill="hsl(48, 90%, 75%)" opacity="0.9"/>
+  <path d="M38,28 L38.5,29.5 L40,29.5 L38.75,30.5 L39,32 L38,31 L37,32 L37.25,30.5 L36,29.5 L37.5,29.5 Z" fill="hsl(48, 90%, 75%)" opacity="0.9"/>
+  <path d="M30,35 L30.5,36.5 L32,36.5 L30.75,37.5 L31,39 L30,38 L29,39 L29.25,37.5 L28,36.5 L29.5,36.5 Z" fill="hsl(48, 90%, 75%)" opacity="0.9"/>
+</svg>

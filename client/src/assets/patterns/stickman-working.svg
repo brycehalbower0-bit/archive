@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="60" viewBox="0 0 40 60">
+  <!-- Stick man working at desk -->
+  <circle cx="20" cy="8" r="4" fill="hsl(30, 20%, 15%)" stroke="hsl(30, 15%, 25%)" stroke-width="0.5"/>
+  <!-- Body -->
+  <line x1="20" y1="12" x2="20" y2="32" stroke="hsl(30, 20%, 15%)" stroke-width="2" stroke-linecap="round"/>
+  <!-- Arms - on desk -->
+  <line x1="20" y1="18" x2="28" y2="26" stroke="hsl(30, 20%, 15%)" stroke-width="2" stroke-linecap="round"/>
+  <line x1="28" y1="26" x2="32" y2="26" stroke="hsl(30, 20%, 15%)" stroke-width="2" stroke-linecap="round"/>
+  <line x1="20" y1="18" x2="12" y2="26" stroke="hsl(30, 20%, 15%)" stroke-width="2" stroke-linecap="round"/>
+  <line x1="12" y1="26" x2="8" y2="26" stroke="hsl(30, 20%, 15%)" stroke-width="2" stroke-linecap="round"/>
+  <!-- Desk -->
+  <line x1="8" y1="26" x2="32" y2="26" stroke="hsl(30, 20%, 15%)" stroke-width="1.5"/>
+  <!-- Legs -->
+  <line x1="20" y1="32" x2="14" y2="45" stroke="hsl(30, 20%, 15%)" stroke-width="2" stroke-linecap="round"/>
+  <line x1="20" y1="32" x2="26" y2="45" stroke="hsl(30, 20%, 15%)" stroke-width="2" stroke-linecap="round"/>
+</svg>

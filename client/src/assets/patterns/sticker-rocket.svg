@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50">
+  <!-- Rocket sticker -->
+  <!-- Body -->
+  <path d="M25,40 L22,25 L25,10 L28,25 Z" fill="hsl(210, 70%, 65%)" stroke="hsl(210, 60%, 55%)" stroke-width="1"/>
+  <!-- Window -->
+  <circle cx="25" cy="20" r="3" fill="hsl(210, 90%, 80%)" stroke="hsl(210, 80%, 70%)" stroke-width="1"/>
+  <!-- Fins -->
+  <path d="M22,25 L18,30 L20,32 Z" fill="hsl(210, 60%, 55%)" stroke="hsl(210, 50%, 45%)" stroke-width="1"/>
+  <path d="M28,25 L32,30 L30,32 Z" fill="hsl(210, 60%, 55%)" stroke="hsl(210, 50%, 45%)" stroke-width="1"/>
+  <!-- Fire -->
+  <path d="M22,40 Q23,43 25,45 Q27,43 28,40" fill="hsl(25, 90%, 60%)" stroke="hsl(48, 90%, 70%)" stroke-width="1"/>
+  <path d="M23,40 Q24,42 25,43 Q26,42 27,40" fill="hsl(48, 90%, 70%)" opacity="0.8"/>
+</svg>

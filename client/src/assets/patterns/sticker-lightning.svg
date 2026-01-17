@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50">
+  <!-- Lightning bolt sticker -->
+  <path d="M25,5 L20,20 L25,20 L22,35 L30,18 L25,18 L28,5 Z" fill="hsl(48, 90%, 65%)" stroke="hsl(48, 80%, 55%)" stroke-width="1"/>
+  <!-- Flash effect -->
+  <path d="M24,8 L19,19 L24,19 L21,32 L29,17 L24,17 L27,8 Z" fill="hsl(0, 0%, 100%)" opacity="0.6"/>
+</svg>

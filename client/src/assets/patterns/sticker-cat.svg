@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50">
+  <!-- Cat sticker -->
+  <!-- Head -->
+  <circle cx="25" cy="25" r="12" fill="hsl(25, 50%, 75%)" stroke="hsl(25, 40%, 65%)" stroke-width="1.5"/>
+  <!-- Ears -->
+  <path d="M18,18 L16,10 L20,15 Z" fill="hsl(25, 50%, 75%)" stroke="hsl(25, 40%, 65%)" stroke-width="1"/>
+  <path d="M32,18 L34,10 L30,15 Z" fill="hsl(25, 50%, 75%)" stroke="hsl(25, 40%, 65%)" stroke-width="1"/>
+  <!-- Eyes -->
+  <circle cx="21" cy="24" r="2" fill="hsl(30, 20%, 15%)"/>
+  <circle cx="29" cy="24" r="2" fill="hsl(30, 20%, 15%)"/>
+  <!-- Nose -->
+  <path d="M25,27 L24,29 L26,29 Z" fill="hsl(355, 60%, 65%)"/>
+  <!-- Mouth -->
+  <path d="M25,29 Q23,31 21,30" stroke="hsl(30, 20%, 15%)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  <path d="M25,29 Q27,31 29,30" stroke="hsl(30, 20%, 15%)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  <!-- Whiskers -->
+  <line x1="14" y1="25" x2="10" y2="24" stroke="hsl(30, 20%, 15%)" stroke-width="1" opacity="0.6"/>
+  <line x1="14" y1="28" x2="10" y2="28" stroke="hsl(30, 20%, 15%)" stroke-width="1" opacity="0.6"/>
+  <line x1="36" y1="25" x2="40" y2="24" stroke="hsl(30, 20%, 15%)" stroke-width="1" opacity="0.6"/>
+  <line x1="36" y1="28" x2="40" y2="28" stroke="hsl(30, 20%, 15%)" stroke-width="1" opacity="0.6"/>
+</svg>

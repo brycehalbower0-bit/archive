@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <defs>
+    <filter id="stainBlur">
+      <feGaussianBlur stdDeviation="2"/>
+    </filter>
+    <radialGradient id="coffeeStain" cx="50%" cy="50%">
+      <stop offset="0%" stop-color="hsl(25, 40%, 30%)" stop-opacity="0.4"/>
+      <stop offset="30%" stop-color="hsl(25, 35%, 35%)" stop-opacity="0.25"/>
+      <stop offset="60%" stop-color="hsl(25, 30%, 40%)" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="transparent" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="inkStain" cx="50%" cy="50%">
+      <stop offset="0%" stop-color="hsl(220, 50%, 20%)" stop-opacity="0.3"/>
+      <stop offset="40%" stop-color="hsl(220, 40%, 25%)" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="transparent" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Coffee stain variation -->
+  <ellipse cx="30" cy="35" rx="12" ry="15" fill="url(#coffeeStain)" filter="url(#stainBlur)"/>
+  <ellipse cx="28" cy="33" rx="8" ry="10" fill="url(#coffeeStain)" filter="url(#stainBlur)"/>
+  <!-- Ink stain variation -->
+  <circle cx="70" cy="60" r="8" fill="url(#inkStain)" filter="url(#stainBlur)"/>
+  <circle cx="68" cy="58" r="5" fill="url(#inkStain)" filter="url(#stainBlur)"/>
+  <!-- Small age spots -->
+  <circle cx="20" cy="75" r="2" fill="hsl(30, 20%, 40%)" opacity="0.15"/>
+  <circle cx="85" cy="25" r="1.5" fill="hsl(30, 20%, 40%)" opacity="0.12"/>
+</svg>

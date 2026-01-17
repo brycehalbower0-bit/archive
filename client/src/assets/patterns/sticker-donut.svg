@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50">
+  <!-- Donut sticker -->
+  <!-- Outer ring -->
+  <circle cx="25" cy="25" r="15" fill="hsl(25, 60%, 65%)" stroke="hsl(25, 50%, 55%)" stroke-width="1.5"/>
+  <!-- Inner hole -->
+  <circle cx="25" cy="25" r="8" fill="hsl(55, 15%, 92%)"/>
+  <!-- Icing -->
+  <path d="M10,25 Q25,12 40,25" stroke="hsl(355, 70%, 85%)" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- Sprinkles -->
+  <rect x="15" y="18" width="1.5" height="3" rx="0.5" fill="hsl(355, 70%, 60%)" transform="rotate(45 15.75 19.5)"/>
+  <rect x="20" y="15" width="1.5" height="3" rx="0.5" fill="hsl(210, 70%, 60%)" transform="rotate(30 20.75 16.5)"/>
+  <rect x="28" y="14" width="1.5" height="3" rx="0.5" fill="hsl(48, 90%, 60%)" transform="rotate(60 28.75 15.5)"/>
+  <rect x="33" y="18" width="1.5" height="3" rx="0.5" fill="hsl(142, 60%, 50%)" transform="rotate(45 33.75 19.5)"/>
+</svg>

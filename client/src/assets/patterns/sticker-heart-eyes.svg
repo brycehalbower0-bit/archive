@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50">
+  <!-- Heart eyes emoji sticker -->
+  <circle cx="25" cy="25" r="18" fill="hsl(48, 80%, 85%)" stroke="hsl(48, 70%, 75%)" stroke-width="1.5"/>
+  <!-- Eyes -->
+  <path d="M18,20 C18,18 20,16 22,16 C24,16 26,18 26,20 C26,22 22,26 22,26 C22,26 18,22 18,20 Z" fill="hsl(355, 70%, 65%)" stroke="hsl(355, 60%, 55%)" stroke-width="0.5"/>
+  <path d="M24,20 C24,18 26,16 28,16 C30,16 32,18 32,20 C32,22 28,26 28,26 C28,26 24,22 24,20 Z" fill="hsl(355, 70%, 65%)" stroke="hsl(355, 60%, 55%)" stroke-width="0.5"/>
+  <!-- Smile -->
+  <path d="M18,32 Q25,36 32,32" stroke="hsl(30, 20%, 15%)" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>

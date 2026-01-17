@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="60" viewBox="0 0 40 60">
+  <!-- Stick man running -->
+  <circle cx="20" cy="8" r="4" fill="hsl(30, 20%, 15%)" stroke="hsl(30, 15%, 25%)" stroke-width="0.5"/>
+  <!-- Body - leaning forward -->
+  <line x1="20" y1="12" x2="22" y2="35" stroke="hsl(30, 20%, 15%)" stroke-width="2" stroke-linecap="round"/>
+  <!-- Arms - running motion -->
+  <line x1="20" y1="18" x2="30" y2="12" stroke="hsl(30, 20%, 15%)" stroke-width="2" stroke-linecap="round"/>
+  <line x1="20" y1="18" x2="28" y2="28" stroke="hsl(30, 20%, 15%)" stroke-width="2" stroke-linecap="round"/>
+  <!-- Legs - running -->
+  <line x1="22" y1="35" x2="10" y2="48" stroke="hsl(30, 20%, 15%)" stroke-width="2" stroke-linecap="round"/>
+  <line x1="22" y1="35" x2="32" y2="52" stroke="hsl(30, 20%, 15%)" stroke-width="2" stroke-linecap="round"/>
+</svg>

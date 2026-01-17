@@ -6,3 +6,7 @@ export { NotebookBadge } from "./NotebookBadge";
 export { NotebookIconStamp } from "./NotebookIconStamp";
 export { NotebookPage } from "./NotebookPage";
 export { NotebookToolEntry } from "./NotebookToolEntry";
+export { NotebookDoodle } from "./NotebookDoodle";
+export { NotebookAnnotation } from "./NotebookAnnotation";
+export { NotebookTapeStrip } from "./NotebookTapeStrip";
+export { NotebookStamp } from "./NotebookStamp";

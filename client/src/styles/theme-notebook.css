@@ -80,7 +80,7 @@ html.theme-notebook.dark {
   
   /* Scrapbook effects (dark mode) */
   --nb-scrapbook-shadow: 0 3px 8px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3), inset 0 -1px 2px rgba(0, 0, 0, 0.2);
-  --nb-photo-corner-color: hsl(42, 10%, 40%);
+  --nb-photo-corner-color: hsl(32, 25%, 35%);
   --nb-tape-color-start: hsl(35, 30%, 45%);
   --nb-tape-color-end: hsl(35, 25%, 40%);
 
@@ -474,74 +474,191 @@ html.theme-notebook [data-radix-sheet-content] {
 /* Note: Components should use the classes (.nb-pasted, .nb-taped, .nb-photo-corner) directly */
 
 /* ============================================================================
-   Sticky Note Styling for Tool Cards
+   Sticky Note Styling for Tool Cards - Enhanced with Crazy Detail
    ============================================================================ */
 
-/* Light mode sticky note */
+/* Base sticky note styling */
+.nb-sticky-note {
+  position: relative;
+  overflow: visible;
+  --crease-1-top: 0%;
+  --crease-1-left: 8%;
+  --crease-1-width: 84%;
+  --crease-2-top: 15%;
+  --crease-2-left: 5%;
+  --crease-2-width: 90%;
+}
+
+/* Light mode sticky note - Soft Yellow Cream */
 html.theme-notebook:not(.dark) .nb-sticky-note {
-  background-color: hsl(55, 15%, 92%);
-  color: hsl(0, 0%, 75%);
-  background-image: url('../assets/patterns/sticky-note-texture.svg');
-  background-size: 120px 120px;
-  background-repeat: repeat;
+  background-color: hsl(52, 40%, 90%);
+  color: hsl(30, 20%, 30%);
+  background-image: 
+    url('../assets/patterns/sticky-note-texture.svg'),
+    url('../assets/patterns/sticky-note-stain.svg'),
+    url('../assets/patterns/sticky-note-crease.svg');
+  background-size: 120px 120px, 60px 60px, 200px 8px;
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-position: 0 0, 85% 15%, var(--crease-2-left) var(--crease-2-top);
   box-shadow: 
-    0 4px 12px rgba(0, 0, 0, 0.15),
-    0 -2px 4px rgba(0, 0, 0, 0.08),
-    0 2px 8px rgba(0, 0, 0, 0.1);
-  position: relative;
+    0 6px 20px rgba(0, 0, 0, 0.18),
+    0 2px 8px rgba(0, 0, 0, 0.12),
+    0 -3px 6px rgba(0, 0, 0, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.06);
   transform: rotate(-0.5deg);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 2px solid rgba(0, 0, 0, 0.1);
+  border-image: url('../assets/patterns/sticky-note-border-hand-drawn.svg') 20 / 2px / 0 stretch;
 }
 
-/* Dark mode sticky note */
+/* Dark mode sticky note - Rich Tan/Brown */
 html.theme-notebook.dark .nb-sticky-note {
-  background-color: hsl(35, 25%, 25%);
-  color: hsl(0, 0%, 85%);
-  background-image: url('../assets/patterns/sticky-note-texture.svg');
-  background-size: 120px 120px;
-  background-repeat: repeat;
+  background-color: hsl(30, 35%, 28%);
+  color: hsl(42, 30%, 88%);
+  background-image: 
+    url('../assets/patterns/sticky-note-texture.svg'),
+    url('../assets/patterns/sticky-note-stain.svg'),
+    url('../assets/patterns/sticky-note-crease.svg');
+  background-size: 120px 120px, 60px 60px, 200px 8px;
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-position: 0 0, 85% 15%, var(--crease-2-left) var(--crease-2-top);
   box-shadow: 
-    0 4px 12px rgba(0, 0, 0, 0.4),
-    0 -2px 4px rgba(0, 0, 0, 0.2),
-    0 2px 8px rgba(0, 0, 0, 0.3);
-  position: relative;
+    0 6px 20px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.45),
+    0 -3px 6px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
   transform: rotate(-0.5deg);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-image: url('../assets/patterns/sticky-note-border-hand-drawn.svg') 20 / 2px / 0 stretch;
 }
 
-/* Crease effect at top (adhesion shadow) */
+/* Enhanced crease effect at top (adhesion shadow) - more detailed */
 .nb-sticky-note::before {
   content: '';
   position: absolute;
   top: 0;
-  left: 10%;
-  right: 10%;
-  height: 6px;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.06) 50%, transparent 100%);
+  left: 8%;
+  right: 8%;
+  height: 8px;
+  background: 
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.08) 40%, rgba(0, 0, 0, 0.03) 70%, transparent 100%),
+    url('../assets/patterns/sticky-note-crease.svg');
+  background-size: 100% 100%, 100% 100%;
+  background-repeat: no-repeat, no-repeat;
   border-radius: 0 0 50% 50% / 0 0 100% 100%;
   pointer-events: none;
-  z-index: 1;
+  z-index: 3;
+  filter: blur(0.5px);
 }
 
 html.theme-notebook.dark .nb-sticky-note::before {
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.15) 50%, transparent 100%);
+  background: 
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0.2) 40%, rgba(0, 0, 0, 0.1) 70%, transparent 100%),
+    url('../assets/patterns/sticky-note-crease.svg');
+  background-size: 100% 100%, 100% 100%;
 }
 
-/* Depth shadow effect (3D bent appearance) */
+/* Depth shadow effect (3D bent appearance) - enhanced with multiple layers */
 .nb-sticky-note::after {
   content: '';
   position: absolute;
-  inset: -4px;
-  background: radial-gradient(ellipse at center bottom, rgba(0, 0, 0, 0.1) 0%, transparent 70%);
+  inset: -6px;
+  background: 
+    radial-gradient(ellipse at center bottom, rgba(0, 0, 0, 0.15) 0%, transparent 60%),
+    radial-gradient(ellipse at 20% 80%, rgba(0, 0, 0, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(0, 0, 0, 0.06) 0%, transparent 40%);
   border-radius: inherit;
   pointer-events: none;
   z-index: -1;
-  opacity: 0.6;
+  opacity: 0.8;
+  filter: blur(3px);
 }
 
 html.theme-notebook.dark .nb-sticky-note::after {
-  background: radial-gradient(ellipse at center bottom, rgba(0, 0, 0, 0.3) 0%, transparent 70%);
+  background: 
+    radial-gradient(ellipse at center bottom, rgba(0, 0, 0, 0.4) 0%, transparent 60%),
+    radial-gradient(ellipse at 20% 80%, rgba(0, 0, 0, 0.25) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(0, 0, 0, 0.2) 0%, transparent 40%);
 }
+
+/* Tape remnant at corner - add as background image layer */
+.nb-sticky-note[data-tape="top-left"] {
+  background-image: 
+    url('../assets/patterns/sticky-note-texture.svg'),
+    url('../assets/patterns/sticky-note-stain.svg'),
+    url('../assets/patterns/sticky-note-crease.svg'),
+    url('../assets/patterns/tape-texture.svg');
+  background-size: 120px 120px, 60px 60px, 200px 8px, 30px 12px;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+  background-position: 0 0, 85% 15%, var(--crease-2-left) var(--crease-2-top), -4px -4px;
+}
+
+html.theme-notebook.dark .nb-sticky-note[data-tape="top-left"] {
+  background-image: 
+    url('../assets/patterns/sticky-note-texture.svg'),
+    url('../assets/patterns/sticky-note-stain.svg'),
+    url('../assets/patterns/sticky-note-crease.svg'),
+    url('../assets/patterns/tape-texture.svg');
+  background-size: 120px 120px, 60px 60px, 200px 8px, 30px 12px;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+  background-position: 0 0, 85% 15%, var(--crease-2-left) var(--crease-2-top), -4px -4px;
+}
+
+/* Handwritten annotation - use data attribute */
+.nb-sticky-note[data-annotation] {
+  position: relative;
+}
+
+.nb-sticky-note[data-annotation]::before {
+  content: attr(data-annotation);
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-family: 'Kalam', 'Comic Sans MS', cursive;
+  font-size: 14px;
+  color: hsl(48, 90%, 60%);
+  transform: rotate(8deg);
+  z-index: 5;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  opacity: 0.8;
+  /* Override crease background */
+  background: none;
+  height: auto;
+  left: auto;
+  right: 8px;
+  width: auto;
+  border-radius: 0;
+  filter: none;
+}
+
+html.theme-notebook.dark .nb-sticky-note[data-annotation]::before {
+  color: hsl(48, 80%, 70%);
+}
+
+/* Small doodle decoration */
+.nb-sticky-note[data-doodle] {
+  background-image: 
+    url('../assets/patterns/sticky-note-texture.svg'),
+    url('../assets/patterns/sticky-note-stain.svg'),
+    url('../assets/patterns/sticky-note-doodle.svg');
+  background-size: 120px 120px, 60px 60px, 30px 30px;
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-position: 0 0, 85% 15%, 90% 10%;
+}
+
+/* Rotation variations - use data attribute */
+.nb-sticky-note[data-rotate="0"] { transform: rotate(-0.5deg); }
+.nb-sticky-note[data-rotate="1"] { transform: rotate(0.3deg); }
+.nb-sticky-note[data-rotate="2"] { transform: rotate(-1.2deg); }
+.nb-sticky-note[data-rotate="3"] { transform: rotate(0.8deg); }
+.nb-sticky-note[data-rotate="4"] { transform: rotate(-0.7deg); }
+.nb-sticky-note[data-rotate="5"] { transform: rotate(1.1deg); }
+.nb-sticky-note[data-rotate="6"] { transform: rotate(-0.3deg); }
+.nb-sticky-note[data-rotate="7"] { transform: rotate(0.6deg); }
+.nb-sticky-note[data-rotate="8"] { transform: rotate(-0.9deg); }
+.nb-sticky-note[data-rotate="9"] { transform: rotate(1.4deg); }
 
 /* Ensure text is readable on sticky notes */
 .nb-sticky-note h1,
@@ -559,21 +676,31 @@ html.theme-notebook.dark .nb-sticky-note::after {
   color: inherit;
 }
 
-/* Hover effect - slight lift */
+/* Hover effect - slight lift with enhanced shadows */
 .nb-sticky-note:hover {
-  transform: rotate(0deg) translateY(-2px);
+  transform: rotate(0deg) translateY(-3px) scale(1.01);
   box-shadow: 
-    0 6px 16px rgba(0, 0, 0, 0.2),
-    0 -2px 4px rgba(0, 0, 0, 0.1),
-    0 4px 12px rgba(0, 0, 0, 0.15);
+    0 8px 24px rgba(0, 0, 0, 0.25),
+    0 4px 12px rgba(0, 0, 0, 0.15),
+    0 -3px 6px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.08);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 html.theme-notebook.dark .nb-sticky-note:hover {
   box-shadow: 
-    0 6px 16px rgba(0, 0, 0, 0.5),
-    0 -2px 4px rgba(0, 0, 0, 0.3),
-    0 4px 12px rgba(0, 0, 0, 0.4);
+    0 8px 24px rgba(0, 0, 0, 0.6),
+    0 4px 12px rgba(0, 0, 0, 0.5),
+    0 -3px 6px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-sticky-note:hover {
+    transform: none;
+  }
 }
 
 /* ============================================================================
