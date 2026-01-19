@@ -43,14 +43,17 @@ export function registerMoviesRoutes(app: Express): void {
     const input = api.movies.update.input.parse(req.body);
     const existing = await storage.getMovie(id);
     if (!existing) {
-      return res.status(404).json({ message: 'Movie not found' });
+      res.status(404).json({ message: 'Movie not found' });
+      return;
     }
     if (existing.userId !== userId) {
-      return res.status(404).json({ message: 'Movie not found' });
+      res.status(404).json({ message: 'Movie not found' });
+      return;
     }
     const updated = await storage.updateMovie(id, input);
     await createAuditLog(userId, 'update', 'movie', id, { name: updated.name }, req);
     res.json(updated);
+    return;
   }));
 
   app.delete(api.movies.delete.path, requireAuth, asyncHandler('DELETE_MOVIE', async (req, res) => {
@@ -59,13 +62,16 @@ export function registerMoviesRoutes(app: Express): void {
     if (id === null) return;
     const existing = await storage.getMovie(id);
     if (!existing) {
-      return res.status(404).json({ message: 'Movie not found' });
+      res.status(404).json({ message: 'Movie not found' });
+      return;
     }
     if (existing.userId !== userId) {
-      return res.status(404).json({ message: 'Movie not found' });
+      res.status(404).json({ message: 'Movie not found' });
+      return;
     }
     await storage.deleteMovie(id);
     await createAuditLog(userId, 'delete', 'movie', id, { name: existing.name }, req);
     res.sendStatus(204);
+    return;
   }));
 }
