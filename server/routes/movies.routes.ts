@@ -17,10 +17,12 @@ export function registerMoviesRoutes(app: Express): void {
     if (id === null) return;
     const movie = await storage.getMovie(id);
     if (!movie) {
-      return res.status(404).json({ message: 'Movie not found' });
+      res.status(404).json({ message: 'Movie not found' });
+      return;
     }
     if (movie.userId !== userId) {
-      return res.status(404).json({ message: 'Movie not found' });
+      res.status(404).json({ message: 'Movie not found' });
+      return;
     }
     res.json(movie);
   }));
@@ -31,6 +33,7 @@ export function registerMoviesRoutes(app: Express): void {
     const movie = await storage.createMovie(userId, input);
     await createAuditLog(userId, 'create', 'movie', movie.id, { name: movie.name }, req);
     res.status(201).json(movie);
+    return;
   }));
 
   app.put(api.movies.update.path, requireAuth, asyncHandler('UPDATE_MOVIE', async (req, res) => {
