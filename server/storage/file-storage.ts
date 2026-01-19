@@ -500,10 +500,12 @@ export class FileStorage implements IStorage {
         // Perform integrity check on existing data
         await this.performIntegrityCheck();
         console.log(`[STORAGE] ✓ Integrity check completed`);
+        // Seed movies for dev account if it exists (after initialization)
+        await this.seedMoviesForDevAccount();
+        if (this.data.movies.length > 0) {
+          await this.save();
+        }
       }
-      
-      // Seed movies for dev account if it exists (after initialization)
-      await this.seedMoviesForDevAccount();
       
       console.log(`[STORAGE] ✓ Storage initialization complete`);
 
@@ -826,12 +828,51 @@ export class FileStorage implements IStorage {
   /**
    * Seeds initial data with sample inventory items.
    * Only runs if no users exist in the database.
-   * Note: This function is kept for backward compatibility but no longer creates a dev user.
+   * Creates dev account and seeds inventory items.
    */
   private async seedData(): Promise<void> {
-    // This function is kept for backward compatibility
-    // Dev user creation has been removed
-    console.log(`[STORAGE] Seed data function called (no dev user created)`);
+    try {
+      // Create dev account
+      const bcrypt = await getBcrypt();
+      const hashedPassword = await bcrypt.hash("dev", 10);
+      const devUser = await this.createUser({
+        username: "dev",
+        password: hashedPassword,
+        role: "admin",
+      });
+      console.log(`[STORAGE] Created dev account with id ${devUser.id}`);
+
+      // Seed inventory items for dev account
+      if (inventoryItems.length > 0) {
+        const now = new Date().toISOString();
+        for (const item of inventoryItems) {
+          const newItem: Item = {
+            id: this.data.nextItemId++,
+            userId: devUser.id,
+            userAssignedId: item.userAssignedId,
+            name: item.name,
+            description: item.description ?? null,
+            tags: item.tags || [],
+            quantity: item.quantity || 0,
+            condition: item.condition ?? null,
+            location: item.location ?? null,
+            imageUrl: item.imageUrl ?? null,
+            replenishmentLink: item.replenishmentLink ?? null,
+            acquiredAt: item.acquiredAt ?? null,
+            disposedAt: item.disposedAt ?? null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          this.data.items.push(newItem);
+        }
+        console.log(`[STORAGE] Seeded ${inventoryItems.length} inventory items for dev account`);
+      }
+
+      // Seed movies for dev account
+      await this.seedMoviesForDevAccount();
+    } catch (error) {
+      console.error(`[STORAGE] Error seeding data:`, error);
+    }
   }
 
   /**

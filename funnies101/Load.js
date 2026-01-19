@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Load movies from JSON and starts display
     function loadMovies() {
-        fetch('movies.json') // Movie file lo
+        fetch('/funnies/movies.json') // Movie file location
             .then(response => response.json())
             .then(data => {
                 movies = data;

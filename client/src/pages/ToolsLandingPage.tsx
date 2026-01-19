@@ -23,7 +23,8 @@ import {
   Calculator,
   Brain,
   Bomb,
-  Film
+  Film,
+  ExternalLink
 } from "lucide-react";
 
 interface Tool {
@@ -237,6 +238,17 @@ export default function ToolsLandingPage() {
                 <Wallet className="mr-2 h-4 w-4" />
                 Budget Manager
               </Button>
+              {(user?.role === "admin" || user?.username === "dev") && (
+                <Button
+                  variant="outline"
+                  onClick={() => window.open("/funnies", "_blank")}
+                  className="flex-1 min-w-[200px]"
+                >
+                  <Film className="mr-2 h-4 w-4" />
+                  Funnie's Movie List
+                  <ExternalLink className="ml-2 h-3 w-3" />
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>

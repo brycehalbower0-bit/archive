@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import express from "express";
 import type { Server } from "http";
 import { storage } from "../storage";
 import { registerAuthRoutes } from "./auth.routes";
@@ -28,6 +29,15 @@ export async function registerRoutes(
   registerGamesRoutes(app);
   registerLeaderboardRoutes(app);
   registerMoviesRoutes(app);
+
+  // Serve funnies101 site
+  const { join } = await import("path");
+  const funniesPath = join(process.cwd(), "funnies101");
+  app.get("/funnies", (req, res) => {
+    res.sendFile(join(funniesPath, "site.html"));
+  });
+  // Serve static files from funnies101 directory (CSS, JS, etc.)
+  app.use("/funnies", express.static(funniesPath));
 
   console.log("[STORAGE] File-based storage initialized with role-based access control");
 
