@@ -252,8 +252,7 @@ export default function ToolsLandingPage() {
                   "relative overflow-hidden border-2 transition-all duration-300 cursor-pointer",
                   tool.available 
                     ? "hover:border-primary/50 hover:shadow-xl hover:shadow-primary/20" 
-                    : "opacity-60 cursor-not-allowed",
-                  uiStyle === "notebook" && notebookPreferences.stickyNotes && "nb-sticky-note"
+                    : "opacity-60 cursor-not-allowed"
                 )}
                 onClick={() => handleToolClick(tool)}
               >
