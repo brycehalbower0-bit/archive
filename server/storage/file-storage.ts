@@ -42,12 +42,15 @@ import {
   type CreateToolSettingsRequest,
   type UpdateToolSettingsRequest,
   type CreateDashboardLayoutRequest,
-  type UpdateDashboardLayoutRequest
+  type UpdateDashboardLayoutRequest,
+  type Movie,
+  type CreateMovieRequest,
+  type UpdateMovieRequest
 } from "@shared/schema";
 import { promises as fs } from "fs";
 import { join } from "path";
 import { getBcrypt } from "../bcrypt-wrapper";
-import { inventoryItems } from "./seed-data";
+import { inventoryItems, getMovieSeedData } from "./seed-data";
 import type { IStorage } from "./interface";
 import type { StorageData } from "./types";
 import { DATA_DIR, DATA_VERSION } from "./types";
@@ -85,6 +88,7 @@ export class FileStorage implements IStorage {
       leaderboardEntries: [],
       toolSettings: [],
       dashboardLayouts: [],
+      movies: [],
       nextUserId: 1,
       nextItemId: 1,
       nextAuditLogId: 1,
@@ -102,6 +106,7 @@ export class FileStorage implements IStorage {
       nextLeaderboardEntryId: 1,
       nextToolSettingsId: 1,
       nextDashboardLayoutId: 1,
+      nextMovieId: 1,
     };
     // Start initialization immediately
     this.initPromise = this.initialize();
@@ -325,6 +330,14 @@ export class FileStorage implements IStorage {
           parsed.nextDashboardLayoutId = 1;
           needsMigration = true;
         }
+        if (!parsed.movies) {
+          parsed.movies = [];
+          needsMigration = true;
+        }
+        if (!parsed.nextMovieId) {
+          parsed.nextMovieId = 1;
+          needsMigration = true;
+        }
 
         // Update ID counters for game-related data if they exist
         if (parsed.gameSessions && parsed.gameSessions.length > 0) {
@@ -408,6 +421,16 @@ export class FileStorage implements IStorage {
             updatedAt: l.updatedAt ? new Date(l.updatedAt) : new Date(),
           }));
         }
+        if (parsed.movies && parsed.movies.length > 0) {
+          const maxMovieId = Math.max(...parsed.movies.map((m: any) => m.id || 0));
+          parsed.nextMovieId = Math.max(parsed.nextMovieId || 1, maxMovieId + 1);
+          // Convert date strings to Date objects
+          parsed.movies = parsed.movies.map((m: any) => ({
+            ...m,
+            createdAt: m.createdAt ? new Date(m.createdAt) : new Date(),
+            updatedAt: m.updatedAt ? new Date(m.updatedAt) : new Date(),
+          }));
+        }
 
         // Migrate categories to include type field if missing
         if (parsed.categories && parsed.categories.length > 0) {
@@ -452,6 +475,7 @@ export class FileStorage implements IStorage {
         console.log(`[STORAGE]   - GameStats: ${parsed.gameStats?.length || 0}`);
         console.log(`[STORAGE]   - DailyGauntlets: ${parsed.dailyGauntlets?.length || 0}`);
         console.log(`[STORAGE]   - GameLogs: ${parsed.gameLogs?.length || 0}`);
+        console.log(`[STORAGE]   - Movies: ${parsed.movies?.length || 0}`);
         
         // If we migrated, save the updated structure
         if (needsMigration) {
@@ -469,7 +493,7 @@ export class FileStorage implements IStorage {
       // Seed data if no users exist
       if (this.data.users.length === 0) {
         console.log(`[STORAGE] No users found, seeding initial data...`);
-        this.seedData();
+        await this.seedData();
         await this.save();
         console.log(`[STORAGE] ✓ Seed data initialization complete`);
       } else {
@@ -477,6 +501,9 @@ export class FileStorage implements IStorage {
         await this.performIntegrityCheck();
         console.log(`[STORAGE] ✓ Integrity check completed`);
       }
+      
+      // Seed movies for dev account if it exists (after initialization)
+      await this.seedMoviesForDevAccount();
       
       console.log(`[STORAGE] ✓ Storage initialization complete`);
 
@@ -801,10 +828,57 @@ export class FileStorage implements IStorage {
    * Only runs if no users exist in the database.
    * Note: This function is kept for backward compatibility but no longer creates a dev user.
    */
-  private seedData(): void {
+  private async seedData(): Promise<void> {
     // This function is kept for backward compatibility
     // Dev user creation has been removed
     console.log(`[STORAGE] Seed data function called (no dev user created)`);
+  }
+
+  /**
+   * Seeds movie data for the dev account if it exists.
+   */
+  private async seedMoviesForDevAccount(): Promise<void> {
+    try {
+      const devUser = this.data.users.find(u => u.username === "dev");
+      if (!devUser) {
+        return; // Dev account doesn't exist
+      }
+
+      // Check if movies already exist for dev account
+      const existingMovies = this.data.movies.filter(m => m.userId === devUser.id);
+      if (existingMovies.length > 0) {
+        return; // Movies already seeded
+      }
+
+      // Load and seed movie data
+      const movieData = await getMovieSeedData();
+      if (movieData.length === 0) {
+        console.log(`[STORAGE] No movie data found to seed`);
+        return;
+      }
+
+      const now = new Date().toISOString();
+      for (const movie of movieData) {
+        const newMovie: Movie = {
+          id: this.data.nextMovieId++,
+          userId: devUser.id,
+          name: movie.name,
+          type: movie.type,
+          ranking: movie.ranking ?? null,
+          date: movie.date ?? null,
+          genre: movie.genre ?? null,
+          comment: movie.comment ?? null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        this.data.movies.push(newMovie);
+      }
+
+      await this.forceSave();
+      console.log(`[STORAGE] ✓ Seeded ${movieData.length} movies for dev account`);
+    } catch (error) {
+      console.error(`[STORAGE] Error seeding movies for dev account:`, error);
+    }
   }
 
   // ==================== User Operations ====================
@@ -2121,6 +2195,67 @@ export class FileStorage implements IStorage {
     await this.forceSave();
   }
 
+  // Movies
+  async getMovies(userId: number): Promise<Movie[]> {
+    await this.ensureInitialized();
+    return this.data.movies.filter(movie => movie.userId === userId);
+  }
+
+  async getMovie(id: number): Promise<Movie | undefined> {
+    await this.ensureInitialized();
+    return this.data.movies.find(movie => movie.id === id);
+  }
+
+  async createMovie(userId: number, movie: CreateMovieRequest): Promise<Movie> {
+    await this.ensureInitialized();
+    const now = new Date().toISOString();
+    const newMovie: Movie = {
+      id: this.data.nextMovieId++,
+      userId,
+      name: movie.name,
+      type: movie.type,
+      ranking: movie.ranking ?? null,
+      date: movie.date ?? null,
+      genre: movie.genre ?? null,
+      comment: movie.comment ?? null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.data.movies.push(newMovie);
+    await this.forceSave();
+    return newMovie;
+  }
+
+  async updateMovie(id: number, updates: UpdateMovieRequest): Promise<Movie> {
+    await this.ensureInitialized();
+    const index = this.data.movies.findIndex(movie => movie.id === id);
+    if (index === -1) {
+      throw new Error(`Movie with id ${id} not found`);
+    }
+    const existing = this.data.movies[index];
+    const updated: Movie = {
+      ...existing,
+      ...updates,
+      id,
+      userId: existing.userId,
+      createdAt: existing.createdAt,
+      updatedAt: new Date().toISOString(),
+    };
+    this.data.movies[index] = updated;
+    await this.forceSave();
+    return updated;
+  }
+
+  async deleteMovie(id: number): Promise<void> {
+    await this.ensureInitialized();
+    const index = this.data.movies.findIndex(movie => movie.id === id);
+    if (index === -1) {
+      throw new Error(`Movie with id ${id} not found`);
+    }
+    this.data.movies.splice(index, 1);
+    await this.forceSave();
+  }
+
   // Game Sessions
   async getGameSession(id: number): Promise<GameSession | undefined> {
     await this.ensureInitialized();
@@ -2602,4 +2737,4 @@ export class FileStorage implements IStorage {
     this.data.leaderboardEntries = this.data.leaderboardEntries.filter(e => !entryIds.has(e.id));
     await this.forceSave();
   }
-}
+}

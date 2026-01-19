@@ -1,4 +1,4 @@
-import type { CreateItemRequest } from "@shared/schema";
+import type { CreateItemRequest, CreateMovieRequest } from "@shared/schema";
 
 // Seed data for dev account
 export const inventoryItems: CreateItemRequest[] = [
@@ -216,3 +216,29 @@ export const inventoryItems: CreateItemRequest[] = [
   { userAssignedId: "AV-017", name: "Streaming Capture Card", description: "4K60, USB 3.0", quantity: 8, tags: ["av", "video"], condition: "New", location: "AV Storage" },
   { userAssignedId: "AV-018", name: "Green Screen", description: "Collapsible, 5x7 ft", quantity: 6, tags: ["av", "video"], condition: "Good", location: "AV Storage" },
 ];
+
+// Movie data from funnies101/movies.json
+// This will be loaded and parsed to seed movies for the dev account
+export async function getMovieSeedData(): Promise<CreateMovieRequest[]> {
+  try {
+    const { readFile } = await import("fs/promises");
+    const { join } = await import("path");
+    const movieDataPath = join(process.cwd(), "funnies101", "movies.json");
+    const fileContent = await readFile(movieDataPath, "utf-8");
+    const rawMovies = JSON.parse(fileContent);
+    
+    return rawMovies
+      .filter((movie: any) => movie.Name && movie.Name.trim() !== "")
+      .map((movie: any) => ({
+        name: movie.Name.trim(),
+        type: movie["M/TV"] || "M",
+        ranking: movie.Ranking && movie.Ranking.trim() !== "" ? movie.Ranking.trim() : null,
+        date: movie.Date && movie.Date.trim() !== "" ? movie.Date.trim() : null,
+        genre: movie.Genre && movie.Genre.trim() !== "" ? movie.Genre.trim() : null,
+        comment: movie[""] && movie[""].trim() !== "" ? movie[""].trim() : null,
+      }));
+  } catch (error) {
+    console.error("[SEED] Error loading movie data:", error);
+    return [];
+  }
+}

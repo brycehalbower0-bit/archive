@@ -42,7 +42,10 @@ import {
   type CreateToolSettingsRequest,
   type UpdateToolSettingsRequest,
   type CreateDashboardLayoutRequest,
-  type UpdateDashboardLayoutRequest
+  type UpdateDashboardLayoutRequest,
+  type Movie,
+  type CreateMovieRequest,
+  type UpdateMovieRequest
 } from "@shared/schema";
 
 export interface IStorage {
@@ -134,6 +137,13 @@ export interface IStorage {
   createCalendarEvent(userId: number, event: CreateCalendarEventRequest): Promise<CalendarEvent>;
   updateCalendarEvent(id: number, updates: UpdateCalendarEventRequest): Promise<CalendarEvent>;
   deleteCalendarEvent(id: number): Promise<void>;
+  
+  // Movies
+  getMovies(userId: number): Promise<Movie[]>;
+  getMovie(id: number): Promise<Movie | undefined>;
+  createMovie(userId: number, movie: CreateMovieRequest): Promise<Movie>;
+  updateMovie(id: number, updates: UpdateMovieRequest): Promise<Movie>;
+  deleteMovie(id: number): Promise<void>;
   
   // Game Sessions
   getGameSession(id: number): Promise<GameSession | undefined>;

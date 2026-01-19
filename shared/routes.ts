@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertItemSchema, updateItemSchema, loginSchema, insertAccountSchema, updateAccountSchema, insertCategorySchema, insertSubCategorySchema, insertTransactionSchema, updateTransactionSchema, insertRecurringTransactionSchema, updateRecurringTransactionSchema, insertGameSessionSchema, updateGameSessionSchema, createGameMoveSchema, updateDailyGauntletSchema, insertToolSettingsSchema, updateToolSettingsSchema, insertDashboardLayoutSchema, updateDashboardLayoutSchema, type LeaderboardPeriod } from './schema';
+import { insertItemSchema, updateItemSchema, loginSchema, insertAccountSchema, updateAccountSchema, insertCategorySchema, insertSubCategorySchema, insertTransactionSchema, updateTransactionSchema, insertRecurringTransactionSchema, updateRecurringTransactionSchema, insertGameSessionSchema, updateGameSessionSchema, createGameMoveSchema, updateDailyGauntletSchema, insertToolSettingsSchema, updateToolSettingsSchema, insertDashboardLayoutSchema, updateDashboardLayoutSchema, insertMovieSchema, updateMovieSchema, type LeaderboardPeriod } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -135,6 +135,94 @@ export const api = {
     delete: {
       method: 'DELETE' as const,
       path: '/api/items/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+      },
+    },
+  },
+  movies: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/movies',
+      responses: {
+        200: z.array(z.object({
+          id: z.number(),
+          userId: z.number(),
+          name: z.string(),
+          type: z.string(),
+          ranking: z.string().nullable(),
+          date: z.string().nullable(),
+          genre: z.string().nullable(),
+          comment: z.string().nullable(),
+          createdAt: z.string(),
+          updatedAt: z.string(),
+        })),
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/movies/:id',
+      responses: {
+        200: z.object({
+          id: z.number(),
+          userId: z.number(),
+          name: z.string(),
+          type: z.string(),
+          ranking: z.string().nullable(),
+          date: z.string().nullable(),
+          genre: z.string().nullable(),
+          comment: z.string().nullable(),
+          createdAt: z.string(),
+          updatedAt: z.string(),
+        }),
+        404: errorSchemas.notFound,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/movies',
+      input: insertMovieSchema,
+      responses: {
+        201: z.object({
+          id: z.number(),
+          userId: z.number(),
+          name: z.string(),
+          type: z.string(),
+          ranking: z.string().nullable(),
+          date: z.string().nullable(),
+          genre: z.string().nullable(),
+          comment: z.string().nullable(),
+          createdAt: z.string(),
+          updatedAt: z.string(),
+        }),
+        400: errorSchemas.validation,
+      },
+    },
+    update: {
+      method: 'PUT' as const,
+      path: '/api/movies/:id',
+      input: updateMovieSchema,
+      responses: {
+        200: z.object({
+          id: z.number(),
+          userId: z.number(),
+          name: z.string(),
+          type: z.string(),
+          ranking: z.string().nullable(),
+          date: z.string().nullable(),
+          genre: z.string().nullable(),
+          comment: z.string().nullable(),
+          createdAt: z.string(),
+          updatedAt: z.string(),
+        }),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/movies/:id',
       responses: {
         204: z.void(),
         404: errorSchemas.notFound,

@@ -9,6 +9,7 @@ import { registerBudgetRoutes } from "./budget.routes";
 import { registerCalendarRoutes } from "./calendar.routes";
 import { registerGamesRoutes } from "./games.routes";
 import { registerLeaderboardRoutes } from "./leaderboard.routes";
+import { registerMoviesRoutes } from "./movies.routes";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -26,6 +27,7 @@ export async function registerRoutes(
   registerCalendarRoutes(app);
   registerGamesRoutes(app);
   registerLeaderboardRoutes(app);
+  registerMoviesRoutes(app);
 
   console.log("[STORAGE] File-based storage initialized with role-based access control");
 

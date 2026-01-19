@@ -516,3 +516,38 @@ export type CreateToolSettingsRequest = z.infer<typeof insertToolSettingsSchema>
 export type UpdateToolSettingsRequest = z.infer<typeof updateToolSettingsSchema>;
 export type CreateDashboardLayoutRequest = z.infer<typeof insertDashboardLayoutSchema>;
 export type UpdateDashboardLayoutRequest = z.infer<typeof updateDashboardLayoutSchema>;
+
+// Movie schemas
+export interface Movie {
+  id: number;
+  userId: number;
+  name: string;
+  type: string; // "M" or "TV"
+  ranking: string | null;
+  date: string | null;
+  genre: string | null;
+  comment: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const insertMovieSchema = z.object({
+  name: z.string().min(1),
+  type: z.string().min(1),
+  ranking: z.string().nullable().optional(),
+  date: z.string().nullable().optional(),
+  genre: z.string().nullable().optional(),
+  comment: z.string().nullable().optional(),
+});
+
+export const updateMovieSchema = z.object({
+  name: z.string().min(1).optional(),
+  type: z.string().min(1).optional(),
+  ranking: z.string().nullable().optional(),
+  date: z.string().nullable().optional(),
+  genre: z.string().nullable().optional(),
+  comment: z.string().nullable().optional(),
+});
+
+export type CreateMovieRequest = z.infer<typeof insertMovieSchema>;
+export type UpdateMovieRequest = z.infer<typeof updateMovieSchema>;
