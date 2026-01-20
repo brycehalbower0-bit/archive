@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PreferencesProvider } from "@/contexts/PreferencesContext";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { FeaturePermissionsProvider } from "@/contexts/FeaturePermissionsContext";
 import { ToolSettingsProvider } from "@/contexts/ToolSettingsContext";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { PageTransition } from "@/components/animations/PageTransition";
@@ -36,6 +37,7 @@ import { Loader2 } from "lucide-react";
 import { useRoute, useLocation } from "wouter";
 import { ThemeInspector } from "@/components/ThemeInspector";
 import { useState, useEffect } from "react";
+import { useFeaturePermissions } from "@/contexts/FeaturePermissionsContext";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
   const { user, isLoading } = useAuth();
@@ -135,6 +137,7 @@ function HomeRoute() {
 
 function AppContentInner() {
   const { user } = useAuth();
+  const { hasPermission } = useFeaturePermissions();
   const [themeInspectorEnabled, setThemeInspectorEnabled] = useState(() => {
     if (typeof window !== 'undefined') {
       return localStorage.getItem('theme-inspector-enabled') === 'true';
@@ -161,7 +164,7 @@ function AppContentInner() {
             <SettingsPanel />
           </div>
         )}
-        {(user?.role === "admin" || user?.username === "dev") && (
+        {(user?.role === "admin" || user?.username === "dev") && hasPermission("feature:themeInspector") && (
           <ThemeInspector
             enabled={themeInspectorEnabled}
             onClose={() => {
@@ -174,22 +177,22 @@ function AppContentInner() {
         <PageTransition>
           <Switch>
           <Route path="/" component={HomeRoute} />
-          <Route path="/inventory" component={() => <ProtectedRoute component={Dashboard} />} />
-          <Route path="/budget" component={() => <ProtectedRoute component={BudgetPage} />} />
-          <Route path="/todo" component={() => <ProtectedRoute component={TodoListPage} />} />
-          <Route path="/calendar" component={() => <ProtectedRoute component={CalendarPage} />} />
-          <Route path="/games/gauntlet" component={() => <ProtectedRoute component={DailyGauntlet} />} />
-          <Route path="/games/stats" component={() => <ProtectedRoute component={GameStatsPage} />} />
-          <Route path="/games/leaderboard" component={() => <ProtectedRoute component={LeaderboardPage} />} />
-          <Route path="/wordle" component={() => <ProtectedRoute component={WordlePage} />} />
-          <Route path="/crossword" component={() => <ProtectedRoute component={CrosswordPage} />} />
-          <Route path="/sudoku" component={() => <ProtectedRoute component={SudokuPage} />} />
-          <Route path="/wordsearch" component={() => <ProtectedRoute component={WordSearchPage} />} />
-          <Route path="/mathpuzzle" component={() => <ProtectedRoute component={MathPuzzlePage} />} />
-          <Route path="/memorygame" component={() => <ProtectedRoute component={MemoryGamePage} />} />
-          <Route path="/minesweeper" component={() => <ProtectedRoute component={MinesweeperPage} />} />
+          <Route path="/inventory" component={() => hasPermission("tool:inventory") ? <ProtectedRoute component={Dashboard} /> : <NotFound />} />
+          <Route path="/budget" component={() => hasPermission("tool:budget") ? <ProtectedRoute component={BudgetPage} /> : <NotFound />} />
+          <Route path="/todo" component={() => hasPermission("tool:todo") ? <ProtectedRoute component={TodoListPage} /> : <NotFound />} />
+          <Route path="/calendar" component={() => hasPermission("tool:calendar") ? <ProtectedRoute component={CalendarPage} /> : <NotFound />} />
+          <Route path="/games/gauntlet" component={() => hasPermission("tool:wordle") ? <ProtectedRoute component={DailyGauntlet} /> : <NotFound />} />
+          <Route path="/games/stats" component={() => hasPermission("tool:wordle") ? <ProtectedRoute component={GameStatsPage} /> : <NotFound />} />
+          <Route path="/games/leaderboard" component={() => hasPermission("tool:wordle") ? <ProtectedRoute component={LeaderboardPage} /> : <NotFound />} />
+          <Route path="/wordle" component={() => hasPermission("tool:wordle") ? <ProtectedRoute component={WordlePage} /> : <NotFound />} />
+          <Route path="/crossword" component={() => hasPermission("tool:crossword") ? <ProtectedRoute component={CrosswordPage} /> : <NotFound />} />
+          <Route path="/sudoku" component={() => hasPermission("tool:sudoku") ? <ProtectedRoute component={SudokuPage} /> : <NotFound />} />
+          <Route path="/wordsearch" component={() => hasPermission("tool:wordsearch") ? <ProtectedRoute component={WordSearchPage} /> : <NotFound />} />
+          <Route path="/mathpuzzle" component={() => hasPermission("tool:mathpuzzle") ? <ProtectedRoute component={MathPuzzlePage} /> : <NotFound />} />
+          <Route path="/memorygame" component={() => hasPermission("tool:memorygame") ? <ProtectedRoute component={MemoryGamePage} /> : <NotFound />} />
+          <Route path="/minesweeper" component={() => hasPermission("tool:minesweeper") ? <ProtectedRoute component={MinesweeperPage} /> : <NotFound />} />
           <Route path="/games/:gameType" component={GameRoute} />
-          <Route path="/games" component={() => <ProtectedRoute component={GamesPage} />} />
+          <Route path="/games" component={() => hasPermission("tool:wordle") ? <ProtectedRoute component={GamesPage} /> : <NotFound />} />
           <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
           <Route path="/admin" component={() => <ProtectedRoute component={AdminPage} />} />
           {user && (user.role === 'tester' || user.role === 'admin') && (
@@ -218,11 +221,13 @@ function AppContent() {
 
   return (
     <PreferencesProvider>
-      <ToolSettingsProvider>
-        <TooltipProvider>
-          <AppContentInner />
-        </TooltipProvider>
-      </ToolSettingsProvider>
+      <FeaturePermissionsProvider>
+        <ToolSettingsProvider>
+          <TooltipProvider>
+            <AppContentInner />
+          </TooltipProvider>
+        </ToolSettingsProvider>
+      </FeaturePermissionsProvider>
     </PreferencesProvider>
   );
 }

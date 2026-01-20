@@ -7,13 +7,13 @@ import "../games"; // Import games module to register all games
 import { gameEngine } from "../games";
 import { GameLogger } from "../games/logger";
 import { gameWebSocketManager } from "../websocket";
-import { logBackend, requireAuth, createAuditLog, requireRole, validateIdParam } from "./helpers";
+import { logBackend, requireAuth, createAuditLog, requireRole, validateIdParam, requireToolPermission } from "./helpers";
 
 export function registerGamesRoutes(app: Express): void {
 // ==================== Games Routes ====================
 
 // List all available games
-app.get(api.games.list.path, requireAuth, async (req, res) => {
+app.get(api.games.list.path, requireAuth, requireToolPermission("tool:wordle"), async (req, res) => {
   const userId = req.session.userId!;
   logBackend('GET_GAMES', 'start', { userId });
   try {
@@ -31,7 +31,7 @@ app.get(api.games.list.path, requireAuth, async (req, res) => {
 });
 
 // Get game info
-app.get(api.games.info.path, requireAuth, async (req, res) => {
+app.get(api.games.info.path, requireAuth, requireToolPermission("tool:wordle"), async (req, res) => {
   const userId = req.session.userId!;
   const gameType = req.params.gameType as GameType;
   logBackend('GET_GAME_INFO', 'start', { userId, gameType });
@@ -53,7 +53,7 @@ app.get(api.games.info.path, requireAuth, async (req, res) => {
 });
 
 // Get practice config
-app.get(api.games.practiceConfig.path, requireAuth, async (req, res) => {
+app.get(api.games.practiceConfig.path, requireAuth, requireToolPermission("tool:wordle"), async (req, res) => {
   const userId = req.session.userId!;
   const gameType = req.params.gameType as GameType;
   logBackend('GET_PRACTICE_CONFIG', 'start', { userId, gameType });
@@ -76,7 +76,7 @@ app.get(api.games.practiceConfig.path, requireAuth, async (req, res) => {
 });
 
 // Get word definition from Dictionary API
-app.get(api.games.wordDefinition.path, requireAuth, async (req, res) => {
+app.get(api.games.wordDefinition.path, requireAuth, requireToolPermission("tool:wordle"), async (req, res) => {
   const userId = req.session.userId!;
   const word = req.params.word;
   logBackend('GET_WORD_DEFINITION', 'start', { userId, word });
@@ -95,7 +95,7 @@ app.get(api.games.wordDefinition.path, requireAuth, async (req, res) => {
 });
 
 // Start game session
-app.post(api.games.sessions.start.path, requireAuth, async (req, res) => {
+app.post(api.games.sessions.start.path, requireAuth, requireToolPermission("tool:wordle"), async (req, res) => {
   const userId = req.session.userId!;
   const gameType = req.params.gameType as GameType;
   logBackend('START_GAME_SESSION', 'start', { userId, gameType, body: req.body });
@@ -124,7 +124,7 @@ app.post(api.games.sessions.start.path, requireAuth, async (req, res) => {
 });
 
 // Get game session
-app.get(api.games.sessions.get.path, requireAuth, async (req, res) => {
+app.get(api.games.sessions.get.path, requireAuth, requireToolPermission("tool:wordle"), async (req, res) => {
   const userId = req.session.userId!;
   const sessionId = validateIdParam(req, res, 'sessionId');
   if (sessionId === null) return; // Error response already sent
@@ -148,7 +148,7 @@ app.get(api.games.sessions.get.path, requireAuth, async (req, res) => {
 // Update game session (make a move)
 // New flow: Client processes moves and sends updated state
 // Old flow: Server processes moves (for backward compatibility)
-app.put(api.games.sessions.update.path, requireAuth, async (req, res) => {
+app.put(api.games.sessions.update.path, requireAuth, requireToolPermission("tool:wordle"), async (req, res) => {
   const userId = req.session.userId!;
   const sessionId = validateIdParam(req, res, 'sessionId');
   if (sessionId === null) return; // Error response already sent
@@ -268,7 +268,7 @@ app.put(api.games.sessions.update.path, requireAuth, async (req, res) => {
 });
 
 // List game sessions
-app.get(api.games.sessions.list.path, requireAuth, async (req, res) => {
+app.get(api.games.sessions.list.path, requireAuth, requireToolPermission("tool:wordle"), async (req, res) => {
   const userId = req.session.userId!;
   logBackend('LIST_GAME_SESSIONS', 'start', { userId, query: req.query });
   try {
@@ -287,7 +287,7 @@ app.get(api.games.sessions.list.path, requireAuth, async (req, res) => {
 });
 
 // Get hint
-app.post(api.games.sessions.hint.path, requireAuth, async (req, res) => {
+app.post(api.games.sessions.hint.path, requireAuth, requireToolPermission("tool:wordle"), async (req, res) => {
   const userId = req.session.userId!;
   const sessionId = Number(req.params.sessionId);
   logBackend('GET_GAME_HINT', 'start', { userId, sessionId });

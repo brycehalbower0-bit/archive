@@ -2,17 +2,17 @@ import type { Express } from "express";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { storage } from "../storage";
-import { requireAuth, createAuditLog, asyncHandler, validateIdParam } from "./helpers";
+import { requireAuth, createAuditLog, asyncHandler, validateIdParam, requireToolPermission } from "./helpers";
 
 export function registerCalendarRoutes(app: Express): void {
 // Todo List Routes
-app.get('/api/todos', requireAuth, asyncHandler('GET_TODOS', async (req, res) => {
+app.get('/api/todos', requireAuth, requireToolPermission("tool:todo"), asyncHandler('GET_TODOS', async (req, res) => {
   const userId = req.session.userId!;
   const todos = await storage.getTodos(userId);
   res.json(todos);
 }));
 
-app.post('/api/todos', requireAuth, asyncHandler('CREATE_TODO', async (req, res) => {
+app.post('/api/todos', requireAuth, requireToolPermission("tool:todo"), asyncHandler('CREATE_TODO', async (req, res) => {
   const userId = req.session.userId!;
   const input = z.object({
     title: z.string().min(1),
@@ -30,7 +30,7 @@ app.post('/api/todos', requireAuth, asyncHandler('CREATE_TODO', async (req, res)
   res.status(201).json(todo);
 }));
 
-app.put('/api/todos/:id', requireAuth, asyncHandler('UPDATE_TODO', async (req, res) => {
+app.put('/api/todos/:id', requireAuth, requireToolPermission("tool:todo"), asyncHandler('UPDATE_TODO', async (req, res) => {
   const userId = req.session.userId!;
   const todoId = validateIdParam(req, res, 'id');
   if (todoId === null) return;
@@ -53,7 +53,7 @@ app.put('/api/todos/:id', requireAuth, asyncHandler('UPDATE_TODO', async (req, r
   res.json(updated);
 }));
 
-app.delete('/api/todos/:id', requireAuth, asyncHandler('DELETE_TODO', async (req, res) => {
+app.delete('/api/todos/:id', requireAuth, requireToolPermission("tool:todo"), asyncHandler('DELETE_TODO', async (req, res) => {
   const userId = req.session.userId!;
   const todoId = validateIdParam(req, res, 'id');
   if (todoId === null) return;
@@ -70,7 +70,7 @@ app.delete('/api/todos/:id', requireAuth, asyncHandler('DELETE_TODO', async (req
 }));
 
 // Calendar Events Routes
-app.get('/api/calendar/events', requireAuth, asyncHandler('GET_CALENDAR_EVENTS', async (req, res) => {
+app.get('/api/calendar/events', requireAuth, requireToolPermission("tool:calendar"), asyncHandler('GET_CALENDAR_EVENTS', async (req, res) => {
   const userId = req.session.userId!;
   const filters = {
     startDate: req.query.startDate as string | undefined,
@@ -80,7 +80,7 @@ app.get('/api/calendar/events', requireAuth, asyncHandler('GET_CALENDAR_EVENTS',
   res.json(events);
 }));
 
-app.post('/api/calendar/events', requireAuth, asyncHandler('CREATE_CALENDAR_EVENT', async (req, res) => {
+app.post('/api/calendar/events', requireAuth, requireToolPermission("tool:calendar"), asyncHandler('CREATE_CALENDAR_EVENT', async (req, res) => {
   const userId = req.session.userId!;
   const input = z.object({
     title: z.string().min(1),
@@ -93,7 +93,7 @@ app.post('/api/calendar/events', requireAuth, asyncHandler('CREATE_CALENDAR_EVEN
   res.status(201).json(event);
 }));
 
-app.put('/api/calendar/events/:id', requireAuth, asyncHandler('UPDATE_CALENDAR_EVENT', async (req, res) => {
+app.put('/api/calendar/events/:id', requireAuth, requireToolPermission("tool:calendar"), asyncHandler('UPDATE_CALENDAR_EVENT', async (req, res) => {
   const userId = req.session.userId!;
   const eventId = validateIdParam(req, res, 'id');
   if (eventId === null) return;
@@ -115,7 +115,7 @@ app.put('/api/calendar/events/:id', requireAuth, asyncHandler('UPDATE_CALENDAR_E
   res.json(updated);
 }));
 
-app.delete('/api/calendar/events/:id', requireAuth, asyncHandler('DELETE_CALENDAR_EVENT', async (req, res) => {
+app.delete('/api/calendar/events/:id', requireAuth, requireToolPermission("tool:calendar"), asyncHandler('DELETE_CALENDAR_EVENT', async (req, res) => {
   const userId = req.session.userId!;
   const eventId = validateIdParam(req, res, 'id');
   if (eventId === null) return;

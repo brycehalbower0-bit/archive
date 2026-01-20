@@ -45,7 +45,10 @@ import {
   type UpdateDashboardLayoutRequest,
   type Movie,
   type CreateMovieRequest,
-  type UpdateMovieRequest
+  type UpdateMovieRequest,
+  type FeaturePermission,
+  type FeaturePermissionType,
+  type UpdateUserPermissionsRequest
 } from "@shared/schema";
 
 export interface IStorage {
@@ -144,6 +147,13 @@ export interface IStorage {
   createMovie(userId: number, movie: CreateMovieRequest): Promise<Movie>;
   updateMovie(id: number, updates: UpdateMovieRequest): Promise<Movie>;
   deleteMovie(id: number): Promise<void>;
+
+  // Feature & tool permissions
+  getUserPermissions(userId: number): Promise<FeaturePermission[]>;
+  hasPermission(userId: number, feature: FeaturePermissionType): Promise<boolean>;
+  grantPermission(userId: number, feature: FeaturePermissionType, grantedBy: number): Promise<FeaturePermission>;
+  revokePermission(userId: number, feature: FeaturePermissionType): Promise<void>;
+  updateUserPermissions(userId: number, updates: UpdateUserPermissionsRequest, grantedBy: number): Promise<FeaturePermission[]>;
   
   // Game Sessions
   getGameSession(id: number): Promise<GameSession | undefined>;

@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { storage } from "../storage";
-import type { UserRole } from "@shared/schema";
+import type { UserRole, FeaturePermissionType } from "@shared/schema";
 
 /**
  * Logs backend operations with timestamps and phases.
@@ -150,6 +150,30 @@ export function asyncHandler(
       }
       logBackend(action, 'error', { error: String(err) });
       res.status(500).json({ message: 'Server error' });
+    }
+  };
+}
+
+/**
+ * Middleware factory to require a specific tool permission.
+ * Tools are default-allowed; this only blocks access when permission is explicitly revoked.
+ */
+export function requireToolPermission(feature: FeaturePermissionType) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    if (!req.session.userId) {
+      res.status(401).json({ message: "Not authenticated" });
+      return;
+    }
+    try {
+      const userId = req.session.userId!;
+      const allowed = await storage.hasPermission(userId, feature);
+      if (!allowed) {
+        res.status(403).json({ message: "Tool access revoked" });
+        return;
+      }
+      next();
+    } catch (err) {
+      res.status(500).json({ message: "Server error" });
     }
   };
 }

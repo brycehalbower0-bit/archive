@@ -45,7 +45,11 @@ import {
   type UpdateDashboardLayoutRequest,
   type Movie,
   type CreateMovieRequest,
-  type UpdateMovieRequest
+  type UpdateMovieRequest,
+  type FeaturePermission,
+  type FeaturePermissionType,
+  featurePermissionTypes,
+  type UpdateUserPermissionsRequest
 } from "@shared/schema";
 import { promises as fs } from "fs";
 import { join } from "path";
@@ -89,6 +93,7 @@ export class FileStorage implements IStorage {
       toolSettings: [],
       dashboardLayouts: [],
       movies: [],
+      featurePermissions: [],
       nextUserId: 1,
       nextItemId: 1,
       nextAuditLogId: 1,
@@ -107,6 +112,7 @@ export class FileStorage implements IStorage {
       nextToolSettingsId: 1,
       nextDashboardLayoutId: 1,
       nextMovieId: 1,
+      nextFeaturePermissionId: 1,
     };
     // Start initialization immediately
     this.initPromise = this.initialize();
@@ -338,6 +344,14 @@ export class FileStorage implements IStorage {
           parsed.nextMovieId = 1;
           needsMigration = true;
         }
+        if (!parsed.featurePermissions) {
+          parsed.featurePermissions = [];
+          needsMigration = true;
+        }
+        if (!parsed.nextFeaturePermissionId) {
+          parsed.nextFeaturePermissionId = 1;
+          needsMigration = true;
+        }
 
         // Update ID counters for game-related data if they exist
         if (parsed.gameSessions && parsed.gameSessions.length > 0) {
@@ -431,6 +445,10 @@ export class FileStorage implements IStorage {
             updatedAt: m.updatedAt ? new Date(m.updatedAt) : new Date(),
           }));
         }
+        if (parsed.featurePermissions && parsed.featurePermissions.length > 0) {
+          const maxPermId = Math.max(...parsed.featurePermissions.map((p: any) => p.id || 0));
+          parsed.nextFeaturePermissionId = Math.max(parsed.nextFeaturePermissionId || 1, maxPermId + 1);
+        }
 
         // Migrate categories to include type field if missing
         if (parsed.categories && parsed.categories.length > 0) {
@@ -476,6 +494,7 @@ export class FileStorage implements IStorage {
         console.log(`[STORAGE]   - DailyGauntlets: ${parsed.dailyGauntlets?.length || 0}`);
         console.log(`[STORAGE]   - GameLogs: ${parsed.gameLogs?.length || 0}`);
         console.log(`[STORAGE]   - Movies: ${parsed.movies?.length || 0}`);
+        console.log(`[STORAGE]   - FeaturePermissions: ${parsed.featurePermissions?.length || 0}`);
         
         // If we migrated, save the updated structure
         if (needsMigration) {
@@ -502,7 +521,9 @@ export class FileStorage implements IStorage {
         console.log(`[STORAGE] ✓ Integrity check completed`);
         // Seed movies for dev account if it exists (after initialization)
         await this.seedMoviesForDevAccount();
-        if (this.data.movies.length > 0) {
+        // Seed default tool permissions for all existing users (non-destructive)
+        await this.seedDefaultToolPermissionsForAllUsers();
+        if (this.data.movies.length > 0 || this.data.featurePermissions.length > 0) {
           await this.save();
         }
       }
@@ -870,6 +891,9 @@ export class FileStorage implements IStorage {
 
       // Seed movies for dev account
       await this.seedMoviesForDevAccount();
+
+      // Seed default tool permissions for dev account (all tools allowed)
+      await this.seedDefaultToolPermissions(devUser.id);
     } catch (error) {
       console.error(`[STORAGE] Error seeding data:`, error);
     }
@@ -919,6 +943,177 @@ export class FileStorage implements IStorage {
       console.log(`[STORAGE] ✓ Seeded ${movieData.length} movies for dev account`);
     } catch (error) {
       console.error(`[STORAGE] Error seeding movies for dev account:`, error);
+    }
+  }
+
+  // ==================== Permission helpers ====================
+
+  async getUserPermissions(userId: number): Promise<FeaturePermission[]> {
+    await this.ensureInitialized();
+    return this.data.featurePermissions.filter(p => p.userId === userId);
+  }
+
+  async hasPermission(userId: number, feature: FeaturePermissionType): Promise<boolean> {
+    await this.ensureInitialized();
+    const perm = this.data.featurePermissions.find(p => p.userId === userId && p.feature === feature);
+
+    // Tools are default-allowed if no explicit permission exists.
+    if (feature.startsWith("tool:")) {
+      if (!perm) return true;
+      return perm.granted;
+    }
+
+    // UI styles / features require explicit grant.
+    return !!perm && perm.granted;
+  }
+
+  async grantPermission(userId: number, feature: FeaturePermissionType, grantedBy: number): Promise<FeaturePermission> {
+    await this.ensureInitialized();
+    const now = new Date().toISOString();
+    const existingIndex = this.data.featurePermissions.findIndex(
+      p => p.userId === userId && p.feature === feature
+    );
+
+    if (existingIndex !== -1) {
+      const existing = this.data.featurePermissions[existingIndex];
+      const updated: FeaturePermission = {
+        ...existing,
+        granted: true,
+        grantedBy,
+        grantedAt: now,
+        updatedAt: now,
+      };
+      this.data.featurePermissions[existingIndex] = updated;
+      await this.forceSave();
+      return updated;
+    }
+
+    const perm: FeaturePermission = {
+      id: this.data.nextFeaturePermissionId++,
+      userId,
+      feature,
+      granted: true,
+      grantedBy,
+      grantedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.data.featurePermissions.push(perm);
+    await this.forceSave();
+    return perm;
+  }
+
+  async revokePermission(userId: number, feature: FeaturePermissionType): Promise<void> {
+    await this.ensureInitialized();
+    const idx = this.data.featurePermissions.findIndex(
+      p => p.userId === userId && p.feature === feature
+    );
+    if (idx === -1) return;
+
+    // For tools, we keep a record with granted=false so we know it was explicitly revoked.
+    const perm = this.data.featurePermissions[idx];
+    const now = new Date().toISOString();
+    this.data.featurePermissions[idx] = {
+      ...perm,
+      granted: false,
+      updatedAt: now,
+    };
+    await this.forceSave();
+  }
+
+  async updateUserPermissions(
+    userId: number,
+    updates: UpdateUserPermissionsRequest,
+    grantedBy: number
+  ): Promise<FeaturePermission[]> {
+    await this.ensureInitialized();
+    const now = new Date().toISOString();
+    const current = this.data.featurePermissions.filter(p => p.userId === userId);
+    const byFeature = new Map<FeaturePermissionType, FeaturePermission>();
+    for (const perm of current) {
+      byFeature.set(perm.feature, perm);
+    }
+
+    const result: FeaturePermission[] = [];
+
+    (Object.entries(updates.permissions) as [FeaturePermissionType, boolean][]).forEach(
+      ([feature, shouldGrant]) => {
+        const existing = byFeature.get(feature);
+        if (existing) {
+          if (existing.granted === shouldGrant) {
+            result.push(existing);
+            return;
+          }
+          const updated: FeaturePermission = {
+            ...existing,
+            granted: shouldGrant,
+            grantedBy: shouldGrant ? grantedBy : existing.grantedBy,
+            grantedAt: shouldGrant ? now : existing.grantedAt,
+            updatedAt: now,
+          };
+          const idx = this.data.featurePermissions.findIndex(p => p.id === existing.id);
+          if (idx !== -1) {
+            this.data.featurePermissions[idx] = updated;
+          }
+          result.push(updated);
+        } else {
+          // No existing permission
+          const perm: FeaturePermission = {
+            id: this.data.nextFeaturePermissionId++,
+            userId,
+            feature,
+            granted: shouldGrant,
+            grantedBy: grantedBy,
+            grantedAt: now,
+            createdAt: now,
+            updatedAt: now,
+          };
+          this.data.featurePermissions.push(perm);
+          result.push(perm);
+        }
+      }
+    );
+
+    await this.forceSave();
+    return result;
+  }
+
+  /**
+   * Seed default tool permissions (all tools) for a specific user.
+   * This is safe to call multiple times; it will not create duplicates.
+   */
+  private async seedDefaultToolPermissions(userId: number): Promise<void> {
+    const existing = this.data.featurePermissions.filter(p => p.userId === userId && p.feature.startsWith("tool:"));
+    if (existing.length > 0) {
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const toolFeatures = featurePermissionTypes.filter(f => f.startsWith("tool:"));
+    for (const feature of toolFeatures) {
+      const perm: FeaturePermission = {
+        id: this.data.nextFeaturePermissionId++,
+        userId,
+        feature,
+        granted: true,
+        grantedBy: userId, // seeded by system; using userId as placeholder
+        grantedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      };
+      this.data.featurePermissions.push(perm);
+    }
+  }
+
+  /**
+   * Seed default tool permissions for all existing users (idempotent).
+   */
+  private async seedDefaultToolPermissionsForAllUsers(): Promise<void> {
+    const users = this.data.users;
+    if (!users || users.length === 0) return;
+
+    for (const user of users) {
+      await this.seedDefaultToolPermissions(user.id);
     }
   }
 

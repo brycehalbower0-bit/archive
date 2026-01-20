@@ -17,7 +17,8 @@ import {
   type LeaderboardEntry,
   type ToolSettings,
   type DashboardLayout,
-  type Movie
+  type Movie,
+  type FeaturePermission
 } from "@shared/schema";
 
 export interface StorageData {
@@ -41,6 +42,7 @@ export interface StorageData {
   toolSettings: ToolSettings[];
   dashboardLayouts: DashboardLayout[];
   movies: Movie[];
+  featurePermissions: FeaturePermission[];
   nextUserId: number;
   nextItemId: number;
   nextAuditLogId: number;
@@ -59,6 +61,7 @@ export interface StorageData {
   nextToolSettingsId: number;
   nextDashboardLayoutId: number;
   nextMovieId: number;
+  nextFeaturePermissionId: number;
 }
 
 // Use /data for Render persistent disk, fallback to ./data for local dev

@@ -11,6 +11,7 @@ import { registerCalendarRoutes } from "./calendar.routes";
 import { registerGamesRoutes } from "./games.routes";
 import { registerLeaderboardRoutes } from "./leaderboard.routes";
 import { registerMoviesRoutes } from "./movies.routes";
+import { registerPermissionsRoutes } from "./permissions.routes";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -29,6 +30,7 @@ export async function registerRoutes(
   registerGamesRoutes(app);
   registerLeaderboardRoutes(app);
   registerMoviesRoutes(app);
+  registerPermissionsRoutes(app);
 
   // Serve funnies101 site
   const { join } = await import("path");

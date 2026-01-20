@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z, type ZodType } from "zod";
 
 export type UserRole = "admin" | "user" | "tester";
 
@@ -64,6 +64,41 @@ export interface DashboardLayout {
   isDefault: boolean;
   createdAt: Date;
   updatedAt: Date;
+}
+
+// Feature & tool permission schemas
+export const featurePermissionTypes = [
+  "uiStyle:notebook",
+  "uiStyle:magic-amber",
+  "feature:customColors",
+  "feature:transitions",
+  "feature:notebookPreferences",
+  "feature:themeInspector",
+  "tool:inventory",
+  "tool:budget",
+  "tool:calendar",
+  "tool:todo",
+  "tool:wordle",
+  "tool:sudoku",
+  "tool:crossword",
+  "tool:wordsearch",
+  "tool:mathpuzzle",
+  "tool:memorygame",
+  "tool:minesweeper",
+  "tool:funnies",
+] as const;
+
+export type FeaturePermissionType = (typeof featurePermissionTypes)[number];
+
+export interface FeaturePermission {
+  id: number;
+  userId: number;
+  feature: FeaturePermissionType;
+  granted: boolean;
+  grantedBy: number;
+  grantedAt: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Item {
@@ -517,7 +552,6 @@ export type UpdateToolSettingsRequest = z.infer<typeof updateToolSettingsSchema>
 export type CreateDashboardLayoutRequest = z.infer<typeof insertDashboardLayoutSchema>;
 export type UpdateDashboardLayoutRequest = z.infer<typeof updateDashboardLayoutSchema>;
 
-// Movie schemas
 export interface Movie {
   id: number;
   userId: number;
@@ -551,3 +585,17 @@ export const updateMovieSchema = z.object({
 
 export type CreateMovieRequest = z.infer<typeof insertMovieSchema>;
 export type UpdateMovieRequest = z.infer<typeof updateMovieSchema>;
+
+export type CreateToolSettingsRequest = z.infer<typeof insertToolSettingsSchema>;
+export type UpdateToolSettingsRequest = z.infer<typeof updateToolSettingsSchema>;
+export type CreateDashboardLayoutRequest = z.infer<typeof insertDashboardLayoutSchema>;
+export type UpdateDashboardLayoutRequest = z.infer<typeof updateDashboardLayoutSchema>;
+
+// Permissions update schema
+export interface UpdateUserPermissionsRequest {
+  permissions: Record<FeaturePermissionType, boolean>;
+}
+
+export const updateUserPermissionsSchema: ZodType<UpdateUserPermissionsRequest> = z.object({
+  permissions: z.record(z.boolean()),
+});

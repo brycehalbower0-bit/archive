@@ -8,9 +8,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { MagicToolsLayout } from "./components/MagicToolsLayout";
 import { NotebookToolsLayout } from "./components/NotebookToolsLayout";
-import { useQuery } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
-import { api } from "@shared/routes";
+import { useFeaturePermissions } from "@/contexts/FeaturePermissionsContext";
 import { 
   Package, 
   Boxes,
@@ -22,9 +20,7 @@ import {
   Search,
   Calculator,
   Brain,
-  Bomb,
-  Film,
-  ExternalLink
+  Bomb
 } from "lucide-react";
 
 interface Tool {
@@ -139,33 +135,31 @@ const tools: Tool[] = [
   },
 ];
 
-interface Movie {
-  id: number;
-  userId: number;
-  name: string;
-  type: string;
-  ranking: string | null;
-  date: string | null;
-  genre: string | null;
-  comment: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export default function ToolsLandingPage() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const { user } = useAuth();
   const { uiStyle, notebookPreferences } = usePreferences();
-  
-  // Fetch movies for admin users
-  const { data: movies = [], isLoading: moviesLoading } = useQuery<Movie[]>({
-    queryKey: [api.movies.list.path],
-    queryFn: async () => {
-      const res = await apiRequest("GET", api.movies.list.path);
-      return res.json();
-    },
-    enabled: user?.role === "admin",
+  const { hasPermission } = useFeaturePermissions();
+
+  const visibleTools = tools.filter((tool) => {
+    const featureMap: Record<string, FeaturePermissionType> = {
+      inventory: "tool:inventory",
+      budget: "tool:budget",
+      calendar: "tool:calendar",
+      todo: "tool:todo",
+      wordle: "tool:wordle",
+      sudoku: "tool:sudoku",
+      crossword: "tool:crossword",
+      wordsearch: "tool:wordsearch",
+      mathpuzzle: "tool:mathpuzzle",
+      memorygame: "tool:memorygame",
+      minesweeper: "tool:minesweeper",
+    };
+
+    const feature = featureMap[tool.id];
+    if (!feature) return true;
+    return hasPermission(feature);
   });
 
   const handleToolClick = (tool: Tool) => {
@@ -238,17 +232,6 @@ export default function ToolsLandingPage() {
                 <Wallet className="mr-2 h-4 w-4" />
                 Budget Manager
               </Button>
-              {(user?.role === "admin" || user?.username === "dev") && (
-                <Button
-                  variant="outline"
-                  onClick={() => window.open("/funnies", "_blank")}
-                  className="flex-1 min-w-[200px]"
-                >
-                  <Film className="mr-2 h-4 w-4" />
-                  Funnie's Movie List
-                  <ExternalLink className="ml-2 h-3 w-3" />
-                </Button>
-              )}
             </div>
           </CardContent>
         </Card>
@@ -257,7 +240,7 @@ export default function ToolsLandingPage() {
         <div className="space-y-4">
           <h2 className="text-2xl font-semibold text-foreground">Available Tools</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {tools.map((tool) => (
+            {visibleTools.map((tool) => (
               <Card
                 key={tool.id}
                 className={cn(
@@ -306,60 +289,6 @@ export default function ToolsLandingPage() {
             ))}
           </div>
         </div>
-
-        {/* Movie List Section - Admin Only */}
-        {user?.role === "admin" && (
-          <div className="space-y-4">
-            <h2 className="text-2xl font-semibold text-foreground flex items-center gap-2">
-              <Film className="h-6 w-6" />
-              Movie List
-            </h2>
-            {moviesLoading ? (
-              <Card>
-                <CardContent className="p-6">
-                  <p className="text-muted-foreground">Loading movies...</p>
-                </CardContent>
-              </Card>
-            ) : movies.length === 0 ? (
-              <Card>
-                <CardContent className="p-6">
-                  <p className="text-muted-foreground">No movies found.</p>
-                </CardContent>
-              </Card>
-            ) : (
-              <Card>
-                <CardContent className="p-0">
-                  <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead>
-                        <tr className="border-b">
-                          <th className="text-left p-4 font-semibold">Movie Title</th>
-                          <th className="text-left p-4 font-semibold">Genre</th>
-                          <th className="text-left p-4 font-semibold">Date Watched</th>
-                          <th className="text-left p-4 font-semibold">Rating</th>
-                          <th className="text-left p-4 font-semibold">Type</th>
-                          <th className="text-left p-4 font-semibold">Comment</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {movies.map((movie) => (
-                          <tr key={movie.id} className="border-b hover:bg-muted/50">
-                            <td className="p-4">{movie.name}</td>
-                            <td className="p-4">{movie.genre || "N/A"}</td>
-                            <td className="p-4">{movie.date || "N/A"}</td>
-                            <td className="p-4">{movie.ranking || "N/A"}</td>
-                            <td className="p-4">{movie.type || "N/A"}</td>
-                            <td className="p-4">{movie.comment || "No comment"}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        )}
       </div>
     </div>
   );

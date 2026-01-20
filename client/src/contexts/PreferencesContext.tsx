@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useFeaturePermissions } from "./FeaturePermissionsContext";
 import { useTranslation as useI18nTranslation } from "@/lib/i18n";
 
 export type ThemeMode = "light" | "dark" | "system";
@@ -243,15 +244,31 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     return defaultPreferences;
   });
 
+  const { hasPermission } = useFeaturePermissions();
+
   useEffect(() => {
     applyTheme(preferences.themeMode);
     applyUIScale(preferences.uiScale);
     applyLanguage(preferences.language);
     
-    // Apply UI style with notebook preferences
-    applyUIStyle(preferences.uiStyle, preferences.notebookPreferences);
+    // Apply UI style with notebook preferences, but enforce permissions
+    const style = preferences.uiStyle;
+    const canUseStyle =
+      style === "default" ||
+      (style === "magic-amber" && hasPermission("uiStyle:magic-amber")) ||
+      (style === "notebook" && hasPermission("uiStyle:notebook"));
+
+    const effectiveStyle = canUseStyle ? style : "default";
+    if (effectiveStyle !== style) {
+      // If user lost permission, reset style to default in state
+      setPreferences((prev) => ({ ...prev, uiStyle: "default" }));
+    }
+
+    applyUIStyle(effectiveStyle, preferences.notebookPreferences);
     
-    applyCustomColors(preferences.customColors);
+    // Enforce custom color permissions
+    const colors = hasPermission("feature:customColors") ? preferences.customColors : null;
+    applyCustomColors(colors);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
   }, [preferences]);
 
@@ -285,14 +302,33 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   };
 
   const setUIStyle = (style: UIStyle) => {
+    // Enforce style permissions at write time
+    if (
+      style === "magic-amber" &&
+      !hasPermission("uiStyle:magic-amber")
+    ) {
+      return;
+    }
+    if (
+      style === "notebook" &&
+      !hasPermission("uiStyle:notebook")
+    ) {
+      return;
+    }
     setPreferences((prev) => ({ ...prev, uiStyle: style }));
   };
 
   const setCustomColors = (colors: CustomColors | null) => {
+    if (!hasPermission("feature:customColors")) {
+      return;
+    }
     setPreferences((prev) => ({ ...prev, customColors: colors }));
   };
 
   const setNotebookPreferences = (prefs: NotebookPreferences) => {
+    if (!hasPermission("feature:notebookPreferences")) {
+      return;
+    }
     setPreferences((prev) => ({ ...prev, notebookPreferences: prefs }));
   };
 

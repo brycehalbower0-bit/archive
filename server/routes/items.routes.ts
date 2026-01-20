@@ -2,18 +2,18 @@ import type { Express } from "express";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { storage } from "../storage";
-import { requireAuth, createAuditLog, validateIdParam, asyncHandler } from "./helpers";
+import { requireAuth, createAuditLog, validateIdParam, asyncHandler, requireToolPermission } from "./helpers";
 
 export function registerItemsRoutes(app: Express): void {
   // ==================== Item Routes ====================
-  app.get(api.items.list.path, requireAuth, asyncHandler('GET_ITEMS', async (req, res) => {
+  app.get(api.items.list.path, requireAuth, requireToolPermission("tool:inventory"), asyncHandler('GET_ITEMS', async (req, res) => {
     const userId = req.session.userId!;
     const search = req.query.search as string | undefined;
     const items = await storage.getItems(userId, search);
     res.json(items);
   }));
 
-  app.get(api.items.get.path, requireAuth, asyncHandler('GET_ITEM', async (req, res) => {
+  app.get(api.items.get.path, requireAuth, requireToolPermission("tool:inventory"), asyncHandler('GET_ITEM', async (req, res) => {
     const userId = req.session.userId!;
     const id = validateIdParam(req, res, 'id');
     if (id === null) return;
@@ -27,7 +27,7 @@ export function registerItemsRoutes(app: Express): void {
     res.json(item);
   }));
 
-  app.post(api.items.create.path, requireAuth, asyncHandler('CREATE_ITEM', async (req, res) => {
+  app.post(api.items.create.path, requireAuth, requireToolPermission("tool:inventory"), asyncHandler('CREATE_ITEM', async (req, res) => {
     const userId = req.session.userId!;
     const input = api.items.create.input.parse(req.body);
     const item = await storage.createItem(userId, input);
@@ -35,7 +35,7 @@ export function registerItemsRoutes(app: Express): void {
     res.status(201).json(item);
   }));
 
-  app.put(api.items.update.path, requireAuth, asyncHandler('UPDATE_ITEM', async (req, res) => {
+  app.put(api.items.update.path, requireAuth, requireToolPermission("tool:inventory"), asyncHandler('UPDATE_ITEM', async (req, res) => {
     const userId = req.session.userId!;
     const id = validateIdParam(req, res);
     if (id === null) return;
@@ -52,7 +52,7 @@ export function registerItemsRoutes(app: Express): void {
     res.json(updated);
   }));
 
-  app.delete(api.items.delete.path, requireAuth, asyncHandler('DELETE_ITEM', async (req, res) => {
+  app.delete(api.items.delete.path, requireAuth, requireToolPermission("tool:inventory"), asyncHandler('DELETE_ITEM', async (req, res) => {
     const userId = req.session.userId!;
     const id = validateIdParam(req, res);
     if (id === null) return;

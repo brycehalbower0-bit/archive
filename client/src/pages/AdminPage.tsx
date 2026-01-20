@@ -11,8 +11,11 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Shield, Users, FileText, ArrowLeft, Loader2, Search, Filter } from "lucide-react";
-import type { UserResponse } from "@shared/routes";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Shield, Users, FileText, ArrowLeft, Loader2, Search, Filter, Settings2 } from "lucide-react";
+import { api } from "@shared/routes";
+import type { FeaturePermissionType } from "@shared/schema";
 
 interface User {
   id: number;
@@ -34,6 +37,17 @@ interface AuditLog {
   createdAt: string;
 }
 
+interface FeaturePermission {
+  id: number;
+  userId: number;
+  feature: FeaturePermissionType;
+  granted: boolean;
+  grantedBy: number;
+  grantedAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export default function AdminPage() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
@@ -45,6 +59,10 @@ export default function AdminPage() {
   const [logFilterUserId, setLogFilterUserId] = useState<string>("");
   const [logFilterAction, setLogFilterAction] = useState<string>("");
   const [logLimit, setLogLimit] = useState<number>(100);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [isPermissionsOpen, setIsPermissionsOpen] = useState(false);
+  const [userPermissions, setUserPermissions] = useState<FeaturePermission[] | null>(null);
+  const [isPermissionsLoading, setIsPermissionsLoading] = useState(false);
 
   useEffect(() => {
     if (!user || user.role !== "admin") {
@@ -123,6 +141,26 @@ export default function AdminPage() {
     }
   };
 
+  const openPermissions = async (targetUser: User) => {
+    try {
+      setIsPermissionsLoading(true);
+      setSelectedUser(targetUser);
+      setIsPermissionsOpen(true);
+      const res = await apiRequest(api.permissions.adminGetForUser.method, api.permissions.adminGetForUser.path.replace(":id", String(targetUser.id)));
+      if (!res.ok) throw new Error("Failed to load permissions");
+      const data = (await res.json()) as FeaturePermission[];
+      setUserPermissions(data);
+    } catch (err: any) {
+      toast({
+        title: "Error",
+        description: err.message || "Failed to load permissions",
+        variant: "destructive",
+      });
+    } finally {
+      setIsPermissionsLoading(false);
+    }
+  };
+
   if (!user || user.role !== "admin") {
     return null;
   }
@@ -193,13 +231,13 @@ export default function AdminPage() {
                         <TableCell>
                           {new Date(u.createdAt).toLocaleDateString()}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="space-y-2">
                           <Select
                             value={u.role}
                             onValueChange={(value) => updateUserRole(u.id, value as "admin" | "user" | "tester")}
                             disabled={u.id === user.id}
                           >
-                            <SelectTrigger className="w-32">
+                            <SelectTrigger className="w-32 mb-2">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -208,6 +246,14 @@ export default function AdminPage() {
                               <SelectItem value="admin">Admin</SelectItem>
                             </SelectContent>
                           </Select>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openPermissions(u)}
+                          >
+                            <Settings2 className="h-3 w-3 mr-1" />
+                            Permissions
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -345,6 +391,107 @@ export default function AdminPage() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Permissions Dialog */}
+      <Dialog open={isPermissionsOpen} onOpenChange={(open) => {
+        setIsPermissionsOpen(open);
+        if (!open) {
+          setSelectedUser(null);
+          setUserPermissions(null);
+        }
+      }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>User Permissions</DialogTitle>
+            <DialogDescription>
+              Configure access to styles, features, and tools for{" "}
+              <span className="font-semibold">{selectedUser?.username}</span>.
+            </DialogDescription>
+          </DialogHeader>
+          {isPermissionsLoading || !selectedUser ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin" />
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <div>
+                <h3 className="text-sm font-semibold mb-2">UI Styles</h3>
+                <div className="space-y-2">
+                  {["uiStyle:notebook", "uiStyle:magic-amber"].map((feature) => {
+                    const key = feature as FeaturePermissionType;
+                    const perm = userPermissions?.find((p) => p.feature === key);
+                    const checked = perm?.granted ?? false;
+                    return (
+                      <label key={feature} className="flex items-center gap-2 text-sm">
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={async (value) => {
+                            const updated = await apiRequest(
+                              api.permissions.adminUpdateForUser.method,
+                              api.permissions.adminUpdateForUser.path.replace(":id", String(selectedUser.id)),
+                              { permissions: { [key]: !!value } }
+                            );
+                            if (updated.ok) {
+                              const data = await updated.json() as FeaturePermission[];
+                              setUserPermissions(data);
+                            }
+                          }}
+                        />
+                        <span>{feature === "uiStyle:notebook" ? "Notebook" : "Magic Amber"}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-sm font-semibold mb-2">Tools</h3>
+                <p className="text-xs text-muted-foreground mb-2">
+                  Tools are available by default. Uncheck to revoke access for this user.
+                </p>
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  {([
+                    ["tool:inventory", "Inventory"],
+                    ["tool:budget", "Budget"],
+                    ["tool:calendar", "Calendar"],
+                    ["tool:todo", "To-Do"],
+                    ["tool:wordle", "Wordle"],
+                    ["tool:sudoku", "Sudoku"],
+                    ["tool:crossword", "Crossword"],
+                    ["tool:wordsearch", "Word Search"],
+                    ["tool:mathpuzzle", "Math Puzzle"],
+                    ["tool:memorygame", "Memory Game"],
+                    ["tool:minesweeper", "Minesweeper"],
+                    ["tool:funnies", "Funnie's Movie List"],
+                  ] as [FeaturePermissionType, string][]).map(([feature, label]) => {
+                    const perm = userPermissions?.find((p) => p.feature === feature);
+                    const checked = perm ? perm.granted : true; // default allowed
+                    return (
+                      <label key={feature} className="flex items-center gap-2">
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={async (value) => {
+                            const updated = await apiRequest(
+                              api.permissions.adminUpdateForUser.method,
+                              api.permissions.adminUpdateForUser.path.replace(":id", String(selectedUser.id)),
+                              { permissions: { [feature]: !!value } }
+                            );
+                            if (updated.ok) {
+                              const data = await updated.json() as FeaturePermission[];
+                              setUserPermissions(data);
+                            }
+                          }}
+                        />
+                        <span>{label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

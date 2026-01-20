@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { usePreferences, type ThemeMode, type UIScale, type UIStyle } from "@/contexts/PreferencesContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useFeaturePermissions } from "@/contexts/FeaturePermissionsContext";
 import { useToolSettings } from "@/contexts/ToolSettingsContext";
 import { useItems, useCreateItem } from "@/hooks/use-items";
 import { useToast } from "@/hooks/use-toast";
@@ -24,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User, Mail, HelpCircle, Shield, Languages, Gamepad2, Book, Palette } from "lucide-react";
+import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User, Mail, HelpCircle, Shield, Languages, Gamepad2, Book, Palette, Film, ExternalLink } from "lucide-react";
 import { getUIStyleDisplayName, getAllUIStyles } from "@/lib/ui-styles/factory";
 import { useLocation } from "wouter";
 import { Switch } from "@/components/ui/switch";
@@ -52,6 +53,7 @@ export function SettingsPanel() {
   } = usePreferences();
 
   const { user, logout } = useAuth();
+  const { hasPermission } = useFeaturePermissions();
   const { data: items } = useItems();
   const createItem = useCreateItem();
   const { toast } = useToast();
@@ -760,8 +762,8 @@ export function SettingsPanel() {
               </Select>
             </div>
 
-            {/* Notebook Theme Settings - Only visible when notebook theme is active */}
-            {uiStyle === "notebook" && (
+            {/* Notebook Theme Settings - Only visible when notebook theme is active and user has permission */}
+            {uiStyle === "notebook" && hasPermission("feature:notebookPreferences") && (
               <div className="space-y-4 pt-4 border-t">
                 <div className="space-y-2">
                   <Label className="text-base font-semibold">Notebook Theme Options</Label>
@@ -857,22 +859,24 @@ export function SettingsPanel() {
               </div>
             )}
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label htmlFor="transitions-enabled">Page Transitions</Label>
-                  <p className="text-xs text-muted-foreground">Enable smooth page transitions</p>
+            {hasPermission("feature:transitions") && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="transitions-enabled">Page Transitions</Label>
+                    <p className="text-xs text-muted-foreground">Enable smooth page transitions</p>
+                  </div>
+                  <Switch
+                    id="transitions-enabled"
+                    checked={transitionsEnabled}
+                    onCheckedChange={(checked) => setTransitionsEnabled(checked)}
+                  />
                 </div>
-                <Switch
-                  id="transitions-enabled"
-                  checked={transitionsEnabled}
-                  onCheckedChange={(checked) => setTransitionsEnabled(checked)}
-                />
               </div>
-            </div>
+            )}
 
-            {/* Theme Inspector Toggle - Admin Only */}
-            {(user?.role === "admin" || user?.username === "dev") && (
+            {/* Theme Inspector Toggle - Admin Only, gated by permission */}
+            {(user?.role === "admin" || user?.username === "dev") && hasPermission("feature:themeInspector") && (
               <div className="space-y-2 pt-4 border-t">
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
@@ -937,6 +941,7 @@ export function SettingsPanel() {
 
           <Separator />
 
+          {hasPermission("feature:customColors") && (
           <div className="space-y-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
               {t("settings.customColors")}
@@ -1030,6 +1035,7 @@ export function SettingsPanel() {
               </Button>
             </div>
           </div>
+          )}
 
           <Separator />
 
@@ -1271,6 +1277,17 @@ export function SettingsPanel() {
                   <Shield className="h-4 w-4 mr-2" />
                   {t("settings.administration.panel")}
                 </Button>
+                {hasPermission("tool:funnies") && (
+                  <Button
+                    variant="outline"
+                    onClick={() => window.open("/funnies", "_blank")}
+                    className="w-full"
+                  >
+                    <Film className="h-4 w-4 mr-2" />
+                    Funnie's Movie List
+                    <ExternalLink className="ml-2 h-3 w-3" />
+                  </Button>
+                )}
               </div>
               <Separator />
             </>

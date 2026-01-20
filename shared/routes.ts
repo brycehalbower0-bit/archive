@@ -1,5 +1,30 @@
 import { z } from 'zod';
-import { insertItemSchema, updateItemSchema, loginSchema, insertAccountSchema, updateAccountSchema, insertCategorySchema, insertSubCategorySchema, insertTransactionSchema, updateTransactionSchema, insertRecurringTransactionSchema, updateRecurringTransactionSchema, insertGameSessionSchema, updateGameSessionSchema, createGameMoveSchema, updateDailyGauntletSchema, insertToolSettingsSchema, updateToolSettingsSchema, insertDashboardLayoutSchema, updateDashboardLayoutSchema, insertMovieSchema, updateMovieSchema, type LeaderboardPeriod } from './schema';
+import {
+  insertItemSchema,
+  updateItemSchema,
+  loginSchema,
+  insertAccountSchema,
+  updateAccountSchema,
+  insertCategorySchema,
+  insertSubCategorySchema,
+  insertTransactionSchema,
+  updateTransactionSchema,
+  insertRecurringTransactionSchema,
+  updateRecurringTransactionSchema,
+  insertGameSessionSchema,
+  updateGameSessionSchema,
+  createGameMoveSchema,
+  updateDailyGauntletSchema,
+  insertToolSettingsSchema,
+  updateToolSettingsSchema,
+  insertDashboardLayoutSchema,
+  updateDashboardLayoutSchema,
+  insertMovieSchema,
+  updateMovieSchema,
+  updateUserPermissionsSchema,
+  featurePermissionTypes,
+  type LeaderboardPeriod
+} from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -36,6 +61,17 @@ export const itemSchema = z.object({
   condition: z.string().nullable(),
   location: z.string().nullable(),
   imageUrl: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+const featurePermissionSchema = z.object({
+  id: z.number(),
+  userId: z.number(),
+  feature: z.enum(featurePermissionTypes),
+  granted: z.boolean(),
+  grantedBy: z.number(),
+  grantedAt: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -1311,6 +1347,36 @@ export const api = {
             totalEntries: z.number(),
           }),
         },
+      },
+    },
+  },
+  permissions: {
+    // Admin: manage permissions for any user
+    adminGetForUser: {
+      method: 'GET' as const,
+      path: '/api/admin/users/:id/permissions',
+      responses: {
+        200: z.array(featurePermissionSchema),
+        404: errorSchemas.notFound,
+      },
+    },
+    adminUpdateForUser: {
+      method: 'PUT' as const,
+      path: '/api/admin/users/:id/permissions',
+      input: updateUserPermissionsSchema,
+      responses: {
+        200: z.array(featurePermissionSchema),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+      },
+    },
+    // Current user: read-only view of own permissions
+    me: {
+      method: 'GET' as const,
+      path: '/api/permissions/me',
+      responses: {
+        200: z.array(featurePermissionSchema),
+        401: errorSchemas.unauthorized,
       },
     },
   },

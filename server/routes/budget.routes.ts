@@ -1,18 +1,18 @@
 import type { Express } from "express";
 import { api } from "@shared/routes";
 import { storage } from "../storage";
-import { requireAuth, createAuditLog, asyncHandler, validateIdParam } from "./helpers";
+import { requireAuth, createAuditLog, asyncHandler, validateIdParam, requireToolPermission } from "./helpers";
 
 export function registerBudgetRoutes(app: Express): void {
 // ==================== Finance Routes ====================
 // Accounts
-app.get('/api/finance/accounts', requireAuth, asyncHandler('GET_ACCOUNTS', async (req, res) => {
+app.get('/api/finance/accounts', requireAuth, requireToolPermission("tool:budget"), asyncHandler('GET_ACCOUNTS', async (req, res) => {
   const userId = req.session.userId!;
   const accounts = await storage.getAccounts(userId);
   res.json(accounts);
 }));
 
-app.post('/api/finance/accounts', requireAuth, asyncHandler('CREATE_ACCOUNT', async (req, res) => {
+app.post('/api/finance/accounts', requireAuth, requireToolPermission("tool:budget"), asyncHandler('CREATE_ACCOUNT', async (req, res) => {
   const userId = req.session.userId!;
   const input = api.finance.accounts.create.input.parse(req.body);
   const account = await storage.createAccount(userId, input);
@@ -20,7 +20,7 @@ app.post('/api/finance/accounts', requireAuth, asyncHandler('CREATE_ACCOUNT', as
   res.status(201).json(account);
 }));
 
-app.put('/api/finance/accounts/:id', requireAuth, asyncHandler('UPDATE_ACCOUNT', async (req, res) => {
+app.put('/api/finance/accounts/:id', requireAuth, requireToolPermission("tool:budget"), asyncHandler('UPDATE_ACCOUNT', async (req, res) => {
   const userId = req.session.userId!;
   const accountId = validateIdParam(req, res, 'id');
   if (accountId === null) return;
@@ -37,7 +37,7 @@ app.put('/api/finance/accounts/:id', requireAuth, asyncHandler('UPDATE_ACCOUNT',
   res.json(updated);
 }));
 
-app.delete('/api/finance/accounts/:id', requireAuth, asyncHandler('DELETE_ACCOUNT', async (req, res) => {
+app.delete('/api/finance/accounts/:id', requireAuth, requireToolPermission("tool:budget"), asyncHandler('DELETE_ACCOUNT', async (req, res) => {
   const userId = req.session.userId!;
   const accountId = validateIdParam(req, res, 'id');
   if (accountId === null) return;
@@ -54,13 +54,13 @@ app.delete('/api/finance/accounts/:id', requireAuth, asyncHandler('DELETE_ACCOUN
 }));
 
 // Categories
-app.get('/api/finance/categories', requireAuth, asyncHandler('GET_CATEGORIES', async (req, res) => {
+app.get('/api/finance/categories', requireAuth, requireToolPermission("tool:budget"), asyncHandler('GET_CATEGORIES', async (req, res) => {
   const userId = req.session.userId!;
   const categories = await storage.getCategories(userId);
   res.json(categories);
 }));
 
-app.post('/api/finance/categories', requireAuth, async (req, res) => {
+app.post('/api/finance/categories', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
   logBackend('CREATE_CATEGORY', 'start', { userId, body: req.body });
   try {
@@ -79,7 +79,7 @@ app.post('/api/finance/categories', requireAuth, async (req, res) => {
   }
 });
 
-app.delete('/api/finance/categories/:id', requireAuth, async (req, res) => {
+app.delete('/api/finance/categories/:id', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
   const categoryId = Number(req.params.id);
   logBackend('DELETE_CATEGORY', 'start', { userId, categoryId });
@@ -100,7 +100,7 @@ app.delete('/api/finance/categories/:id', requireAuth, async (req, res) => {
 });
 
 // SubCategories
-app.get('/api/finance/sub-categories', requireAuth, async (req, res) => {
+app.get('/api/finance/sub-categories', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
   try {
     const categoryId = req.query.categoryId ? Number(req.query.categoryId) : undefined;
@@ -112,7 +112,7 @@ app.get('/api/finance/sub-categories', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/finance/sub-categories', requireAuth, async (req, res) => {
+app.post('/api/finance/sub-categories', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
   logBackend('CREATE_SUB_CATEGORY', 'start', { userId, body: req.body });
   try {
@@ -136,7 +136,7 @@ app.post('/api/finance/sub-categories', requireAuth, async (req, res) => {
   }
 });
 
-app.delete('/api/finance/sub-categories/:id', requireAuth, async (req, res) => {
+app.delete('/api/finance/sub-categories/:id', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
     const subCategoryId = Number(req.params.id);
     logBackend('DELETE_SUB_CATEGORY', 'start', { userId, subCategoryId });
@@ -157,7 +157,7 @@ app.delete('/api/finance/sub-categories/:id', requireAuth, async (req, res) => {
 });
 
 // Transactions
-app.get('/api/finance/transactions', requireAuth, async (req, res) => {
+app.get('/api/finance/transactions', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
   try {
     const filters = {
@@ -174,7 +174,7 @@ app.get('/api/finance/transactions', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/finance/transactions', requireAuth, async (req, res) => {
+app.post('/api/finance/transactions', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
   logBackend('CREATE_TRANSACTION', 'start', { userId, body: req.body });
   try {
@@ -197,7 +197,7 @@ app.post('/api/finance/transactions', requireAuth, async (req, res) => {
   }
 });
 
-app.put('/api/finance/transactions/:id', requireAuth, async (req, res) => {
+app.put('/api/finance/transactions/:id', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
   const transactionId = Number(req.params.id);
   logBackend('UPDATE_TRANSACTION', 'start', { userId, transactionId, body: req.body });
@@ -236,7 +236,7 @@ app.put('/api/finance/transactions/:id', requireAuth, async (req, res) => {
   }
 });
 
-app.delete('/api/finance/transactions/:id', requireAuth, async (req, res) => {
+app.delete('/api/finance/transactions/:id', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
   const transactionId = Number(req.params.id);
   logBackend('DELETE_TRANSACTION', 'start', { userId, transactionId });
@@ -262,7 +262,7 @@ app.delete('/api/finance/transactions/:id', requireAuth, async (req, res) => {
 });
 
 // Recurring Transactions Routes
-app.get('/api/finance/recurring-transactions', requireAuth, async (req, res) => {
+app.get('/api/finance/recurring-transactions', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
   try {
     const recurringTransactions = await storage.getRecurringTransactions(userId);
@@ -273,7 +273,7 @@ app.get('/api/finance/recurring-transactions', requireAuth, async (req, res) => 
   }
 });
 
-app.post('/api/finance/recurring-transactions', requireAuth, async (req, res) => {
+app.post('/api/finance/recurring-transactions', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
   logBackend('CREATE_RECURRING_TRANSACTION', 'start', { userId, body: req.body });
   try {
@@ -296,7 +296,7 @@ app.post('/api/finance/recurring-transactions', requireAuth, async (req, res) =>
   }
 });
 
-app.put('/api/finance/recurring-transactions/:id', requireAuth, async (req, res) => {
+app.put('/api/finance/recurring-transactions/:id', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
   const recurringTransactionId = Number(req.params.id);
   logBackend('UPDATE_RECURRING_TRANSACTION', 'start', { userId, recurringTransactionId, body: req.body });
@@ -334,7 +334,7 @@ app.put('/api/finance/recurring-transactions/:id', requireAuth, async (req, res)
   }
 });
 
-app.delete('/api/finance/recurring-transactions/:id', requireAuth, async (req, res) => {
+app.delete('/api/finance/recurring-transactions/:id', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
   const recurringTransactionId = Number(req.params.id);
   logBackend('DELETE_RECURRING_TRANSACTION', 'start', { userId, recurringTransactionId });
@@ -359,7 +359,7 @@ app.delete('/api/finance/recurring-transactions/:id', requireAuth, async (req, r
   }
 });
 
-app.post('/api/finance/recurring-transactions/generate', requireAuth, async (req, res) => {
+app.post('/api/finance/recurring-transactions/generate', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
   logBackend('GENERATE_RECURRING_TRANSACTIONS', 'start', { userId });
   try {
@@ -376,7 +376,7 @@ app.post('/api/finance/recurring-transactions/generate', requireAuth, async (req
 });
 
 // Import/Export Routes
-app.get('/api/finance/export', requireAuth, async (req, res) => {
+app.get('/api/finance/export', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
   logBackend('EXPORT_BUDGET', 'start', { userId });
   try {
@@ -410,7 +410,7 @@ app.get('/api/finance/export', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/finance/import', requireAuth, async (req, res) => {
+app.post('/api/finance/import', requireAuth, requireToolPermission("tool:budget"), async (req, res) => {
   const userId = req.session.userId!;
   logBackend('IMPORT_BUDGET', 'start', { userId });
   try {
