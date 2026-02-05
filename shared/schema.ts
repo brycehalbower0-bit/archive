@@ -586,11 +586,6 @@ export const updateMovieSchema = z.object({
 export type CreateMovieRequest = z.infer<typeof insertMovieSchema>;
 export type UpdateMovieRequest = z.infer<typeof updateMovieSchema>;
 
-export type CreateToolSettingsRequest = z.infer<typeof insertToolSettingsSchema>;
-export type UpdateToolSettingsRequest = z.infer<typeof updateToolSettingsSchema>;
-export type CreateDashboardLayoutRequest = z.infer<typeof insertDashboardLayoutSchema>;
-export type UpdateDashboardLayoutRequest = z.infer<typeof updateDashboardLayoutSchema>;
-
 // Permissions update schema
 export interface UpdateUserPermissionsRequest {
   permissions: Record<FeaturePermissionType, boolean>;

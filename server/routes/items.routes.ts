@@ -1,6 +1,5 @@
 import type { Express } from "express";
 import { api } from "@shared/routes";
-import { z } from "zod";
 import { storage } from "../storage";
 import { requireAuth, createAuditLog, validateIdParam, asyncHandler, requireToolPermission } from "./helpers";
 
