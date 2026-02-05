@@ -53,11 +53,11 @@ export async function apiRequest(
 }
 
 type UnauthorizedBehavior = "returnNull" | "throw";
-export const getQueryFn: <T>(options: {
+export function getQueryFn<T>(options: {
   on401: UnauthorizedBehavior;
-}) => QueryFunction<T> =
-  ({ on401: unauthorizedBehavior }) =>
-  async ({ queryKey }) => {
+}): QueryFunction<T> {
+  const { on401: unauthorizedBehavior } = options;
+  return async ({ queryKey }) => {
     try {
       const url = typeof queryKey[0] === "string" ? queryKey.join("/") : (queryKey[0] as string);
       const res = await fetch(url, {
@@ -91,6 +91,7 @@ export const getQueryFn: <T>(options: {
       throw error;
     }
   };
+}
 
 export const queryClient = new QueryClient({
   defaultOptions: {

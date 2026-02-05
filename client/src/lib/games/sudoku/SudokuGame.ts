@@ -10,7 +10,7 @@ export class SudokuGame implements ClientGameBase {
   gameType: GameType = 'sudoku';
 
   async validateMove(state: Record<string, unknown>, move: unknown): Promise<{ valid: boolean; error?: string }> {
-    const sudokuState = state as SudokuState;
+    const sudokuState = state as unknown as SudokuState;
     const sudokuMove = move as SudokuMove;
     
     if (!sudokuMove || typeof sudokuMove.row !== 'number' || typeof sudokuMove.col !== 'number') {
@@ -40,7 +40,7 @@ export class SudokuGame implements ClientGameBase {
     won?: boolean;
     lost?: boolean;
   } {
-    const sudokuState = state as SudokuState;
+    const sudokuState = state as unknown as SudokuState;
     const sudokuMove = move as SudokuMove;
     
     // Clone the affected row
@@ -68,7 +68,7 @@ export class SudokuGame implements ClientGameBase {
   }
   
   checkWin(state: Record<string, unknown>): boolean {
-    const sudokuState = state as SudokuState;
+    const sudokuState = state as unknown as SudokuState;
     
     // Check if all cells are filled
     for (let i = 0; i < 9; i++) {
@@ -99,7 +99,7 @@ export class SudokuGame implements ClientGameBase {
   }
   
   getHint(state: Record<string, unknown>): unknown | null {
-    const sudokuState = state as SudokuState;
+    const sudokuState = state as unknown as SudokuState;
     
     // Find an empty cell and give a strategic hint
     for (let i = 0; i < 9; i++) {

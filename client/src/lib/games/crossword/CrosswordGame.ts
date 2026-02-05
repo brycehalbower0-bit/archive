@@ -23,7 +23,7 @@ export class CrosswordGame implements ClientGameBase {
   }
 
   async validateMove(state: Record<string, unknown>, move: unknown): Promise<{ valid: boolean; error?: string }> {
-    const crosswordState = state as CrosswordState;
+    const crosswordState = state as unknown as CrosswordState;
     const crosswordMove = move as CrosswordMove;
     
     if (!crosswordMove || typeof crosswordMove.type !== 'string') {
@@ -43,7 +43,7 @@ export class CrosswordGame implements ClientGameBase {
     won?: boolean;
     lost?: boolean;
   } {
-    const crosswordState = state as CrosswordState;
+    const crosswordState = state as unknown as CrosswordState;
     const crosswordMove = move as CrosswordMove;
     
     const newAnswers = this.getUserAnswersMap(crosswordState.userAnswers);
@@ -104,7 +104,7 @@ export class CrosswordGame implements ClientGameBase {
   }
   
   checkWin(state: Record<string, unknown>): boolean {
-    const crosswordState = state as CrosswordState;
+    const crosswordState = state as unknown as CrosswordState;
     const allClues = [...crosswordState.clues.across, ...crosswordState.clues.down];
     const userAnswers = this.getUserAnswersMap(crosswordState.userAnswers);
     
@@ -120,7 +120,7 @@ export class CrosswordGame implements ClientGameBase {
   }
   
   getHint(state: Record<string, unknown>): unknown | null {
-    const crosswordState = state as CrosswordState;
+    const crosswordState = state as unknown as CrosswordState;
     const allClues = [...crosswordState.clues.across, ...crosswordState.clues.down];
     const userAnswers = this.getUserAnswersMap(crosswordState.userAnswers);
     

@@ -53,7 +53,7 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, onMouseDown, onMouseUp, onMouseLeave, onTouchStart, onTouchEnd, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, onMouseDown, onMouseUp, onMouseLeave, onTouchStart, onTouchEnd, onDrag, onDragStart, onDragEnd, ...props }, ref) => {
     const microInteraction = useMicroInteraction()
     const organicRadius = React.useMemo(() => {
       if (variant === "organic") {
@@ -68,7 +68,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           className={cn(buttonVariants({ variant, size, className }))}
           ref={ref}
           style={organicRadius ? { borderRadius: organicRadius } : undefined}
-          {...props}
+          {...(props as any)}
         />
       )
     }
@@ -87,7 +87,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         onMouseLeave={onMouseLeave || microInteraction.onMouseLeave}
         onTouchStart={onTouchStart || microInteraction.onTouchStart}
         onTouchEnd={onTouchEnd || microInteraction.onTouchEnd}
-        {...props}
+        {...(props as any)}
       />
     )
   },

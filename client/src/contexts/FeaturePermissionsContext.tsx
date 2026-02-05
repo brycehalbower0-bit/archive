@@ -21,7 +21,14 @@ interface FeaturePermissionsContextValue {
   hasPermission: (feature: FeaturePermissionType) => boolean;
 }
 
-const FeaturePermissionsContext = createContext<FeaturePermissionsContextValue | null>(null);
+
+const defaultFeaturePermissionsContext: FeaturePermissionsContextValue = {
+  permissions: null,
+  isLoading: false,
+  hasPermission: (feature: FeaturePermissionType) => feature !== "feature:themeInspector",
+};
+
+const FeaturePermissionsContext = createContext<FeaturePermissionsContextValue>(defaultFeaturePermissionsContext);
 
 export function FeaturePermissionsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -73,8 +80,13 @@ export function FeaturePermissionsProvider({ children }: { children: ReactNode }
       return record.granted;
     }
 
-    // Styles/features require explicit grant.
-    return !!record && record.granted;
+    // Most features are default-allowed for users unless explicitly revoked.
+    // Keep theme inspector restricted by default.
+    if (!record) {
+      return feature !== "feature:themeInspector";
+    }
+
+    return record.granted;
   };
 
   return (
@@ -91,10 +103,6 @@ export function FeaturePermissionsProvider({ children }: { children: ReactNode }
 }
 
 export function useFeaturePermissions(): FeaturePermissionsContextValue {
-  const ctx = useContext(FeaturePermissionsContext);
-  if (!ctx) {
-    throw new Error("useFeaturePermissions must be used within a FeaturePermissionsProvider");
-  }
-  return ctx;
+  return useContext(FeaturePermissionsContext);
 }
 

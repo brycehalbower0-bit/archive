@@ -5,6 +5,7 @@ import session from "express-session";
 import MemoryStore from "memorystore";
 import { createServer, type Server } from "http";
 import { registerRoutes } from "./routes";
+import bcrypt from "bcryptjs";
 import { storage } from "./storage";
 import type { Request, Response, NextFunction } from "express";
 
@@ -250,6 +251,12 @@ function createMockResponse(): any {
   return res;
 }
 
+
+// Ensure background resources do not keep the Node test runner alive
+test.after(() => {
+  storage.shutdown();
+});
+
 describe("Authentication Routes", () => {
   let app: Express;
   let userId1: number;
@@ -292,7 +299,6 @@ describe("Authentication Routes", () => {
     // Password should be hashed, not plain text
     assert(user.password.startsWith("$2"), "Password should be hashed with bcrypt");
     // Verify wrong password doesn't match
-    const bcrypt = await import('bcryptjs');
     const isMatch = await bcrypt.compare("wrongpass", user.password);
     assert.strictEqual(isMatch, false, "Wrong password should not match");
   });

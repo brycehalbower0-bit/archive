@@ -5,18 +5,13 @@ import { rm, readFile } from "fs/promises";
 // server deps to bundle to reduce openat(2) syscalls
 // which helps cold start times
 const allowlist = [
-  "connect-pg-simple",
   "date-fns",
   "express",
   "express-session",
   "memorystore",
   "nanoid",
-  "passport",
-  "passport-local",
-  "pg",
   "ws",
   "zod",
-  "zod-validation-error",
 ];
 // Note: bcryptjs is intentionally NOT in allowlist so it's external and available via require() in production
 

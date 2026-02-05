@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 const Card = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & { enableHover?: boolean }
->(({ className, enableHover = false, onMouseEnter, onMouseLeave, ...props }, ref) => {
+>(({ className, enableHover = false, onMouseEnter, onMouseLeave, onDrag, onDragStart, onDragEnd, ...props }, ref) => {
   const hoverAnimation = enableHover ? useHoverAnimation(1.02) : null
   
   const cardClasses = cn(
@@ -26,7 +26,7 @@ const Card = React.forwardRef<
         transition={extraSmoothSpring}
         onMouseEnter={onMouseEnter || hoverAnimation.onMouseEnter}
         onMouseLeave={onMouseLeave || hoverAnimation.onMouseLeave}
-        {...props}
+        {...(props as any)}
       />
     )
   }
@@ -35,7 +35,7 @@ const Card = React.forwardRef<
     <div
       ref={ref}
       className={cardClasses}
-      {...props}
+      {...(props as any)}
     />
   )
 });
@@ -48,7 +48,7 @@ const CardHeader = React.forwardRef<
   <div
     ref={ref}
     className={cn("flex flex-col space-y-1.5 p-6", className)}
-    {...props}
+    {...(props as any)}
   />
 ));
 CardHeader.displayName = "CardHeader"
@@ -63,7 +63,7 @@ const CardTitle = React.forwardRef<
       "text-2xl font-semibold leading-none tracking-tight",
       className
     )}
-    {...props}
+    {...(props as any)}
   />
 ))
 CardTitle.displayName = "CardTitle"
@@ -75,7 +75,7 @@ const CardDescription = React.forwardRef<
   <div
     ref={ref}
     className={cn("text-sm text-muted-foreground", className)}
-    {...props}
+    {...(props as any)}
   />
 ));
 CardDescription.displayName = "CardDescription"
@@ -84,7 +84,7 @@ const CardContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("p-6 pt-0", className)} {...props} />
+  <div ref={ref} className={cn("p-6 pt-0", className)} {...(props as any)} />
 ))
 CardContent.displayName = "CardContent"
 
@@ -95,7 +95,7 @@ const CardFooter = React.forwardRef<
   <div
     ref={ref}
     className={cn("flex items-center p-6 pt-0", className)}
-    {...props}
+    {...(props as any)}
   />
 ))
 CardFooter.displayName = "CardFooter"

@@ -9,7 +9,7 @@ export class MinesweeperGame implements ClientGameBase {
   gameType: GameType = 'minesweeper';
 
   async validateMove(state: Record<string, unknown>, move: unknown): Promise<{ valid: boolean; error?: string }> {
-    const minesweeperState = state as MinesweeperState;
+    const minesweeperState = state as unknown as MinesweeperState;
     const minesweeperMove = move as MinesweeperMove;
     
     if (!minesweeperMove || !minesweeperMove.type) {
@@ -59,7 +59,7 @@ export class MinesweeperGame implements ClientGameBase {
     won?: boolean;
     lost?: boolean;
   } {
-    const minesweeperState = state as MinesweeperState;
+    const minesweeperState = state as unknown as MinesweeperState;
     const minesweeperMove = move as MinesweeperMove;
     
     // Clone grid
@@ -137,14 +137,14 @@ export class MinesweeperGame implements ClientGameBase {
   }
   
   checkWin(state: Record<string, unknown>): boolean {
-    const minesweeperState = state as MinesweeperState;
+    const minesweeperState = state as unknown as MinesweeperState;
     const totalCells = minesweeperState.rows * minesweeperState.cols;
     const nonMineCells = totalCells - minesweeperState.totalMines;
     return minesweeperState.cellsRevealed === nonMineCells;
   }
   
   checkLoss(state: Record<string, unknown>): boolean {
-    const minesweeperState = state as MinesweeperState;
+    const minesweeperState = state as unknown as MinesweeperState;
     for (let i = 0; i < minesweeperState.rows; i++) {
       const row = minesweeperState.grid[i];
       for (let j = 0; j < minesweeperState.cols; j++) {
@@ -157,7 +157,7 @@ export class MinesweeperGame implements ClientGameBase {
   }
   
   getHint(state: Record<string, unknown>): unknown | null {
-    const minesweeperState = state as MinesweeperState;
+    const minesweeperState = state as unknown as MinesweeperState;
     
     for (let i = 0; i < minesweeperState.rows; i++) {
       for (let j = 0; j < minesweeperState.cols; j++) {

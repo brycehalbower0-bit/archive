@@ -36,7 +36,7 @@ export default function SudokuPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const gameType: GameType = 'sudoku';
-  const gameStats = stats?.find(s => s.gameType === gameType);
+  const gameStats = stats?.find((s: any) => s.gameType === gameType);
   const gameName = 'Sudoku';
 
   const [settings, setSettings] = useState<GameSettings>(() => {

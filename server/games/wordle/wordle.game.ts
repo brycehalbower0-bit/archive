@@ -54,7 +54,7 @@ export class WordleGame implements IGame {
   }
   
   async validateMove(state: GameState, move: unknown): Promise<MoveValidationResult> {
-    const wordleState = state as WordleState;
+    const wordleState = state as unknown as WordleState;
     const wordleMove = move as WordleMove;
     
     if (!wordleMove || typeof wordleMove.word !== 'string') {
@@ -97,7 +97,7 @@ export class WordleGame implements IGame {
   }
   
   processMove(state: GameState, move: unknown): MoveResult {
-    const wordleState = state as WordleState;
+    const wordleState = state as unknown as WordleState;
     const wordleMove = move as WordleMove;
     const guess = wordleMove.word.toUpperCase().trim();
     
@@ -126,7 +126,7 @@ export class WordleGame implements IGame {
   }
   
   checkWin(state: GameState): boolean {
-    const wordleState = state as WordleState;
+    const wordleState = state as unknown as WordleState;
     if (wordleState.guesses.length === 0) {
       return false;
     }
@@ -136,7 +136,7 @@ export class WordleGame implements IGame {
   }
   
   checkLoss(state: GameState): boolean {
-    const wordleState = state as WordleState;
+    const wordleState = state as unknown as WordleState;
     if (wordleState.guesses.length < wordleState.maxAttempts) {
       return false;
     }
@@ -147,7 +147,7 @@ export class WordleGame implements IGame {
   getHint(state: GameState): unknown | null {
     // Wordle doesn't provide hints in the traditional sense
     // Could return a random letter that's in the word but not yet guessed
-    const wordleState = state as WordleState;
+    const wordleState = state as unknown as WordleState;
     const revealedLetters = new Set<string>();
     
     // Collect all letters that have been revealed as correct or wrong-position

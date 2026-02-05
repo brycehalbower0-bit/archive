@@ -10,6 +10,7 @@ interface AuthContextType {
   signup: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   loginWithGoogle: () => Promise<void>;
+  refetch: () => Promise<unknown>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -107,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, loginWithGoogle }}>
+    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, loginWithGoogle, refetch }}>
       {children}
     </AuthContext.Provider>
   );

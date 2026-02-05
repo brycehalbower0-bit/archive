@@ -36,7 +36,7 @@ export default function WordSearchPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const gameType: GameType = 'wordsearch';
-  const gameStats = stats?.find(s => s.gameType === gameType);
+  const gameStats = stats?.find((s: any) => s.gameType === gameType);
   const gameName = 'Word Search';
 
   const [settings, setSettings] = useState<GameSettings>(() => {

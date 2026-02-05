@@ -3,6 +3,7 @@
  */
 
 export interface MathPuzzleState {
+  [key: string]: unknown;
   equations: MathEquation[]; // Array of equations to solve
   userAnswers: (number | null)[]; // User's answers (null if not answered yet)
   currentEquation: number; // Index of current equation being solved

@@ -3,6 +3,7 @@
  */
 
 export interface MemoryGameState {
+  [key: string]: unknown;
   sequence: number[]; // The sequence to remember
   userInput: number[]; // User's current input
   currentPosition: number; // Current position in sequence

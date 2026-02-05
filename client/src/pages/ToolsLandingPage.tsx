@@ -10,7 +10,11 @@ import { useToast } from "@/hooks/use-toast";
 import { MagicToolsLayout } from "./components/MagicToolsLayout";
 import { NotebookToolsLayout } from "./components/NotebookToolsLayout";
 import { useFeaturePermissions } from "@/contexts/FeaturePermissionsContext";
+<<<<<<< HEAD
 import { apiRequest } from "@/lib/queryClient";
+=======
+import type { FeaturePermissionType } from "@shared/schema";
+>>>>>>> 70b74a4dd6e3c83bb186f70b116460c60c7b074f
 import { 
   Package, 
   Boxes,

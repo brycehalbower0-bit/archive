@@ -1,15 +1,16 @@
 import { cn } from "@/lib/utils";
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 
-interface NotebookBadgeProps {
+export interface NotebookBadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: "default" | "accent" | "outline";
   className?: string;
   children: ReactNode;
 }
 
-export function NotebookBadge({ variant = "default", className, children }: NotebookBadgeProps) {
+export function NotebookBadge({ variant = "default", className, children, ...props }: NotebookBadgeProps) {
   return (
     <span
+      {...props}
       className={cn(
         "nb-paper nb-elev-0",
         "px-2 py-1 rounded-[calc(var(--nb-radius)*0.5)]",
