@@ -17,7 +17,8 @@ export function logBackend(action: string, phase: 'start' | 'success' | 'error',
  */
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
   if (!req.session.userId) {
-    return res.status(401).json({ message: 'Not authenticated' });
+    res.status(401).json({ message: 'Not authenticated' });
+    return;
   }
   next();
 }
@@ -131,7 +132,7 @@ export function validateIdParam(req: Request, res: Response, paramName: string =
  */
 export function asyncHandler(
   action: string,
-  handler: (req: Request, res: Response) => Promise<void>
+  handler: (req: Request, res: Response) => Promise<unknown>
 ) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     logBackend(action, 'start', { userId: req.session.userId });
@@ -176,4 +177,34 @@ export function requireToolPermission(feature: FeaturePermissionType) {
       res.status(500).json({ message: "Server error" });
     }
   };
+}
+
+
+/**
+ * Middleware to allow admin role or special developer account.
+ */
+export function requireAdminOrDev(req: Request, res: Response, next: NextFunction): void {
+  if (!req.session.userId) {
+    res.status(401).json({ message: 'Not authenticated' });
+    return;
+  }
+
+  storage.getUserById(req.session.userId)
+    .then((user) => {
+      if (!user) {
+        res.status(401).json({ message: 'User not found' });
+        return;
+      }
+
+      if (user.role === 'admin' || user.username === 'dev') {
+        (req as any).user = user;
+        next();
+        return;
+      }
+
+      res.status(403).json({ message: 'Insufficient permissions' });
+    })
+    .catch(() => {
+      res.status(500).json({ message: 'Server error' });
+    });
 }

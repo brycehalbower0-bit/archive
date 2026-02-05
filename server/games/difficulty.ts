@@ -437,6 +437,9 @@ export function getMinesweeperDifficultyConfig(difficulty: Difficulty, customSet
   // Handle custom preset - merge user settings with defaults
   if (preset === 'custom') {
     const customConfig = getMinesweeperPresetConfig('custom');
+    if (!customConfig) {
+      throw new Error('Custom preset configuration not found');
+    }
     const baseDifficulty = (customSettings?.difficulty as Difficulty) || difficulty;
     
     return {

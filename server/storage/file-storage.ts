@@ -58,6 +58,12 @@ import { inventoryItems, getMovieSeedData } from "./seed-data";
 import type { IStorage } from "./interface";
 import type { StorageData } from "./types";
 import { DATA_DIR, DATA_VERSION } from "./types";
+import { normalizeLoadedData } from "./migrations";
+import {
+  createStorageBackup,
+  serializeStorageData,
+  validateStorageData,
+} from "./utils";
 
 export class FileStorage implements IStorage {
   private readonly dataDir: string;
@@ -67,6 +73,7 @@ export class FileStorage implements IStorage {
   private initPromise: Promise<void> | null = null;
   private savePromise: Promise<void> | null = null; // Mutex for save operations
   private saveQueue: Array<{ resolve: () => void; reject: (err: any) => void }> = []; // Queue for serializing saves
+  private backupInterval: NodeJS.Timeout | null = null;
   private initializingCategories: Set<number> = new Set(); // Track users currently initializing categories to prevent TOCTOU race conditions
 
   constructor() {
@@ -177,302 +184,13 @@ export class FileStorage implements IStorage {
         }
 
         // Validate data structure
-        if (!this.validateData(parsed)) {
+        if (!validateStorageData(parsed)) {
           throw new Error("Invalid data structure");
         }
 
-        // Ensure all required fields exist with defaults
-        parsed.version = parsed.version || DATA_VERSION;
-        parsed.users = parsed.users || [];
-        parsed.items = parsed.items || [];
-        parsed.userPreferences = parsed.userPreferences || [];
-        parsed.auditLogs = parsed.auditLogs || [];
-        parsed.nextUserId = parsed.nextUserId || 1;
-        parsed.nextItemId = parsed.nextItemId || 1;
-        parsed.nextAuditLogId = parsed.nextAuditLogId || 1;
-
-        // Perform data migration if needed
-        if (parsed.version < DATA_VERSION) {
-          console.log(`[STORAGE] Migrating data from version ${parsed.version} to ${DATA_VERSION}`);
-          // Future migration logic can go here
-          parsed.version = DATA_VERSION;
-        }
-
-        // Convert date strings back to Date objects
-        parsed.users = parsed.users.map((u: any) => ({
-          ...u,
-          createdAt: u.createdAt ? new Date(u.createdAt) : new Date(),
-        }));
-        parsed.auditLogs = parsed.auditLogs.map((log: any) => ({
-          ...log,
-          createdAt: log.createdAt ? new Date(log.createdAt) : new Date(),
-        }));
-
-        // Ensure ID counters are at least as high as existing IDs
-        if (parsed.users.length > 0) {
-          const maxUserId = Math.max(...parsed.users.map((u: any) => u.id || 0));
-          parsed.nextUserId = Math.max(parsed.nextUserId, maxUserId + 1);
-        }
-        if (parsed.items.length > 0) {
-          const maxItemId = Math.max(...parsed.items.map((i: any) => i.id || 0));
-          parsed.nextItemId = Math.max(parsed.nextItemId, maxItemId + 1);
-        }
-        if (parsed.auditLogs.length > 0) {
-          const maxLogId = Math.max(...parsed.auditLogs.map((l: any) => l.id || 0));
-          parsed.nextAuditLogId = Math.max(parsed.nextAuditLogId, maxLogId + 1);
-        }
-
-        // Ensure finance fields are initialized if they don't exist (for backwards compatibility)
-        let needsMigration = false;
-        if (!parsed.accounts) {
-          parsed.accounts = [];
-          needsMigration = true;
-        }
-        if (!parsed.categories) {
-          parsed.categories = [];
-          needsMigration = true;
-        }
-        if (!parsed.subCategories) {
-          parsed.subCategories = [];
-          needsMigration = true;
-        }
-        if (!parsed.transactions) {
-          parsed.transactions = [];
-          needsMigration = true;
-        }
-        if (!parsed.nextAccountId) {
-          parsed.nextAccountId = 1;
-          needsMigration = true;
-        }
-        if (!parsed.nextCategoryId) {
-          parsed.nextCategoryId = 1;
-          needsMigration = true;
-        }
-        if (!parsed.nextSubCategoryId) {
-          parsed.nextSubCategoryId = 1;
-          needsMigration = true;
-        }
-        if (!parsed.nextTransactionId) {
-          parsed.nextTransactionId = 1;
-          needsMigration = true;
-        }
-        if (!parsed.recurringTransactions) {
-          parsed.recurringTransactions = [];
-          needsMigration = true;
-        }
-        if (!parsed.nextRecurringTransactionId) {
-          parsed.nextRecurringTransactionId = 1;
-          needsMigration = true;
-        }
-        if (!parsed.todos) {
-          parsed.todos = [];
-          needsMigration = true;
-        }
-        if (!parsed.calendarEvents) {
-          parsed.calendarEvents = [];
-          needsMigration = true;
-        }
-        if (!parsed.nextTodoId) {
-          parsed.nextTodoId = 1;
-          needsMigration = true;
-        }
-        if (!parsed.nextCalendarEventId) {
-          parsed.nextCalendarEventId = 1;
-          needsMigration = true;
-        }
-        if (!parsed.gameSessions) {
-          parsed.gameSessions = [];
-          needsMigration = true;
-        }
-        if (!parsed.gameStats) {
-          parsed.gameStats = [];
-          needsMigration = true;
-        }
-        if (!parsed.dailyGauntlets) {
-          parsed.dailyGauntlets = [];
-          needsMigration = true;
-        }
-        if (!parsed.gameLogs) {
-          parsed.gameLogs = [];
-          needsMigration = true;
-        }
-        if (!parsed.nextGameSessionId) {
-          parsed.nextGameSessionId = 1;
-          needsMigration = true;
-        }
-        if (!parsed.nextGameStatsId) {
-          parsed.nextGameStatsId = 1;
-          needsMigration = true;
-        }
-        if (!parsed.nextDailyGauntletId) {
-          parsed.nextDailyGauntletId = 1;
-          needsMigration = true;
-        }
-        if (!parsed.nextGameLogId) {
-          parsed.nextGameLogId = 1;
-          needsMigration = true;
-        }
-        if (!parsed.leaderboardEntries) {
-          parsed.leaderboardEntries = [];
-          needsMigration = true;
-        }
-        if (!parsed.nextLeaderboardEntryId) {
-          parsed.nextLeaderboardEntryId = 1;
-          needsMigration = true;
-        }
-        if (!parsed.toolSettings) {
-          parsed.toolSettings = [];
-          needsMigration = true;
-        }
-        if (!parsed.dashboardLayouts) {
-          parsed.dashboardLayouts = [];
-          needsMigration = true;
-        }
-        if (!parsed.nextToolSettingsId) {
-          parsed.nextToolSettingsId = 1;
-          needsMigration = true;
-        }
-        if (!parsed.nextDashboardLayoutId) {
-          parsed.nextDashboardLayoutId = 1;
-          needsMigration = true;
-        }
-        if (!parsed.movies) {
-          parsed.movies = [];
-          needsMigration = true;
-        }
-        if (!parsed.nextMovieId) {
-          parsed.nextMovieId = 1;
-          needsMigration = true;
-        }
-        if (!parsed.featurePermissions) {
-          parsed.featurePermissions = [];
-          needsMigration = true;
-        }
-        if (!parsed.nextFeaturePermissionId) {
-          parsed.nextFeaturePermissionId = 1;
-          needsMigration = true;
-        }
-
-        // Update ID counters for game-related data if they exist
-        if (parsed.gameSessions && parsed.gameSessions.length > 0) {
-          const maxSessionId = Math.max(...parsed.gameSessions.map((s: any) => s.id || 0));
-          parsed.nextGameSessionId = Math.max(parsed.nextGameSessionId || 1, maxSessionId + 1);
-        }
-        if (parsed.gameStats && parsed.gameStats.length > 0) {
-          const maxStatsId = Math.max(...parsed.gameStats.map((s: any) => s.id || 0));
-          parsed.nextGameStatsId = Math.max(parsed.nextGameStatsId || 1, maxStatsId + 1);
-        }
-        if (parsed.dailyGauntlets && parsed.dailyGauntlets.length > 0) {
-          const maxGauntletId = Math.max(...parsed.dailyGauntlets.map((g: any) => g.id || 0));
-          parsed.nextDailyGauntletId = Math.max(parsed.nextDailyGauntletId || 1, maxGauntletId + 1);
-        }
-        if (parsed.gameLogs && parsed.gameLogs.length > 0) {
-          const maxLogId = Math.max(...parsed.gameLogs.map((l: any) => l.id || 0));
-          parsed.nextGameLogId = Math.max(parsed.nextGameLogId || 1, maxLogId + 1);
-        }
-        if (parsed.leaderboardEntries && parsed.leaderboardEntries.length > 0) {
-          const maxEntryId = Math.max(...parsed.leaderboardEntries.map((e: any) => e.id || 0));
-          parsed.nextLeaderboardEntryId = Math.max(parsed.nextLeaderboardEntryId || 1, maxEntryId + 1);
-        }
-        // Migrate GameStats to include timing fields
-        if (parsed.gameStats && parsed.gameStats.length > 0) {
-          parsed.gameStats = parsed.gameStats.map((stat: any) => {
-            if (!stat.hasOwnProperty('averageTime')) {
-              stat.averageTime = null;
-            }
-            if (!stat.hasOwnProperty('bestTime')) {
-              stat.bestTime = null;
-            }
-            if (!stat.hasOwnProperty('totalTime')) {
-              stat.totalTime = 0;
-            }
-            // Migrate difficulty stats
-            if (stat.difficultyStats) {
-              Object.keys(stat.difficultyStats).forEach((diff: string) => {
-                if (!stat.difficultyStats[diff].hasOwnProperty('averageTime')) {
-                  stat.difficultyStats[diff].averageTime = null;
-                }
-                if (!stat.difficultyStats[diff].hasOwnProperty('bestTime')) {
-                  stat.difficultyStats[diff].bestTime = null;
-                }
-              });
-            }
-            return stat;
-          });
-        }
-        // Migrate GameSessions to include duration field
-        if (parsed.gameSessions && parsed.gameSessions.length > 0) {
-          parsed.gameSessions = parsed.gameSessions.map((session: any) => {
-            if (!session.hasOwnProperty('duration')) {
-              // Calculate duration if completed
-              if (session.completedAt && session.startedAt) {
-                const start = new Date(session.startedAt).getTime();
-                const end = new Date(session.completedAt).getTime();
-                session.duration = Math.floor((end - start) / 1000);
-              } else {
-                session.duration = null;
-              }
-            }
-            return session;
-          });
-        }
-        if (parsed.toolSettings && parsed.toolSettings.length > 0) {
-          const maxSettingsId = Math.max(...parsed.toolSettings.map((ts: any) => ts.id || 0));
-          parsed.nextToolSettingsId = Math.max(parsed.nextToolSettingsId || 1, maxSettingsId + 1);
-          // Convert date strings to Date objects
-          parsed.toolSettings = parsed.toolSettings.map((ts: any) => ({
-            ...ts,
-            updatedAt: ts.updatedAt ? new Date(ts.updatedAt) : new Date(),
-          }));
-        }
-        if (parsed.dashboardLayouts && parsed.dashboardLayouts.length > 0) {
-          const maxLayoutId = Math.max(...parsed.dashboardLayouts.map((l: any) => l.id || 0));
-          parsed.nextDashboardLayoutId = Math.max(parsed.nextDashboardLayoutId || 1, maxLayoutId + 1);
-          // Convert date strings to Date objects
-          parsed.dashboardLayouts = parsed.dashboardLayouts.map((l: any) => ({
-            ...l,
-            createdAt: l.createdAt ? new Date(l.createdAt) : new Date(),
-            updatedAt: l.updatedAt ? new Date(l.updatedAt) : new Date(),
-          }));
-        }
-        if (parsed.movies && parsed.movies.length > 0) {
-          const maxMovieId = Math.max(...parsed.movies.map((m: any) => m.id || 0));
-          parsed.nextMovieId = Math.max(parsed.nextMovieId || 1, maxMovieId + 1);
-          // Convert date strings to Date objects
-          parsed.movies = parsed.movies.map((m: any) => ({
-            ...m,
-            createdAt: m.createdAt ? new Date(m.createdAt) : new Date(),
-            updatedAt: m.updatedAt ? new Date(m.updatedAt) : new Date(),
-          }));
-        }
-        if (parsed.featurePermissions && parsed.featurePermissions.length > 0) {
-          const maxPermId = Math.max(...parsed.featurePermissions.map((p: any) => p.id || 0));
-          parsed.nextFeaturePermissionId = Math.max(parsed.nextFeaturePermissionId || 1, maxPermId + 1);
-        }
-
-        // Migrate categories to include type field if missing
-        if (parsed.categories && parsed.categories.length > 0) {
-          let categoriesMigrated = false;
-          parsed.categories = parsed.categories.map((cat: any) => {
-            if (!cat.hasOwnProperty('type') || !cat.type) {
-              categoriesMigrated = true;
-              // Determine type based on name (backwards compatible migration)
-              const nameLower = cat.name.toLowerCase();
-              const categoryType: 'income' | 'expense' = 
-                nameLower.includes('income') || 
-                nameLower.includes('einkommen') ||
-                nameLower.includes('ingresos')
-                  ? 'income' 
-                  : 'expense';
-              return { ...cat, type: categoryType };
-            }
-            return cat;
-          });
-          if (categoriesMigrated) {
-            needsMigration = true;
-            console.log(`[STORAGE] Migrated ${parsed.categories.length} categories to include type field`);
-          }
-        }
+        const migrationResult = normalizeLoadedData(parsed, DATA_VERSION);
+        parsed = migrationResult.data;
+        const needsMigration = migrationResult.needsMigration;
 
         this.data = parsed;
         console.log(`[STORAGE] ✓ Loaded data from ${this.dataFile}`);
@@ -530,52 +248,32 @@ export class FileStorage implements IStorage {
       
       console.log(`[STORAGE] ✓ Storage initialization complete`);
 
-      // Set up periodic backups (every 6 hours)
-      setInterval(async () => {
+      // Set up periodic backups (every 6 hours).
+      // Unref so this timer does not keep Node alive in tests and one-off scripts.
+      this.backupInterval = setInterval(async () => {
         try {
-          await this.createBackup();
+          await createStorageBackup(this.dataFile);
           console.log(`[STORAGE] Periodic backup created`);
         } catch (err) {
           console.error(`[STORAGE] Periodic backup failed:`, err);
         }
       }, 6 * 60 * 60 * 1000); // 6 hours
+      this.backupInterval.unref();
     } catch (err) {
       console.error(`[STORAGE] Initialization error:`, err);
       throw err;
     }
   }
 
-  /**
-   * Validates the data structure to ensure integrity.
-   */
-  private validateData(data: any): data is StorageData {
-    if (!data || typeof data !== 'object') return false;
-    if (!Array.isArray(data.users)) return false;
-    if (!Array.isArray(data.items)) return false;
-    if (!Array.isArray(data.userPreferences)) return false;
-    if (!Array.isArray(data.auditLogs)) return false;
-    if (typeof data.nextUserId !== 'number') return false;
-    if (typeof data.nextItemId !== 'number') return false;
-    if (typeof data.nextAuditLogId !== 'number') return false;
-    return true;
-  }
 
   /**
-   * Creates a backup of the current data file.
+   * Stops background timers created by storage.
+   * Useful for tests and scripts that need deterministic process shutdown.
    */
-  private async createBackup(): Promise<void> {
-    try {
-      const backupFile = `${this.dataFile}.backup`;
-      try {
-        await fs.access(this.dataFile);
-        await fs.copyFile(this.dataFile, backupFile);
-      } catch (err: any) {
-        // File doesn't exist yet, no backup needed
-        if (err.code !== 'ENOENT') throw err;
-      }
-    } catch (err) {
-      console.error(`[STORAGE] Error creating backup:`, err);
-      // Don't throw - backup failure shouldn't prevent saves
+  shutdown(): void {
+    if (this.backupInterval) {
+      clearInterval(this.backupInterval);
+      this.backupInterval = null;
     }
   }
 
@@ -589,21 +287,10 @@ export class FileStorage implements IStorage {
     
     try {
       // Create backup before saving
-      await this.createBackup();
+      await createStorageBackup(this.dataFile);
 
       // Serialize data with proper date handling
-      const serializedData = {
-        version: DATA_VERSION,
-        ...this.data,
-        users: this.data.users.map(u => ({
-          ...u,
-          createdAt: u.createdAt instanceof Date ? u.createdAt.toISOString() : u.createdAt,
-        })),
-        auditLogs: this.data.auditLogs.map(log => ({
-          ...log,
-          createdAt: log.createdAt instanceof Date ? log.createdAt.toISOString() : log.createdAt,
-        })),
-      };
+      const serializedData = serializeStorageData(this.data, DATA_VERSION);
 
       // Atomic write: write to temp file first, then rename
       // Use a unique temp file name to avoid conflicts with concurrent saves
@@ -694,7 +381,9 @@ export class FileStorage implements IStorage {
     // No save in progress - create promise and assign immediately in one atomic operation
     // We create the promise first (synchronously), then immediately assign it
     // This ensures no other call can slip between the check and assignment
-    const currentSave = (async () => {
+    let currentSave: Promise<void> | null = null;
+
+    currentSave = (async () => {
       let lastQueuedSave: Promise<void> | null = null;
       
       try {
@@ -761,7 +450,7 @@ export class FileStorage implements IStorage {
     // Since promise creation is synchronous (just creates the promise object),
     // and assignment is synchronous, this entire block is atomic
     this.savePromise = currentSave;
-    
+
     // Now we can safely await - the mutex is already set
     await currentSave;
   }
@@ -2263,6 +1952,7 @@ export class FileStorage implements IStorage {
           description: recurring.description,
           categoryId: recurring.categoryId,
           subCategoryId: recurring.subCategoryId,
+          tags: [],
           date: nextDueStr,
         });
         

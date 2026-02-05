@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { MagicToolsLayout } from "./components/MagicToolsLayout";
 import { NotebookToolsLayout } from "./components/NotebookToolsLayout";
 import { useFeaturePermissions } from "@/contexts/FeaturePermissionsContext";
+import type { FeaturePermissionType } from "@shared/schema";
 import { 
   Package, 
   Boxes,

@@ -9,7 +9,7 @@ export class MathPuzzleGame implements ClientGameBase {
   gameType: GameType = 'mathpuzzle';
 
   async validateMove(state: Record<string, unknown>, move: unknown): Promise<{ valid: boolean; error?: string }> {
-    const mathState = state as MathPuzzleState;
+    const mathState = state as unknown as MathPuzzleState;
     const mathMove = move as MathPuzzleMove;
     
     if (!mathMove || typeof mathMove.answer !== 'number') {
@@ -33,7 +33,7 @@ export class MathPuzzleGame implements ClientGameBase {
     won?: boolean;
     lost?: boolean;
   } {
-    const mathState = state as MathPuzzleState;
+    const mathState = state as unknown as MathPuzzleState;
     const mathMove = move as MathPuzzleMove;
     const answer = mathMove.answer;
     const equationIndex = mathMove.equationIndex;
@@ -63,7 +63,7 @@ export class MathPuzzleGame implements ClientGameBase {
   }
   
   checkWin(state: Record<string, unknown>): boolean {
-    const mathState = state as MathPuzzleState;
+    const mathState = state as unknown as MathPuzzleState;
     if (mathState.userAnswers.length !== mathState.equations.length) {
       return false;
     }
@@ -80,7 +80,7 @@ export class MathPuzzleGame implements ClientGameBase {
   }
   
   getHint(state: Record<string, unknown>): unknown | null {
-    const mathState = state as MathPuzzleState;
+    const mathState = state as unknown as MathPuzzleState;
     const unansweredIndex = mathState.userAnswers.findIndex(ans => ans === null || ans === undefined);
     
     if (unansweredIndex === -1) {
@@ -101,7 +101,7 @@ export class MathPuzzleGame implements ClientGameBase {
     config: Record<string, unknown>;
     metadata?: Record<string, unknown>;
   }): Record<string, unknown> {
-    const equations = puzzle.solution as MathPuzzleState['equations'];
+    const equations = puzzle.solution as unknown as MathPuzzleState['equations'];
     
     const state: MathPuzzleState = {
       equations,

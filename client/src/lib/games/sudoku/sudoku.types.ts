@@ -3,6 +3,7 @@
  */
 
 export interface SudokuState {
+  [key: string]: unknown;
   grid: (number | null)[][]; // 9x9 grid, null = empty cell
   givenNumbers: number; // Number of given numbers
   initialGrid: (number | null)[][]; // Initial state (cannot be changed)

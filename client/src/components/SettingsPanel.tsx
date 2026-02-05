@@ -568,7 +568,7 @@ export function SettingsPanel() {
                 });
                 const newCategory = await res.json();
                 if (newCategory) {
-                  category = newCategory;
+                  category = newCategory as Category;
                   existingCategories.push(category);
                 }
               } catch (err) {
@@ -593,7 +593,7 @@ export function SettingsPanel() {
                     });
                     const newSubCategory = await res.json();
                     if (newSubCategory) {
-                      subCategory = newSubCategory;
+                      subCategory = newSubCategory as SubCategory;
                       existingSubCategories.push(subCategory);
                     }
                   } catch (err) {

@@ -100,8 +100,8 @@ export class CrosswordGame implements IGame {
       // If no first word was placed, place second word vertically
       const secondWord = words[1].toUpperCase();
       if (secondWord.length <= gridSize) {
-        const startRow = Math.floor(seededRandom() * Math.max(1, gridSize - secondWord.length + 1));
-        const startCol = Math.floor(seededRandom() * gridSize);
+        const startRow = rng.nextInt(Math.max(1, gridSize - secondWord.length + 1));
+        const startCol = rng.nextInt(Math.max(1, gridSize));
         
         for (let i = 0; i < secondWord.length && (startRow + i) < gridSize; i++) {
           grid[startRow + i][startCol] = secondWord[i];

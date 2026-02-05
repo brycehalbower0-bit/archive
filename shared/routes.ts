@@ -942,6 +942,7 @@ export const api = {
           difficulty: z.enum(['easy', 'medium', 'hard', 'expert']),
           puzzleDate: z.string().optional(),
           puzzleId: z.string().optional(),
+          customSettings: z.record(z.unknown()).optional(),
         }),
         responses: {
           201: z.object({

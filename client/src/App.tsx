@@ -138,6 +138,8 @@ function HomeRoute() {
 function AppContentInner() {
   const { user } = useAuth();
   const { hasPermission } = useFeaturePermissions();
+
+  const canAccess = (feature: Parameters<typeof hasPermission>[0]) => !user || hasPermission(feature);
   const [themeInspectorEnabled, setThemeInspectorEnabled] = useState(() => {
     if (typeof window !== 'undefined') {
       return localStorage.getItem('theme-inspector-enabled') === 'true';
@@ -177,22 +179,22 @@ function AppContentInner() {
         <PageTransition>
           <Switch>
           <Route path="/" component={HomeRoute} />
-          <Route path="/inventory" component={() => hasPermission("tool:inventory") ? <ProtectedRoute component={Dashboard} /> : <NotFound />} />
-          <Route path="/budget" component={() => hasPermission("tool:budget") ? <ProtectedRoute component={BudgetPage} /> : <NotFound />} />
-          <Route path="/todo" component={() => hasPermission("tool:todo") ? <ProtectedRoute component={TodoListPage} /> : <NotFound />} />
-          <Route path="/calendar" component={() => hasPermission("tool:calendar") ? <ProtectedRoute component={CalendarPage} /> : <NotFound />} />
-          <Route path="/games/gauntlet" component={() => hasPermission("tool:wordle") ? <ProtectedRoute component={DailyGauntlet} /> : <NotFound />} />
-          <Route path="/games/stats" component={() => hasPermission("tool:wordle") ? <ProtectedRoute component={GameStatsPage} /> : <NotFound />} />
-          <Route path="/games/leaderboard" component={() => hasPermission("tool:wordle") ? <ProtectedRoute component={LeaderboardPage} /> : <NotFound />} />
-          <Route path="/wordle" component={() => hasPermission("tool:wordle") ? <ProtectedRoute component={WordlePage} /> : <NotFound />} />
-          <Route path="/crossword" component={() => hasPermission("tool:crossword") ? <ProtectedRoute component={CrosswordPage} /> : <NotFound />} />
-          <Route path="/sudoku" component={() => hasPermission("tool:sudoku") ? <ProtectedRoute component={SudokuPage} /> : <NotFound />} />
-          <Route path="/wordsearch" component={() => hasPermission("tool:wordsearch") ? <ProtectedRoute component={WordSearchPage} /> : <NotFound />} />
-          <Route path="/mathpuzzle" component={() => hasPermission("tool:mathpuzzle") ? <ProtectedRoute component={MathPuzzlePage} /> : <NotFound />} />
-          <Route path="/memorygame" component={() => hasPermission("tool:memorygame") ? <ProtectedRoute component={MemoryGamePage} /> : <NotFound />} />
-          <Route path="/minesweeper" component={() => hasPermission("tool:minesweeper") ? <ProtectedRoute component={MinesweeperPage} /> : <NotFound />} />
+          <Route path="/inventory" component={() => canAccess("tool:inventory") ? <ProtectedRoute component={Dashboard} /> : <NotFound />} />
+          <Route path="/budget" component={() => canAccess("tool:budget") ? <ProtectedRoute component={BudgetPage} /> : <NotFound />} />
+          <Route path="/todo" component={() => canAccess("tool:todo") ? <ProtectedRoute component={TodoListPage} /> : <NotFound />} />
+          <Route path="/calendar" component={() => canAccess("tool:calendar") ? <ProtectedRoute component={CalendarPage} /> : <NotFound />} />
+          <Route path="/games/gauntlet" component={() => canAccess("tool:wordle") ? <ProtectedRoute component={DailyGauntlet} /> : <NotFound />} />
+          <Route path="/games/stats" component={() => canAccess("tool:wordle") ? <ProtectedRoute component={GameStatsPage} /> : <NotFound />} />
+          <Route path="/games/leaderboard" component={() => canAccess("tool:wordle") ? <ProtectedRoute component={LeaderboardPage} /> : <NotFound />} />
+          <Route path="/wordle" component={() => canAccess("tool:wordle") ? <ProtectedRoute component={WordlePage} /> : <NotFound />} />
+          <Route path="/crossword" component={() => canAccess("tool:crossword") ? <ProtectedRoute component={CrosswordPage} /> : <NotFound />} />
+          <Route path="/sudoku" component={() => canAccess("tool:sudoku") ? <ProtectedRoute component={SudokuPage} /> : <NotFound />} />
+          <Route path="/wordsearch" component={() => canAccess("tool:wordsearch") ? <ProtectedRoute component={WordSearchPage} /> : <NotFound />} />
+          <Route path="/mathpuzzle" component={() => canAccess("tool:mathpuzzle") ? <ProtectedRoute component={MathPuzzlePage} /> : <NotFound />} />
+          <Route path="/memorygame" component={() => canAccess("tool:memorygame") ? <ProtectedRoute component={MemoryGamePage} /> : <NotFound />} />
+          <Route path="/minesweeper" component={() => canAccess("tool:minesweeper") ? <ProtectedRoute component={MinesweeperPage} /> : <NotFound />} />
           <Route path="/games/:gameType" component={GameRoute} />
-          <Route path="/games" component={() => hasPermission("tool:wordle") ? <ProtectedRoute component={GamesPage} /> : <NotFound />} />
+          <Route path="/games" component={() => canAccess("tool:wordle") ? <ProtectedRoute component={GamesPage} /> : <NotFound />} />
           <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
           <Route path="/admin" component={() => <ProtectedRoute component={AdminPage} />} />
           {user && (user.role === 'tester' || user.role === 'admin') && (
@@ -220,15 +222,15 @@ function AppContent() {
   const { user } = useAuth();
 
   return (
-    <PreferencesProvider>
-      <FeaturePermissionsProvider>
+    <FeaturePermissionsProvider>
+      <PreferencesProvider>
         <ToolSettingsProvider>
           <TooltipProvider>
             <AppContentInner />
           </TooltipProvider>
         </ToolSettingsProvider>
-      </FeaturePermissionsProvider>
-    </PreferencesProvider>
+      </PreferencesProvider>
+    </FeaturePermissionsProvider>
   );
 }
 

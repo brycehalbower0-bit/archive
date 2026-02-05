@@ -485,7 +485,7 @@ export default function Dashboard() {
                             size="icon" 
                             data-testid={`button-delete-${item.id}`} 
                             className="h-8 w-8 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive hover:bg-destructive/10"
-                            onClick={() => handleDeleteClick(item)}
+                            onClick={() => handleDeleteClick(item as Item)}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>

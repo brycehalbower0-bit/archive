@@ -212,7 +212,7 @@ class GameWebSocketManager {
     const messageStr = JSON.stringify(message);
     let sentCount = 0;
 
-    for (const conn of connections) {
+    for (const conn of Array.from(connections)) {
       if (conn.ws.readyState === WebSocket.OPEN) {
         try {
           conn.ws.send(messageStr);

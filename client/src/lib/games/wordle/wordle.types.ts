@@ -3,6 +3,7 @@
  */
 
 export interface WordleState {
+  [key: string]: unknown;
   word: string; // The solution word
   guesses: string[]; // Array of guesses made so far
   feedback: LetterFeedback[][]; // Feedback for each guess

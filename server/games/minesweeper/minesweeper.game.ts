@@ -902,7 +902,7 @@ export class MinesweeperGame implements IGame {
     totalMines: number
   ): { winnable: boolean; logicalSteps: number } {
     // Create a working copy of the grid state
-    const workingGrid: Array<Array<{ isMine: boolean; state: 'hidden' | 'revealed' | 'flagged'; adjacentMines: number }>> = [];
+    const workingGrid: Array<Array<{ isMine: boolean; state: 'hidden' | 'revealed' | 'flagged' | 'exploded'; adjacentMines: number }>> = [];
     for (let i = 0; i < rows; i++) {
       workingGrid[i] = [];
       for (let j = 0; j < cols; j++) {

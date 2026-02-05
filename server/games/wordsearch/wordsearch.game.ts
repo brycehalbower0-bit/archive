@@ -135,7 +135,7 @@ export class WordSearchGame implements IGame {
   }
   
   async validateMove(state: GameState, move: unknown): Promise<MoveValidationResult> {
-    const wordSearchState = state as WordSearchState;
+    const wordSearchState = state as unknown as WordSearchState;
     const wordSearchMove = move as WordSearchMove;
     
     if (!wordSearchMove || typeof wordSearchMove.type !== 'string') {
@@ -157,7 +157,7 @@ export class WordSearchGame implements IGame {
   }
   
   processMove(state: GameState, move: unknown): MoveResult {
-    const wordSearchState = state as WordSearchState;
+    const wordSearchState = state as unknown as WordSearchState;
     const wordSearchMove = move as WordSearchMove;
     
     // Ensure foundWords is a Set (handle deserialization from JSON)
@@ -196,7 +196,7 @@ export class WordSearchGame implements IGame {
         const foundWord = newState.words.find(w => w === word || w === reversedWord);
         
         if (foundWord && !newState.foundWords.has(foundWord)) {
-          newState.foundWords = new Set([...newState.foundWords, foundWord]);
+          newState.foundWords = new Set([...Array.from(newState.foundWords), foundWord]);
         }
       }
       newState.selectedCells = [];
@@ -219,7 +219,7 @@ export class WordSearchGame implements IGame {
   }
   
   checkWin(state: GameState): boolean {
-    const wordSearchState = state as WordSearchState;
+    const wordSearchState = state as unknown as WordSearchState;
     // Handle both Set and array formats
     const foundWords = wordSearchState.foundWords instanceof Set
       ? wordSearchState.foundWords
@@ -232,7 +232,7 @@ export class WordSearchGame implements IGame {
   }
   
   getHint(state: GameState): unknown | null {
-    const wordSearchState = state as WordSearchState;
+    const wordSearchState = state as unknown as WordSearchState;
     // Handle both Set and array formats
     const foundWords = wordSearchState.foundWords instanceof Set
       ? wordSearchState.foundWords

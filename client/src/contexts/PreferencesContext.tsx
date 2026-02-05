@@ -270,7 +270,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     const colors = hasPermission("feature:customColors") ? preferences.customColors : null;
     applyCustomColors(colors);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
-  }, [preferences]);
+  }, [preferences, hasPermission]);
 
   const setTransitionsEnabled = (enabled: boolean) => {
     setPreferences((prev) => ({ ...prev, transitionsEnabled: enabled }));

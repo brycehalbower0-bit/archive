@@ -11,7 +11,7 @@ export class WordleGame implements ClientGameBase {
   gameType: GameType = 'wordle';
 
   async validateMove(state: Record<string, unknown>, move: unknown): Promise<{ valid: boolean; error?: string }> {
-    const wordleState = state as WordleState;
+    const wordleState = state as unknown as WordleState;
     const wordleMove = move as WordleMove;
     
     if (!wordleMove || typeof wordleMove.word !== 'string') {
@@ -56,7 +56,7 @@ export class WordleGame implements ClientGameBase {
     won?: boolean;
     lost?: boolean;
   } {
-    const wordleState = state as WordleState;
+    const wordleState = state as unknown as WordleState;
     const wordleMove = move as WordleMove;
     const guess = wordleMove.word.toUpperCase().trim();
     
@@ -85,7 +85,7 @@ export class WordleGame implements ClientGameBase {
   }
   
   checkWin(state: Record<string, unknown>): boolean {
-    const wordleState = state as WordleState;
+    const wordleState = state as unknown as WordleState;
     if (wordleState.guesses.length === 0) {
       return false;
     }
@@ -95,7 +95,7 @@ export class WordleGame implements ClientGameBase {
   }
   
   checkLoss(state: Record<string, unknown>): boolean {
-    const wordleState = state as WordleState;
+    const wordleState = state as unknown as WordleState;
     if (wordleState.guesses.length < wordleState.maxAttempts) {
       return false;
     }
@@ -104,7 +104,7 @@ export class WordleGame implements ClientGameBase {
   }
   
   getHint(state: Record<string, unknown>): unknown | null {
-    const wordleState = state as WordleState;
+    const wordleState = state as unknown as WordleState;
     const revealedLetters = new Set<string>();
     
     // Collect all letters that have been revealed as correct or wrong-position
