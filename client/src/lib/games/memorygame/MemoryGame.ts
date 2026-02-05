@@ -9,7 +9,7 @@ export class MemoryGame implements ClientGameBase {
   gameType: GameType = 'memorygame';
 
   async validateMove(state: Record<string, unknown>, move: unknown): Promise<{ valid: boolean; error?: string }> {
-    const memoryState = state as MemoryGameState;
+    const memoryState = state as unknown as MemoryGameState;
     const memoryMove = move as MemoryGameMove;
     
     if (!memoryMove || typeof memoryMove.value !== 'number') {
@@ -33,7 +33,7 @@ export class MemoryGame implements ClientGameBase {
     won?: boolean;
     lost?: boolean;
   } {
-    const memoryState = state as MemoryGameState;
+    const memoryState = state as unknown as MemoryGameState;
     const memoryMove = move as MemoryGameMove;
     const value = memoryMove.value;
     
@@ -68,7 +68,7 @@ export class MemoryGame implements ClientGameBase {
   }
   
   checkWin(state: Record<string, unknown>): boolean {
-    const memoryState = state as MemoryGameState;
+    const memoryState = state as unknown as MemoryGameState;
     if (memoryState.userInput.length !== memoryState.sequence.length) {
       return false;
     }
@@ -77,7 +77,7 @@ export class MemoryGame implements ClientGameBase {
   }
   
   checkLoss(state: Record<string, unknown>): boolean {
-    const memoryState = state as MemoryGameState;
+    const memoryState = state as unknown as MemoryGameState;
     if (memoryState.userInput.length === 0) {
       return false;
     }

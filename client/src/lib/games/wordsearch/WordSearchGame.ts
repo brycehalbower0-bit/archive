@@ -19,7 +19,7 @@ export class WordSearchGame implements ClientGameBase {
   }
 
   async validateMove(state: Record<string, unknown>, move: unknown): Promise<{ valid: boolean; error?: string }> {
-    const wordSearchState = state as WordSearchState;
+    const wordSearchState = state as unknown as WordSearchState;
     const wordSearchMove = move as WordSearchMove;
     
     if (!wordSearchMove || typeof wordSearchMove.type !== 'string') {
@@ -46,7 +46,7 @@ export class WordSearchGame implements ClientGameBase {
     won?: boolean;
     lost?: boolean;
   } {
-    const wordSearchState = state as WordSearchState;
+    const wordSearchState = state as unknown as WordSearchState;
     const wordSearchMove = move as WordSearchMove;
     
     const foundWordsSet = this.getFoundWordsSet(wordSearchState.foundWords);
@@ -73,14 +73,14 @@ export class WordSearchGame implements ClientGameBase {
         const reversedWord = word.split('').reverse().join('');
         const foundWord = newState.words.find(w => w === word || w === reversedWord);
         
-        if (foundWord && !newState.foundWords.has(foundWord)) {
-          newState.foundWords = new Set([...newState.foundWords, foundWord]);
+        if (foundWord && !foundWordsSet.has(foundWord)) {
+          newState.foundWords = new Set([...Array.from(foundWordsSet), foundWord]);
         }
       }
       newState.selectedCells = [];
     }
     
-    const won = newState.foundWords.size === newState.words.length;
+    const won = foundWordsSet.size === newState.words.length;
     
     // Convert Set to array for JSON serialization
     const serializableState = {
@@ -97,7 +97,7 @@ export class WordSearchGame implements ClientGameBase {
   }
   
   checkWin(state: Record<string, unknown>): boolean {
-    const wordSearchState = state as WordSearchState;
+    const wordSearchState = state as unknown as WordSearchState;
     const foundWords = this.getFoundWordsSet(wordSearchState.foundWords);
     return foundWords.size === wordSearchState.words.length;
   }
@@ -107,7 +107,7 @@ export class WordSearchGame implements ClientGameBase {
   }
   
   getHint(state: Record<string, unknown>): unknown | null {
-    const wordSearchState = state as WordSearchState;
+    const wordSearchState = state as unknown as WordSearchState;
     const foundWords = this.getFoundWordsSet(wordSearchState.foundWords);
     const unfoundWords = wordSearchState.words.filter(w => !foundWords.has(w));
     

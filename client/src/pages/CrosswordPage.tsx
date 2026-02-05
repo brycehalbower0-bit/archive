@@ -29,13 +29,14 @@ export default function CrosswordPage() {
   const { user } = useAuth();
   const { data: stats } = useGameStats();
   const { toast } = useToast();
+  const { uiStyle } = usePreferences();
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [showCompletionDialog, setShowCompletionDialog] = useState(false);
   const [lastGameResult, setLastGameResult] = useState<{ won: boolean; attempts: number } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const gameType: GameType = 'crossword';
-  const gameStats = stats?.find(s => s.gameType === gameType);
+  const gameStats = stats?.find((s: any) => s.gameType === gameType);
   const gameName = 'Crossword';
 
   const [settings, setSettings] = useState<GameSettings>(() => {

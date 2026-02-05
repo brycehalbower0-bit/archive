@@ -81,7 +81,7 @@ app.get(api.games.wordDefinition.path, requireAuth, requireToolPermission("tool:
   const word = req.params.word;
   logBackend('GET_WORD_DEFINITION', 'start', { userId, word });
   try {
-    const { getWordDefinition } = await import('./games/word-api');
+    const { getWordDefinition } = await import('../games/word-api');
     const definition = await getWordDefinition(word);
     if (!definition) {
       return res.status(404).json({ message: 'Word definition not found' });

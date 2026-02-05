@@ -13,19 +13,19 @@ app.get(api.games.leaderboard.list.path, requireAuth, async (req, res) => {
   try {
     const input = api.games.leaderboard.list.input.parse(req.query || {});
     const { entries, totalEntries } = await storage.getLeaderboardEntries({
-      gameType: input.gameType,
-      mode: input.mode,
-      difficulty: input.difficulty,
-      period: input.period || 'all-time',
-      limit: input.limit || 100,
+      gameType: input?.gameType,
+      mode: input?.mode,
+      difficulty: input?.difficulty,
+      period: input?.period || 'all-time',
+      limit: input?.limit || 100,
     });
     
     // Get user's rank
     const { rank: userRank } = await storage.getUserLeaderboardRank(userId, {
-      gameType: input.gameType,
-      mode: input.mode,
-      difficulty: input.difficulty,
-      period: input.period || 'all-time',
+      gameType: input?.gameType,
+      mode: input?.mode,
+      difficulty: input?.difficulty,
+      period: input?.period || 'all-time',
     });
     
     logBackend('GET_LEADERBOARD', 'success', { count: entries.length, totalEntries });
@@ -164,10 +164,10 @@ app.get(api.games.leaderboard.userRank.path, requireAuth, async (req, res) => {
   try {
     const input = api.games.leaderboard.userRank.input.parse(req.query || {});
     const result = await storage.getUserLeaderboardRank(userId, {
-      gameType: input.gameType,
-      mode: input.mode,
-      difficulty: input.difficulty,
-      period: input.period || 'all-time',
+      gameType: input?.gameType,
+      mode: input?.mode,
+      difficulty: input?.difficulty,
+      period: input?.period || 'all-time',
     });
     
     logBackend('GET_USER_LEADERBOARD_RANK', 'success', { rank: result.rank });

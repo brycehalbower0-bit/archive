@@ -1,7 +1,8 @@
 import type { Express } from "express";
 import { api } from "@shared/routes";
 import { storage } from "../storage";
-import { requireAuth, createAuditLog, asyncHandler, validateIdParam, requireToolPermission } from "./helpers";
+import { z } from "zod";
+import { requireAuth, createAuditLog, asyncHandler, validateIdParam, requireToolPermission, logBackend } from "./helpers";
 
 export function registerBudgetRoutes(app: Express): void {
 // ==================== Finance Routes ====================
@@ -536,6 +537,7 @@ app.post('/api/finance/import', requireAuth, requireToolPermission("tool:budget"
             description: transaction.description,
             categoryId,
             subCategoryId,
+            tags: transaction.tags || [],
             date: transaction.date,
           });
           importedTransactions++;

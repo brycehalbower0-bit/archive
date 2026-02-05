@@ -470,7 +470,7 @@ export function NotebookDashboardLayout() {
                           <TableCell className="text-right pr-6">
                             <NotebookButton 
                               variant="outline"
-                              onClick={() => handleDeleteClick(item)}
+                              onClick={() => handleDeleteClick(item as Item)}
                               className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity text-red-600 hover:text-red-700 hover:bg-red-600/10"
                             >
                               <Trash2 className="h-4 w-4" />

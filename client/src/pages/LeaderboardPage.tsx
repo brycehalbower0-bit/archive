@@ -18,6 +18,7 @@ const gameNames: Record<GameType, string> = {
   sudoku: 'Sudoku',
   mathpuzzle: 'Math Puzzle',
   memorygame: 'Memory Game',
+  minesweeper: 'Minesweeper',
 };
 
 const difficultyColors: Record<Difficulty, string> = {

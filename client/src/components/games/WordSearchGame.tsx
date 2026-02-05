@@ -236,7 +236,7 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
     const foundPositions = new Set<string>();
     
     // For each found word, search the grid to find its location
-    for (const word of state.foundWords) {
+    for (const word of Array.from(state.foundWords)) {
       const wordUpper = word.toUpperCase();
       const reversedWord = wordUpper.split('').reverse().join('');
       

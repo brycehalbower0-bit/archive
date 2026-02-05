@@ -39,7 +39,7 @@ export default function WordlePage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const gameType: GameType = 'wordle';
-  const gameStats = stats?.find(s => s.gameType === gameType);
+  const gameStats = stats?.find((s: any) => s.gameType === gameType);
   const gameName = 'Wordle';
 
   // Load settings from localStorage

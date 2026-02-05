@@ -36,7 +36,7 @@ export default function MemoryGamePage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const gameType: GameType = 'memorygame';
-  const gameStats = stats?.find(s => s.gameType === gameType);
+  const gameStats = stats?.find((s: any) => s.gameType === gameType);
   const gameName = 'Memory Game';
 
   const [settings, setSettings] = useState<GameSettings>(() => {

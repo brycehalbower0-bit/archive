@@ -381,7 +381,9 @@ export class FileStorage implements IStorage {
     // No save in progress - create promise and assign immediately in one atomic operation
     // We create the promise first (synchronously), then immediately assign it
     // This ensures no other call can slip between the check and assignment
-    const currentSave = (async () => {
+    let currentSave: Promise<void> | null = null;
+
+    currentSave = (async () => {
       let lastQueuedSave: Promise<void> | null = null;
       
       try {
@@ -448,7 +450,7 @@ export class FileStorage implements IStorage {
     // Since promise creation is synchronous (just creates the promise object),
     // and assignment is synchronous, this entire block is atomic
     this.savePromise = currentSave;
-    
+
     // Now we can safely await - the mutex is already set
     await currentSave;
   }
@@ -1950,6 +1952,7 @@ export class FileStorage implements IStorage {
           description: recurring.description,
           categoryId: recurring.categoryId,
           subCategoryId: recurring.subCategoryId,
+          tags: [],
           date: nextDueStr,
         });
         

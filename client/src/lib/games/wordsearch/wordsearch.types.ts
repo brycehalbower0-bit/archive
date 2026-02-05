@@ -3,6 +3,7 @@
  */
 
 export interface WordSearchState {
+  [key: string]: unknown;
   grid: string[][]; // 2D grid of letters
   words: string[]; // Words to find
   foundWords: Set<string> | string[]; // Words that have been found

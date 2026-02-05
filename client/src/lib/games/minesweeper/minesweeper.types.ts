@@ -12,6 +12,7 @@ export interface MinesweeperCell {
 }
 
 export interface MinesweeperState {
+  [key: string]: unknown;
   grid: MinesweeperCell[][]; // 2D grid of cells
   rows: number;
   cols: number;

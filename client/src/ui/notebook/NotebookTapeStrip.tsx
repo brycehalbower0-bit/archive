@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import tapeTexture from "@/assets/patterns/tape-texture.svg";
 
@@ -9,7 +10,7 @@ interface NotebookTapeStripProps {
   peeled?: boolean;
 }
 
-const positionStyles = {
+const positionStyles: Record<NonNullable<NotebookTapeStripProps["position"]>, CSSProperties> = {
   "top-left": { top: "-4px", left: "-4px" },
   "top-right": { top: "-4px", right: "-4px" },
   "bottom-left": { bottom: "-4px", left: "-4px" },

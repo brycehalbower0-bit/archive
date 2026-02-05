@@ -42,7 +42,7 @@ export class SudokuGame implements IGame {
   }
   
   async validateMove(state: GameState, move: unknown): Promise<MoveValidationResult> {
-    const sudokuState = state as SudokuState;
+    const sudokuState = state as unknown as SudokuState;
     const sudokuMove = move as SudokuMove;
     
     if (!sudokuMove || typeof sudokuMove.row !== 'number' || typeof sudokuMove.col !== 'number') {
@@ -67,7 +67,7 @@ export class SudokuGame implements IGame {
   }
   
   processMove(state: GameState, move: unknown): MoveResult {
-    const sudokuState = state as SudokuState;
+    const sudokuState = state as unknown as SudokuState;
     const sudokuMove = move as SudokuMove;
     
     // Optimize: Only clone the affected row instead of entire grid
@@ -95,7 +95,7 @@ export class SudokuGame implements IGame {
   }
   
   checkWin(state: GameState): boolean {
-    const sudokuState = state as SudokuState;
+    const sudokuState = state as unknown as SudokuState;
     
     // Check if all cells are filled
     for (let i = 0; i < 9; i++) {
@@ -147,7 +147,7 @@ export class SudokuGame implements IGame {
   }
   
   getHint(state: GameState): unknown | null {
-    const sudokuState = state as SudokuState;
+    const sudokuState = state as unknown as SudokuState;
     
     // Find an empty cell and give a strategic hint instead of revealing the answer
     for (let i = 0; i < 9; i++) {

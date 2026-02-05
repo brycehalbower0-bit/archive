@@ -36,7 +36,7 @@ export default function MathPuzzlePage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const gameType: GameType = 'mathpuzzle';
-  const gameStats = stats?.find(s => s.gameType === gameType);
+  const gameStats = stats?.find((s: any) => s.gameType === gameType);
   const gameName = 'Math Puzzle';
 
   const [settings, setSettings] = useState<GameSettings>(() => {

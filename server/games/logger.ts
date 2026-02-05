@@ -98,7 +98,7 @@ export class GameLogger {
     userId: number,
     sessionId: number,
     gameType: GameType,
-    details: { won?: boolean; attempts?: number; finalState?: unknown } = {}
+    details: { won?: boolean; attempts?: number; duration?: number | null; finalState?: unknown } = {}
   ): Promise<GameLog> {
     return this.log(userId, sessionId, gameType, 'complete', details);
   }

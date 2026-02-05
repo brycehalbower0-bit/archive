@@ -58,7 +58,7 @@ export default function MinesweeperPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const gameType: GameType = 'minesweeper';
-  const gameStats = stats?.find(s => s.gameType === gameType);
+  const gameStats = stats?.find((s: any) => s.gameType === gameType);
   const gameName = 'Minesweeper';
 
   // Preset configurations
