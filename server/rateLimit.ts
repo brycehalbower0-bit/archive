@@ -21,6 +21,7 @@ interface RateLimitData {
 class RateLimitStore {
   private data: RateLimitData;
   private saveDebounceTimer: NodeJS.Timeout | null = null;
+  private cleanupInterval: NodeJS.Timeout | null = null;
 
   constructor() {
     this.data = { records: {} };
@@ -52,8 +53,10 @@ class RateLimitStore {
         this.data = { records: {} };
       }
 
-      // Clean up expired records periodically
-      setInterval(() => this.cleanup(), 60000); // Every minute
+      // Clean up expired records periodically.
+      // Unref so this background timer does not block process exit in tests/scripts.
+      this.cleanupInterval = setInterval(() => this.cleanup(), 60000); // Every minute
+      this.cleanupInterval.unref();
     } catch (err) {
       console.error(`[RATE_LIMIT] Initialization error:`, err);
     }
@@ -106,6 +109,7 @@ class RateLimitStore {
     this.saveDebounceTimer = setTimeout(() => {
       this.save().catch(err => console.error("[RATE_LIMIT] Debounced save error:", err));
     }, 1000); // Debounce saves by 1 second for rate limits
+    this.saveDebounceTimer.unref();
   }
 
   /**
