@@ -60,8 +60,9 @@ services:
       # Where to store persistent data. Must match the persistent disk mount path.
       - key: DATA_DIR
         value: /data
-      # Frontend URL for OAuth redirects
+      # Frontend URL for OAuth redirects (public URL where the app is served)
       # Note: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET should be set
-      # as environment variables in Render's dashboard
+      # as environment variables in Render's dashboard. In Google Cloud Console,
+      # add https://tools-ansu.onrender.com/auth/google/callback as an authorized redirect URI.
       - key: FRONTEND_URL
         value: https://tools-ansu.onrender.com

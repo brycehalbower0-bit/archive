@@ -46,6 +46,19 @@ import {
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#ff6b9d', '#c44569'];
 
+// Parse YYYY-MM-DD or ISO as local date (avoids UTC midnight showing previous day in some timezones)
+function parseLocalDate(dateStr: string): Date {
+  const [y, m, d] = dateStr.split('T')[0].split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+function formatTransactionDate(dateStr: string, options: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }): string {
+  return parseLocalDate(dateStr).toLocaleDateString('en-US', options);
+}
+function getLocalDateString(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 export default function BudgetPage() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -85,7 +98,7 @@ export default function BudgetPage() {
     description: "",
     categoryId: null as number | null,
     subCategoryId: null as number | null,
-    date: new Date().toISOString().split('T')[0],
+    date: getLocalDateString(),
   });
 
   useEffect(() => {
@@ -275,7 +288,7 @@ export default function BudgetPage() {
           description: "",
           categoryId: null,
           subCategoryId: null,
-          date: new Date().toISOString().split('T')[0],
+          date: getLocalDateString(),
         });
         setTransactionDialogOpen(false);
         toast({ title: "Success", description: "Transaction created successfully" });
@@ -304,7 +317,7 @@ export default function BudgetPage() {
           description: "",
           categoryId: null,
           subCategoryId: null,
-          date: new Date().toISOString().split('T')[0],
+          date: getLocalDateString(),
         });
         setTransactionDialogOpen(false);
         toast({ title: "Success", description: "Transaction updated successfully" });
@@ -397,10 +410,10 @@ export default function BudgetPage() {
         cutoffDate.setFullYear(now.getFullYear() - 1);
       }
       
-      filtered = filtered.filter(t => new Date(t.date) >= cutoffDate);
+      filtered = filtered.filter(t => parseLocalDate(t.date) >= cutoffDate);
     }
 
-    return filtered.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return filtered.sort((a, b) => parseLocalDate(b.date).getTime() - parseLocalDate(a.date).getTime());
   }, [transactions, searchQuery, filterAccountId, filterCategoryId, dateRange]);
 
   const categorySpendingData = useMemo(() => {
@@ -602,7 +615,7 @@ export default function BudgetPage() {
                             description: "",
                             categoryId: null,
                             subCategoryId: null,
-                            date: new Date().toISOString().split('T')[0],
+                            date: getLocalDateString(),
                           });
                         }}
                         className="w-full sm:w-auto"
@@ -872,7 +885,7 @@ export default function BudgetPage() {
                               </div>
                               <div className="space-y-1 text-sm text-muted-foreground">
                                 <p>{account?.name || "Unknown Account"}</p>
-                                <p>{new Date(transaction.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+                                <p>{formatTransactionDate(transaction.date)}</p>
                                 {category && (
                                   <div className="flex gap-1 flex-wrap">
                                     <Badge variant="outline" className="text-xs">{category.name}</Badge>
@@ -953,7 +966,7 @@ export default function BudgetPage() {
                         return (
                           <TableRow key={transaction.id}>
                             <TableCell className="font-medium">
-                              {new Date(transaction.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                              {formatTransactionDate(transaction.date, { month: 'short', day: 'numeric' })}
                             </TableCell>
                             <TableCell>{account?.name || "Unknown"}</TableCell>
                             <TableCell>{transaction.description}</TableCell>
@@ -1601,7 +1614,7 @@ export default function BudgetPage() {
                         dataKey="date" 
                         tick={{ fontSize: 12 }}
                         tickFormatter={(date) => {
-                          const d = new Date(date);
+                          const d = parseLocalDate(date);
                           return isMobile 
                             ? `${d.getMonth() + 1}/${d.getDate()}`
                             : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -1614,7 +1627,7 @@ export default function BudgetPage() {
                       />
                       <Tooltip 
                         formatter={(value: number) => formatCurrency(value)}
-                        labelFormatter={(date) => new Date(date).toLocaleDateString('en-US', { 
+                        labelFormatter={(date) => formatTransactionDate(date, { 
                           weekday: 'short',
                           month: 'short', 
                           day: 'numeric',

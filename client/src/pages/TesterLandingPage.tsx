@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,8 +7,13 @@ import {
   Package, 
   ArrowRight,
   Boxes,
-  Wallet
+  Wallet,
+  Plus,
+  X,
+  Star
 } from "lucide-react";
+
+const QUICK_ACCESS_STORAGE_KEY = "tools-quick-access";
 
 interface Tool {
   id: string;
@@ -42,6 +48,36 @@ const tools: Tool[] = [
 
 export default function TesterLandingPage() {
   const [, navigate] = useLocation();
+  const [quickAccessIds, setQuickAccessIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(QUICK_ACCESS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as string[];
+        if (Array.isArray(parsed) && parsed.every((id) => typeof id === "string")) {
+          return parsed.filter((id) => tools.some((t) => t.id === id));
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return ["inventory", "budget"];
+  });
+
+  useEffect(() => {
+    localStorage.setItem(QUICK_ACCESS_STORAGE_KEY, JSON.stringify(quickAccessIds));
+  }, [quickAccessIds]);
+
+  const addToQuickAccess = (toolId: string) => {
+    if (!quickAccessIds.includes(toolId)) {
+      setQuickAccessIds((prev) => [...prev, toolId]);
+    }
+  };
+
+  const removeFromQuickAccess = (toolId: string) => {
+    setQuickAccessIds((prev) => prev.filter((id) => id !== toolId));
+  };
+
+  const quickAccessTools = tools.filter((t) => quickAccessIds.includes(t.id));
 
   const handleToolClick = (tool: Tool) => {
     if (tool.available) {
@@ -102,13 +138,37 @@ export default function TesterLandingPage() {
                 
                 <CardContent>
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <CardTitle className="text-xl font-bold">{tool.name}</CardTitle>
-                      {!tool.available && (
-                        <span className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">
-                          Coming Soon
-                        </span>
-                      )}
+                      <div className="flex items-center gap-1 shrink-0">
+                        {tool.available && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            title={quickAccessIds.includes(tool.id) ? "Remove from Quick Access" : "Add to Quick Access"}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (quickAccessIds.includes(tool.id)) {
+                                removeFromQuickAccess(tool.id);
+                              } else {
+                                addToQuickAccess(tool.id);
+                              }
+                            }}
+                          >
+                            {quickAccessIds.includes(tool.id) ? (
+                              <Star className="h-4 w-4 fill-primary text-primary" />
+                            ) : (
+                              <Plus className="h-4 w-4 text-muted-foreground" />
+                            )}
+                          </Button>
+                        )}
+                        {!tool.available && (
+                          <span className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">
+                            Coming Soon
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <CardDescription className="text-base">
                       {tool.description}
@@ -142,28 +202,42 @@ export default function TesterLandingPage() {
               Quick Access
             </CardTitle>
             <CardDescription>
-              Jump directly to your most-used tools
+              Add or remove tools below; your choices are saved. Click a tool to open it.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-wrap gap-3">
-              <Button
-                variant="outline"
-                onClick={() => navigate("/inventory")}
-                className="flex-1 min-w-[200px]"
-              >
-                <Boxes className="mr-2 h-4 w-4" />
-                Inventory Manager
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => navigate("/budget")}
-                className="flex-1 min-w-[200px]"
-              >
-                <Wallet className="mr-2 h-4 w-4" />
-                Budget Manager
-              </Button>
-            </div>
+            {quickAccessTools.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No tools in Quick Access. Use the star on any available tool above to add it here.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-3">
+                {quickAccessTools.map((tool) => (
+                  <div key={tool.id} className="relative group/qa">
+                    <Button
+                      variant="outline"
+                      onClick={() => navigate(tool.route)}
+                      className="flex-1 min-w-[200px] pr-9"
+                    >
+                      <span className="[&_svg]:h-4 [&_svg]:w-4 mr-2">{tool.icon}</span>
+                      <span>{tool.name}</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 opacity-0 group-hover/qa:opacity-100 hover:bg-destructive/10 hover:text-destructive"
+                      title="Remove from Quick Access"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeFromQuickAccess(tool.id);
+                      }}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
