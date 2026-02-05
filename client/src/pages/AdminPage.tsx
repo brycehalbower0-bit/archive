@@ -463,6 +463,7 @@ export default function AdminPage() {
                     ["tool:memorygame", "Memory Game"],
                     ["tool:minesweeper", "Minesweeper"],
                     ["tool:funnies", "Funnie's Movie List"],
+                    ["tool:library", "Library"],
                   ] as [FeaturePermissionType, string][]).map(([feature, label]) => {
                     const perm = userPermissions?.find((p) => p.feature === feature);
                     const checked = perm ? perm.granted : true; // default allowed

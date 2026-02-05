@@ -86,6 +86,7 @@ export const featurePermissionTypes = [
   "tool:memorygame",
   "tool:minesweeper",
   "tool:funnies",
+  "tool:library",
 ] as const;
 
 export type FeaturePermissionType = (typeof featurePermissionTypes)[number];

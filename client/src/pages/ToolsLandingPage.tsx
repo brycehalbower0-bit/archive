@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePreferences } from "@/contexts/PreferencesContext";
@@ -9,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { MagicToolsLayout } from "./components/MagicToolsLayout";
 import { NotebookToolsLayout } from "./components/NotebookToolsLayout";
 import { useFeaturePermissions } from "@/contexts/FeaturePermissionsContext";
+import { apiRequest } from "@/lib/queryClient";
 import { 
   Package, 
   Boxes,
@@ -20,8 +22,15 @@ import {
   Search,
   Calculator,
   Brain,
-  Bomb
+  Bomb,
+  Plus,
+  X,
+  Star,
+  BookOpen
 } from "lucide-react";
+
+const LANDING_TOOL_ID = "landing";
+const DEFAULT_QUICK_ACCESS_IDS = ["inventory", "budget"];
 
 interface Tool {
   id: string;
@@ -133,6 +142,15 @@ const tools: Tool[] = [
     route: "/minesweeper",
     available: true,
   },
+  {
+    id: "library",
+    name: "Library",
+    description: "Your library",
+    icon: <BookOpen className="h-8 w-8" />,
+    color: "from-slate-500 to-slate-700",
+    route: "/library",
+    available: true,
+  },
 ];
 
 export default function ToolsLandingPage() {
@@ -141,6 +159,57 @@ export default function ToolsLandingPage() {
   const { user } = useAuth();
   const { uiStyle, notebookPreferences } = usePreferences();
   const { hasPermission } = useFeaturePermissions();
+
+  const [quickAccessIds, setQuickAccessIds] = useState<string[]>(DEFAULT_QUICK_ACCESS_IDS);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiRequest("GET", "/api/tool-settings");
+        if (!res.ok || cancelled) return;
+        const all: Array<{ toolId: string; settings: Record<string, unknown> }> = await res.json();
+        const landing = all.find((s) => s.toolId === LANDING_TOOL_ID);
+        const ids = landing?.settings?.quickAccessToolIds;
+        if (Array.isArray(ids) && ids.every((id) => typeof id === "string") && !cancelled) {
+          setQuickAccessIds(ids.filter((id) => tools.some((t) => t.id === id)));
+        }
+      } catch {
+        // keep default
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const saveQuickAccess = async (newIds: string[]) => {
+    try {
+      const res = await apiRequest("PUT", `/api/tool-settings/${LANDING_TOOL_ID}`, {
+        settings: { quickAccessToolIds: newIds },
+      });
+      if (!res.ok) throw new Error("Failed to save");
+    } catch {
+      toast({
+        title: "Could not save Quick Access",
+        description: "Your changes were not saved. Try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const addToQuickAccess = (toolId: string) => {
+    if (quickAccessIds.includes(toolId)) return;
+    const newIds = [...quickAccessIds, toolId];
+    setQuickAccessIds(newIds);
+    saveQuickAccess(newIds);
+  };
+
+  const removeFromQuickAccess = (toolId: string) => {
+    const newIds = quickAccessIds.filter((id) => id !== toolId);
+    setQuickAccessIds(newIds);
+    saveQuickAccess(newIds);
+  };
 
   const visibleTools = tools.filter((tool) => {
     const featureMap: Record<string, FeaturePermissionType> = {
@@ -155,12 +224,15 @@ export default function ToolsLandingPage() {
       mathpuzzle: "tool:mathpuzzle",
       memorygame: "tool:memorygame",
       minesweeper: "tool:minesweeper",
+      library: "tool:library",
     };
 
     const feature = featureMap[tool.id];
     if (!feature) return true;
     return hasPermission(feature);
   });
+
+  const quickAccessTools = visibleTools.filter((t) => quickAccessIds.includes(t.id));
 
   const handleToolClick = (tool: Tool) => {
     if (tool.available) {
@@ -211,28 +283,42 @@ export default function ToolsLandingPage() {
               Quick Access
             </CardTitle>
             <CardDescription>
-              Jump directly to your most-used tools
+              Add or remove tools below; your choices are saved. Click a tool to open it.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-wrap gap-3">
-              <Button
-                variant="outline"
-                onClick={() => navigate("/inventory")}
-                className="flex-1 min-w-[200px]"
-              >
-                <Boxes className="mr-2 h-4 w-4" />
-                Inventory Manager
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => navigate("/budget")}
-                className="flex-1 min-w-[200px]"
-              >
-                <Wallet className="mr-2 h-4 w-4" />
-                Budget Manager
-              </Button>
-            </div>
+            {quickAccessTools.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No tools in Quick Access. Use the star on any available tool below to add it here.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-3">
+                {quickAccessTools.map((tool) => (
+                  <div key={tool.id} className="relative group/qa">
+                    <Button
+                      variant="outline"
+                      onClick={() => navigate(tool.route)}
+                      className="flex-1 min-w-[200px] pr-9"
+                    >
+                      <span className="[&_svg]:h-4 [&_svg]:w-4 mr-2">{tool.icon}</span>
+                      <span>{tool.name}</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 opacity-0 group-hover/qa:opacity-100 hover:bg-destructive/10 hover:text-destructive"
+                      title="Remove from Quick Access"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeFromQuickAccess(tool.id);
+                      }}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -272,13 +358,37 @@ export default function ToolsLandingPage() {
                 
                 <CardContent>
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <CardTitle className="text-xl font-bold">{tool.name}</CardTitle>
-                      {!tool.available && (
-                        <span className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">
-                          Coming Soon
-                        </span>
-                      )}
+                      <div className="flex items-center gap-1 shrink-0">
+                        {tool.available && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            title={quickAccessIds.includes(tool.id) ? "Remove from Quick Access" : "Add to Quick Access"}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (quickAccessIds.includes(tool.id)) {
+                                removeFromQuickAccess(tool.id);
+                              } else {
+                                addToQuickAccess(tool.id);
+                              }
+                            }}
+                          >
+                            {quickAccessIds.includes(tool.id) ? (
+                              <Star className="h-4 w-4 fill-primary text-primary" />
+                            ) : (
+                              <Plus className="h-4 w-4 text-muted-foreground" />
+                            )}
+                          </Button>
+                        )}
+                        {!tool.available && (
+                          <span className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">
+                            Coming Soon
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <CardDescription className="text-base">
                       {tool.description}

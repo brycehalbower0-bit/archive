@@ -29,6 +29,7 @@ import WordSearchPage from "@/pages/WordSearchPage";
 import MathPuzzlePage from "@/pages/MathPuzzlePage";
 import MemoryGamePage from "@/pages/MemoryGamePage";
 import MinesweeperPage from "@/pages/MinesweeperPage";
+import LibraryPage from "@/pages/LibraryPage";
 import NotFound from "@/pages/not-found";
 import ThemePlaygroundPage from "@/pages/ThemePlaygroundPage";
 import MagicAmberPlayground from "@/pages/MagicAmberPlayground";
@@ -191,6 +192,7 @@ function AppContentInner() {
           <Route path="/mathpuzzle" component={() => hasPermission("tool:mathpuzzle") ? <ProtectedRoute component={MathPuzzlePage} /> : <NotFound />} />
           <Route path="/memorygame" component={() => hasPermission("tool:memorygame") ? <ProtectedRoute component={MemoryGamePage} /> : <NotFound />} />
           <Route path="/minesweeper" component={() => hasPermission("tool:minesweeper") ? <ProtectedRoute component={MinesweeperPage} /> : <NotFound />} />
+          <Route path="/library" component={() => hasPermission("tool:library") ? <ProtectedRoute component={LibraryPage} /> : <NotFound />} />
           <Route path="/games/:gameType" component={GameRoute} />
           <Route path="/games" component={() => hasPermission("tool:wordle") ? <ProtectedRoute component={GamesPage} /> : <NotFound />} />
           <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
