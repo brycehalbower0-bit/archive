@@ -1,10 +1,12 @@
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
-import MemoryStore from "memorystore";
+import connectSQLite3 from "connect-sqlite3";
+import { mkdirSync } from "fs";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 import { gameWebSocketManager } from "./websocket";
+import { DATA_DIR } from "./storage/types";
 
 const app = express();
 const httpServer = createServer(app);
@@ -27,16 +29,22 @@ declare module "express-session" {
   }
 }
 
-const MemoryStoreSession = MemoryStore(session);
+// Ensure data directory exists before creating the session store
+mkdirSync(DATA_DIR, { recursive: true });
+
+const SQLiteStore = connectSQLite3(session);
 
 app.use(
   session({
     secret: process.env.SESSION_SECRET || "inventory-dev-secret-key",
     resave: false,
     saveUninitialized: false,
-    store: new MemoryStoreSession({
-      checkPeriod: 86400000,
-    }),
+    store: new SQLiteStore({
+      db: "sessions.db",
+      dir: DATA_DIR,
+      table: "sessions",
+      concurrentDB: true,
+    }) as session.Store,
     cookie: {
       // Use "auto" so secure cookies work correctly behind proxies (Render, etc.)
       // when X-Forwarded-Proto is set.
