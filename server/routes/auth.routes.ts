@@ -41,14 +41,26 @@ export function registerAuthRoutes(app: Express): void {
       
       if (!passwordMatch) {
         logBackend('LOGIN', 'error', { reason: 'Invalid credentials' });
-        await createAuditLog(0, 'login_failed', 'auth', undefined, { 
-          username: input.username, 
-          reason: 'Invalid credentials' 
+        await createAuditLog(0, 'login_failed', 'auth', undefined, {
+          username: input.username,
+          reason: 'Invalid credentials'
         }, req);
         return res.status(401).json({ message: 'Invalid username or password' });
       }
-      
+
+      // Regenerate the session on login to prevent session fixation: any
+      // pre-login session ID the attacker may have planted is discarded.
+      await new Promise<void>((resolve, reject) => {
+        req.session.regenerate((err) => (err ? reject(err) : resolve()));
+      });
       req.session.userId = user.id;
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => (err ? reject(err) : resolve()));
+      });
+      // Issue a fresh CSRF token bound to the new session ID so the client's
+      // next mutation doesn't fail against the old token.
+      (req as any).csrfToken?.({ overwrite: true });
+
       logBackend('LOGIN', 'success', { userId: user.id, username: user.username });
       await createAuditLog(user.id, 'login', 'auth', undefined, { method: 'password' }, req);
       res.json({ id: user.id, username: user.username, role: user.role });
@@ -78,8 +90,17 @@ export function registerAuthRoutes(app: Express): void {
         password: input.password,
         role: "user",
       });
-      
+
+      // Regenerate the session on signup — same reasoning as login.
+      await new Promise<void>((resolve, reject) => {
+        req.session.regenerate((err) => (err ? reject(err) : resolve()));
+      });
       req.session.userId = user.id;
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => (err ? reject(err) : resolve()));
+      });
+      (req as any).csrfToken?.({ overwrite: true });
+
       logBackend('SIGNUP', 'success', { userId: user.id, username: user.username });
       await createAuditLog(user.id, 'signup', 'auth', undefined, { method: 'password' }, req);
       res.status(201).json({ id: user.id, username: user.username, role: user.role });
@@ -223,15 +244,17 @@ export function registerAuthRoutes(app: Express): void {
         logBackend('GOOGLE_LOGIN', 'success', { userId: user.id, username: user.username, action: 'existing', updated: true });
       }
       
-      req.session.userId = user.id;
-      
+      // Regenerate the session on Google login — same session fixation
+      // reasoning as the password login path.
       await new Promise<void>((resolve, reject) => {
-        req.session.save((err) => {
-          if (err) reject(err);
-          else resolve();
-        });
+        req.session.regenerate((err) => (err ? reject(err) : resolve()));
       });
-      
+      req.session.userId = user.id;
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => (err ? reject(err) : resolve()));
+      });
+      (req as any).csrfToken?.({ overwrite: true });
+
       await createAuditLog(user.id, 'login', 'auth', undefined, { method: 'google', isNewUser }, req);
       
       res.json({ id: user.id, username: user.username, role: user.role });
