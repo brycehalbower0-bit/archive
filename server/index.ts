@@ -29,6 +29,14 @@ declare module "express-session" {
   }
 }
 
+// Fail fast if SESSION_SECRET is not set — a missing secret means all sessions
+// share a known, guessable signing key and can be forged.
+const SESSION_SECRET = process.env.SESSION_SECRET;
+if (!SESSION_SECRET) {
+  console.error("[FATAL] SESSION_SECRET environment variable is not set. Refusing to start.");
+  process.exit(1);
+}
+
 // Ensure data directory exists before creating the session store
 mkdirSync(DATA_DIR, { recursive: true });
 
@@ -36,7 +44,7 @@ const SQLiteStore = connectSQLite3(session);
 
 app.use(
   session({
-    secret: process.env.SESSION_SECRET || "inventory-dev-secret-key",
+    secret: SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     store: new SQLiteStore({
