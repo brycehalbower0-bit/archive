@@ -183,7 +183,7 @@ export function requireToolPermission(feature: FeaturePermissionType) {
 /**
  * Middleware to allow admin role or special developer account.
  */
-export function requireAdminOrDev(req: Request, res: Response, next: NextFunction): void {
+export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
   if (!req.session.userId) {
     res.status(401).json({ message: 'Not authenticated' });
     return;
@@ -196,7 +196,7 @@ export function requireAdminOrDev(req: Request, res: Response, next: NextFunctio
         return;
       }
 
-      if (user.role === 'admin' || user.username === 'dev') {
+      if (user.role === 'admin') {
         (req as any).user = user;
         next();
         return;

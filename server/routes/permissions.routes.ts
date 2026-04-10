@@ -1,13 +1,13 @@
 import type { Express } from "express";
 import { api } from "@shared/routes";
 import { storage } from "../storage";
-import { requireAuth, requireAdminOrDev, validateIdParam, asyncHandler } from "./helpers";
+import { requireAuth, requireAdmin, validateIdParam, asyncHandler } from "./helpers";
 
 export function registerPermissionsRoutes(app: Express): void {
   // ==================== Admin Permission Routes ====================
   app.get(
     api.permissions.adminGetForUser.path,
-    requireAdminOrDev,
+    requireAdmin,
     asyncHandler("ADMIN_GET_PERMISSIONS", async (req, res) => {
       const id = validateIdParam(req, res, "id");
       if (id === null) return;
@@ -31,7 +31,7 @@ export function registerPermissionsRoutes(app: Express): void {
 
   app.put(
     api.permissions.adminUpdateForUser.path,
-    requireAdminOrDev,
+    requireAdmin,
     asyncHandler("ADMIN_UPDATE_PERMISSIONS", async (req, res) => {
       const adminId = req.session.userId!;
       const id = validateIdParam(req, res, "id");
