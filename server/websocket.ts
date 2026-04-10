@@ -2,6 +2,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { Server } from "http";
 import { parse } from "url";
 import type { IncomingMessage } from "http";
+import type { RequestHandler } from "express";
 
 interface GameSessionConnection {
   userId: number;
@@ -19,19 +20,38 @@ class GameWebSocketManager {
   private wss: WebSocketServer | null = null;
   private connections: Map<number, Set<GameSessionConnection>> = new Map(); // sessionId -> Set of connections
   private userConnections: Map<number, Set<WebSocket>> = new Map(); // userId -> Set of WebSocket connections
+  private sessionMiddleware: RequestHandler | null = null;
 
-  initialize(server: Server): void {
-    this.wss = new WebSocketServer({ 
+  initialize(server: Server, sessionMiddleware: RequestHandler): void {
+    this.sessionMiddleware = sessionMiddleware;
+
+    this.wss = new WebSocketServer({
       server,
       path: '/ws',
-      verifyClient: (info: { origin: string; secure: boolean; req: IncomingMessage }) => {
-        // Allow all origins in development, restrict in production
+      verifyClient: (info: { origin: string; secure: boolean; req: IncomingMessage }, callback) => {
+        // Origin check
         if (process.env.NODE_ENV === 'production') {
           const origin = info.origin;
           const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',') || [];
-          return allowedOrigins.length === 0 || allowedOrigins.includes(origin);
+          if (allowedOrigins.length > 0 && !allowedOrigins.includes(origin)) {
+            callback(false, 403, 'Forbidden');
+            return;
+          }
         }
-        return true;
+        // Authenticate via session cookie — reject before the WS handshake
+        // completes so unauthenticated clients never reach the connection handler.
+        sessionMiddleware(info.req as any, {} as any, (err) => {
+          if (err) {
+            callback(false, 500, 'Session error');
+            return;
+          }
+          const userId = (info.req as any).session?.userId;
+          if (!userId) {
+            callback(false, 401, 'Unauthorized');
+            return;
+          }
+          callback(true);
+        });
       },
     });
 
@@ -43,20 +63,23 @@ class GameWebSocketManager {
   }
 
   private handleConnection(ws: WebSocket, req: IncomingMessage): void {
-    // Extract session info from query params or cookies
-    const parsedUrl = parse(req.url || '', true);
-    const sessionId = parsedUrl.query.sessionId ? Number(parsedUrl.query.sessionId) : null;
-    const userId = parsedUrl.query.userId ? Number(parsedUrl.query.userId) : null;
-
-    // Validate session ID
-    if (!sessionId || isNaN(sessionId)) {
-      ws.close(1008, 'Invalid session ID');
+    // userId is taken from the verified session (populated by verifyClient),
+    // never from untrusted query params.
+    const userId: number = (req as any).session?.userId;
+    if (!userId) {
+      // Should not reach here — verifyClient already rejected unauthenticated
+      // connections — but guard defensively.
+      ws.close(1008, 'Unauthorized');
       return;
     }
 
-    // Validate user ID
-    if (!userId || isNaN(userId)) {
-      ws.close(1008, 'Invalid user ID');
+    // sessionId here is the *game* session ID, not the express session ID.
+    // The client supplies it so the server knows which game session to subscribe to.
+    const parsedUrl = parse(req.url || '', true);
+    const sessionId = parsedUrl.query.sessionId ? Number(parsedUrl.query.sessionId) : null;
+
+    if (!sessionId || isNaN(sessionId)) {
+      ws.close(1008, 'Invalid session ID');
       return;
     }
 

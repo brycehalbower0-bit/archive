@@ -42,27 +42,29 @@ mkdirSync(DATA_DIR, { recursive: true });
 
 const SQLiteStore = connectSQLite3(session);
 
-app.use(
-  session({
-    secret: SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false,
-    store: new SQLiteStore({
-      db: "sessions.db",
-      dir: DATA_DIR,
-      table: "sessions",
-      concurrentDB: true,
-    }) as session.Store,
-    cookie: {
-      // Use "auto" so secure cookies work correctly behind proxies (Render, etc.)
-      // when X-Forwarded-Proto is set.
-      secure: process.env.NODE_ENV === "production" ? "auto" : false,
-      sameSite: "lax",
-      httpOnly: true,
-      maxAge: 24 * 60 * 60 * 1000,
-    },
-  })
-);
+// Exported so the WebSocket server can run it on upgrade requests to
+// authenticate connections via the session cookie instead of query params.
+export const sessionMiddleware = session({
+  secret: SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  store: new SQLiteStore({
+    db: "sessions.db",
+    dir: DATA_DIR,
+    table: "sessions",
+    concurrentDB: true,
+  }) as session.Store,
+  cookie: {
+    // Use "auto" so secure cookies work correctly behind proxies (Render, etc.)
+    // when X-Forwarded-Proto is set.
+    secure: process.env.NODE_ENV === "production" ? "auto" : false,
+    sameSite: "lax",
+    httpOnly: true,
+    maxAge: 24 * 60 * 60 * 1000,
+  },
+});
+
+app.use(sessionMiddleware);
 
 app.use(
   express.json({
@@ -113,8 +115,9 @@ app.use((req, res, next) => {
 
 (async () => {
   try {
-    // Initialize WebSocket server
-    gameWebSocketManager.initialize(httpServer);
+    // Initialize WebSocket server — pass session middleware so WS connections
+    // are authenticated via the session cookie, not untrusted query params.
+    gameWebSocketManager.initialize(httpServer, sessionMiddleware);
 
     await registerRoutes(httpServer, app);
 
