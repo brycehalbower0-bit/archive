@@ -2,7 +2,6 @@ import { test, describe } from "node:test";
 import assert from "node:assert";
 import express, { type Express } from "express";
 import session from "express-session";
-import MemoryStore from "memorystore";
 import { createServer, type Server } from "http";
 import { registerRoutes } from "./routes";
 import bcrypt from "bcryptjs";
@@ -19,16 +18,14 @@ async function createTestApp(): Promise<{ app: Express; server: Server }> {
 
   app.set("trust proxy", 1);
 
-  const MemoryStoreSession = MemoryStore(session);
-
+  // Tests use the default in-memory session store provided by express-session.
+  // Production uses a SQLite-backed store (see server/index.ts); tests don't
+  // need persistence across runs.
   app.use(
     session({
       secret: "test-secret-key",
       resave: false,
       saveUninitialized: false,
-      store: new MemoryStoreSession({
-        checkPeriod: 86400000,
-      }),
       cookie: {
         secure: false,
         sameSite: "lax",

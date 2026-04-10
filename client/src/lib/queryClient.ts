@@ -1,5 +1,19 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
+/**
+ * Read the CSRF token from the "csrf-token" cookie set by the server.
+ * Returns an empty string if not present (e.g. before the first GET /api
+ * response, or when cookies are disabled). The server will reject the
+ * request in that case.
+ */
+function getCsrfToken(): string {
+  if (typeof document === "undefined") return "";
+  const match = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith("csrf-token="));
+  return match ? decodeURIComponent(match.split("=")[1]) : "";
+}
+
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     let errorMessage = res.statusText || `HTTP ${res.status}`;
@@ -32,9 +46,16 @@ export async function apiRequest(
   data?: unknown | undefined,
 ): Promise<Response> {
   try {
+    const isMutation = !["GET", "HEAD", "OPTIONS"].includes(
+      method.toUpperCase(),
+    );
+    const headers: Record<string, string> = {};
+    if (data) headers["Content-Type"] = "application/json";
+    if (isMutation) headers["x-csrf-token"] = getCsrfToken();
+
     const res = await fetch(url, {
       method,
-      headers: data ? { "Content-Type": "application/json" } : {},
+      headers,
       body: data ? JSON.stringify(data) : undefined,
       credentials: "include",
       // Prevent caching entirely to avoid 304 responses and ensure fresh data

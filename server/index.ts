@@ -1,6 +1,8 @@
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
 import connectSQLite3 from "connect-sqlite3";
+import cookieParser from "cookie-parser";
+import { doubleCsrf } from "csrf-csrf";
 import { mkdirSync } from "fs";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
@@ -65,6 +67,38 @@ export const sessionMiddleware = session({
 });
 
 app.use(sessionMiddleware);
+
+// cookie-parser must come after session (which also reads cookies) and
+// before csrf-csrf (which needs req.cookies populated).
+app.use(cookieParser());
+
+// CSRF protection — double-submit cookie pattern via csrf-csrf.
+// Using "csrf-token" as the cookie name to avoid the __Host- prefix which
+// requires HTTPS (breaks local dev). Header name stays "x-csrf-token".
+const { generateCsrfToken, doubleCsrfProtection } = doubleCsrf({
+  getSecret: () => SESSION_SECRET as string,
+  getSessionIdentifier: (req) => (req as any).session?.id ?? "",
+  cookieName: "csrf-token",
+  cookieOptions: {
+    sameSite: "lax",
+    httpOnly: false, // Must be JS-readable for the double-submit pattern
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  },
+});
+
+// Ensure a CSRF cookie is set on every GET so the client always has a
+// token available before it makes its first mutation.
+app.use("/api", (req, _res, next) => {
+  if (req.method === "GET") {
+    generateCsrfToken(req, _res);
+  }
+  next();
+});
+
+// Apply CSRF validation to all state-changing routes (POST/PUT/PATCH/DELETE).
+// GET/HEAD/OPTIONS are automatically exempt.
+app.use(doubleCsrfProtection);
 
 app.use(
   express.json({
