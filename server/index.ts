@@ -34,6 +34,7 @@ declare module "express-session" {
   interface SessionData {
     userId?: number;
     oauthState?: string;
+    oauthNonce?: string;
   }
 }
 
@@ -77,7 +78,7 @@ app.use(cookieParser());
 // CSRF protection — double-submit cookie pattern via csrf-csrf.
 // Using "csrf-token" as the cookie name to avoid the __Host- prefix which
 // requires HTTPS (breaks local dev). Header name stays "x-csrf-token".
-const { generateCsrfToken, doubleCsrfProtection } = doubleCsrf({
+const csrfInstance = doubleCsrf({
   getSecret: () => SESSION_SECRET as string,
   getSessionIdentifier: (req) => (req as any).session?.id ?? "",
   cookieName: "csrf-token",
@@ -88,6 +89,9 @@ const { generateCsrfToken, doubleCsrfProtection } = doubleCsrf({
     path: "/",
   },
 });
+
+export const generateCsrfToken = csrfInstance.generateCsrfToken;
+const { doubleCsrfProtection } = csrfInstance;
 
 // Ensure a CSRF cookie is set on every GET so the client always has a
 // token available before it makes its first mutation.

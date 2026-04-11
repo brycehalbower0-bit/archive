@@ -542,15 +542,26 @@ export class FileStorage implements IStorage {
    */
   private async seedData(): Promise<void> {
     try {
-      // Create dev account
+      // Create initial admin account with a random password.
+      // The password is logged ONCE here and never again — save it now.
+      const { randomBytes } = await import("crypto");
+      const plainPassword = randomBytes(18).toString('base64url');
       const bcrypt = await getBcrypt();
-      const hashedPassword = await bcrypt.hash("dev", 10);
+      const hashedPassword = await bcrypt.hash(plainPassword, 10);
       const devUser = await this.createUser({
         username: "dev",
         password: hashedPassword,
         role: "admin",
       });
-      console.log(`[STORAGE] Created dev account with id ${devUser.id}`);
+      console.log("");
+      console.log("╔══════════════════════════════════════════════════════════╗");
+      console.log("║          INITIAL ADMIN CREDENTIALS — SAVE NOW           ║");
+      console.log("║  Username : dev                                          ║");
+      console.log(`║  Password : ${plainPassword.padEnd(44)}║`);
+      console.log("║  This password will NOT be shown again.                 ║");
+      console.log("╚══════════════════════════════════════════════════════════╝");
+      console.log("");
+      console.log(`[STORAGE] Created admin account with id ${devUser.id}`);
 
       // Seed inventory items for dev account
       if (inventoryItems.length > 0) {

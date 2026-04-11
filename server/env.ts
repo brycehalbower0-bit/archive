@@ -1,4 +1,5 @@
 import { z } from "zod";
+import path from "path";
 
 /**
  * Boot-time environment variable validation.
@@ -67,6 +68,16 @@ const envSchema = z
   // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and FRONTEND_URL are set,
   // or none are. A partial configuration silently breaks the OAuth
   // flow at runtime, which is exactly what we want to catch at boot.
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV === "production" && env.DATA_DIR && !path.isAbsolute(env.DATA_DIR)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["DATA_DIR"],
+        message:
+          "DATA_DIR must be an absolute path in production to avoid ambiguity about where data is written",
+      });
+    }
+  })
   .superRefine((env, ctx) => {
     const googleSet = Boolean(env.GOOGLE_CLIENT_ID || env.GOOGLE_CLIENT_SECRET);
     if (googleSet) {

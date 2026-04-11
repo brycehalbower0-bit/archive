@@ -6,6 +6,7 @@ import { storage } from "../storage";
 import { rateLimit } from "../rateLimit";
 import { getBcrypt } from "../bcrypt-wrapper";
 import { logBackend, requireAuth, createAuditLog } from "./helpers";
+import { generateCsrfToken } from "../index";
 
 /**
  * Resolve the allowed Google OAuth redirect URI from a fixed allow-list
@@ -89,7 +90,7 @@ export function registerAuthRoutes(app: Express): void {
       });
       // Issue a fresh CSRF token bound to the new session ID so the client's
       // next mutation doesn't fail against the old token.
-      (req as any).csrfToken?.({ overwrite: true });
+      generateCsrfToken(req, res, { overwrite: true, validateOnReuse: false });
 
       logBackend('LOGIN', 'success', { userId: user.id, username: user.username });
       await createAuditLog(user.id, 'login', 'auth', undefined, { method: 'password' }, req);
@@ -129,7 +130,7 @@ export function registerAuthRoutes(app: Express): void {
       await new Promise<void>((resolve, reject) => {
         req.session.save((err) => (err ? reject(err) : resolve()));
       });
-      (req as any).csrfToken?.({ overwrite: true });
+      generateCsrfToken(req, res, { overwrite: true, validateOnReuse: false });
 
       logBackend('SIGNUP', 'success', { userId: user.id, username: user.username });
       await createAuditLog(user.id, 'signup', 'auth', undefined, { method: 'password' }, req);
@@ -175,11 +176,13 @@ export function registerAuthRoutes(app: Express): void {
         return res.status(500).json({ message: 'Google OAuth not configured' });
       }
 
-      // Generate a cryptographically random state and bind it to this
-      // session. Google echoes it back on the callback; we verify the
-      // echoed value matches. This prevents OAuth CSRF attacks.
+      // Generate a cryptographically random state and nonce bound to this
+      // session. Google echoes state back on the callback (CSRF protection)
+      // and embeds nonce in the id_token (replay protection).
       const state = randomBytes(32).toString('hex');
+      const nonce = randomBytes(32).toString('hex');
       req.session.oauthState = state;
+      req.session.oauthNonce = nonce;
       req.session.save((saveErr) => {
         if (saveErr) {
           logBackend('GOOGLE_URL', 'error', { error: String(saveErr) });
@@ -193,6 +196,7 @@ export function registerAuthRoutes(app: Express): void {
           `response_type=code&` +
           `scope=${encodeURIComponent(scope)}&` +
           `state=${encodeURIComponent(state)}&` +
+          `nonce=${encodeURIComponent(nonce)}&` +
           `access_type=offline&` +
           `prompt=consent`;
 
@@ -283,7 +287,28 @@ export function registerAuthRoutes(app: Express): void {
       
       const tokenData = await tokenResponse.json();
       const accessToken = tokenData.access_token;
-      
+
+      // Verify the nonce embedded in the id_token against the value stored
+      // in the session at authorize time. The token came directly from Google
+      // over TLS so we skip signature verification and just decode the payload.
+      const expectedNonce = req.session.oauthNonce;
+      delete req.session.oauthNonce;
+      await new Promise<void>((resolve) => req.session.save(() => resolve()));
+
+      if (tokenData.id_token) {
+        try {
+          const parts = (tokenData.id_token as string).split('.');
+          const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+          if (!expectedNonce || payload.nonce !== expectedNonce) {
+            logBackend('GOOGLE_LOGIN', 'error', { reason: 'Nonce mismatch' });
+            return res.status(401).json({ message: 'OAuth nonce validation failed' });
+          }
+        } catch {
+          logBackend('GOOGLE_LOGIN', 'error', { reason: 'Failed to decode id_token' });
+          return res.status(401).json({ message: 'OAuth token validation failed' });
+        }
+      }
+
       const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
@@ -322,7 +347,7 @@ export function registerAuthRoutes(app: Express): void {
       await new Promise<void>((resolve, reject) => {
         req.session.save((err) => (err ? reject(err) : resolve()));
       });
-      (req as any).csrfToken?.({ overwrite: true });
+      generateCsrfToken(req, res, { overwrite: true, validateOnReuse: false });
 
       await createAuditLog(user.id, 'login', 'auth', undefined, { method: 'google', isNewUser }, req);
       
