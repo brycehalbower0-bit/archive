@@ -1,3 +1,8 @@
+// Validate environment variables before anything else. This throws and
+// exits the process on invalid/missing config so we never bring up an
+// insecure server.
+import { env } from "./env";
+
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
 import connectSQLite3 from "connect-sqlite3";
@@ -32,13 +37,9 @@ declare module "express-session" {
   }
 }
 
-// Fail fast if SESSION_SECRET is not set — a missing secret means all sessions
-// share a known, guessable signing key and can be forged.
-const SESSION_SECRET = process.env.SESSION_SECRET;
-if (!SESSION_SECRET) {
-  console.error("[FATAL] SESSION_SECRET environment variable is not set. Refusing to start.");
-  process.exit(1);
-}
+// SESSION_SECRET is guaranteed to be present and meet minimum length by
+// env.ts at boot; just pull it through a const for readability.
+const SESSION_SECRET = env.SESSION_SECRET;
 
 // Ensure data directory exists before creating the session store
 mkdirSync(DATA_DIR, { recursive: true });
