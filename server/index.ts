@@ -3,6 +3,10 @@
 // insecure server.
 import { env } from "./env";
 
+// Initialize SQLite DB + run pending Drizzle migrations at startup.
+// JSON storage remains the source of truth (Phase 1 — schema-only layer).
+import "./db/client";
+
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
 import connectSQLite3 from "connect-sqlite3";
