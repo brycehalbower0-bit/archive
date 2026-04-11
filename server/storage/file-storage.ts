@@ -90,6 +90,10 @@ export class FileStorage implements IStorage {
   private savePromise: Promise<void> | null = null;
   private saveQueue: Array<{ resolve: () => void; reject: (err: any) => void }> = [];
   private backupInterval: NodeJS.Timeout | null = null;
+  // Count of successful forceSave() calls since the last backup. Starts at 1
+  // so the first scheduled backup always runs (boot counts as a write).
+  // Reset to 0 after each backup; skip backup and log when still 0.
+  private writesSinceLastBackup = 1;
 
   constructor() {
     this.dataDir = DATA_DIR;
@@ -246,8 +250,14 @@ export class FileStorage implements IStorage {
       logger.info(`[STORAGE] ✓ Storage initialization complete`);
 
       this.backupInterval = setInterval(async () => {
+        if (this.writesSinceLastBackup === 0) {
+          const now = new Date().toTimeString().slice(0, 8);
+          logger.info(`[STORAGE] Skipping backup — no writes since ${now}`);
+          return;
+        }
         try {
           await createStorageBackup(this.dataFile);
+          this.writesSinceLastBackup = 0;
           logger.info(`[STORAGE] Periodic backup created`);
         } catch (err) {
           logger.error(`[STORAGE] Periodic backup failed:`, err);
@@ -311,6 +321,7 @@ export class FileStorage implements IStorage {
 
       try {
         await this.save();
+        this.writesSinceLastBackup++;
 
         while (this.saveQueue.length > 0) {
           const next = this.saveQueue.shift();
@@ -318,6 +329,7 @@ export class FileStorage implements IStorage {
             const nextSave = (async () => {
               try {
                 await this.save();
+                this.writesSinceLastBackup++;
               } catch (err) {
                 logger.error(`[STORAGE] Critical: Failed to save data`, err);
                 throw err;
