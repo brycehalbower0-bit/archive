@@ -213,11 +213,19 @@ export async function updateUserPassword(
 
 // ==================== User Preferences ====================
 
+// In-memory cache: userId → UserPreferences.
+// Invalidated on every saveUserPreferences call so reads stay consistent.
+const prefsCache = new Map<number, UserPreferences>();
+
 export async function getUserPreferences(
   ctx: StorageContext,
   userId: number
 ): Promise<UserPreferences | undefined> {
-  return ctx.data.userPreferences.find(p => p.userId === userId);
+  const cached = prefsCache.get(userId);
+  if (cached !== undefined) return cached;
+  const result = ctx.data.userPreferences.find(p => p.userId === userId);
+  if (result !== undefined) prefsCache.set(userId, result);
+  return result;
 }
 
 export async function saveUserPreferences(
@@ -230,6 +238,7 @@ export async function saveUserPreferences(
   } else {
     ctx.data.userPreferences.push(prefs);
   }
+  prefsCache.delete(prefs.userId);
   await ctx.forceSave();
   return prefs;
 }

@@ -6,12 +6,24 @@ import type {
 import { featurePermissionTypes } from "@shared/schema";
 import type { StorageContext } from "./types";
 
+// In-memory cache: userId → all their FeaturePermissions.
+// Invalidated on every mutation so reads are always consistent.
+const permissionsCache = new Map<number, FeaturePermission[]>();
+
+function invalidatePermissionsCache(userId: number): void {
+  permissionsCache.delete(userId);
+}
+
 export async function getUserPermissions(
   ctx: StorageContext,
   userId: number
 ): Promise<FeaturePermission[]> {
   await ctx.ensureInitialized();
-  return ctx.data.featurePermissions.filter(p => p.userId === userId);
+  const cached = permissionsCache.get(userId);
+  if (cached !== undefined) return cached;
+  const result = ctx.data.featurePermissions.filter(p => p.userId === userId);
+  permissionsCache.set(userId, result);
+  return result;
 }
 
 export async function hasPermission(
@@ -20,9 +32,13 @@ export async function hasPermission(
   feature: FeaturePermissionType
 ): Promise<boolean> {
   await ctx.ensureInitialized();
-  const perm = ctx.data.featurePermissions.find(
-    p => p.userId === userId && p.feature === feature
-  );
+  // Reuse the per-user cache populated by getUserPermissions.
+  let perms = permissionsCache.get(userId);
+  if (perms === undefined) {
+    perms = ctx.data.featurePermissions.filter(p => p.userId === userId);
+    permissionsCache.set(userId, perms);
+  }
+  const perm = perms.find(p => p.feature === feature);
 
   // Tools are default-allowed if no explicit permission exists.
   if (feature.startsWith("tool:")) {
@@ -56,6 +72,7 @@ export async function grantPermission(
       updatedAt: now,
     };
     ctx.data.featurePermissions[existingIndex] = updated;
+    invalidatePermissionsCache(userId);
     await ctx.forceSave();
     return updated;
   }
@@ -71,6 +88,7 @@ export async function grantPermission(
     updatedAt: now,
   };
   ctx.data.featurePermissions.push(perm);
+  invalidatePermissionsCache(userId);
   await ctx.forceSave();
   return perm;
 }
@@ -94,6 +112,7 @@ export async function revokePermission(
     granted: false,
     updatedAt: now,
   };
+  invalidatePermissionsCache(userId);
   await ctx.forceSave();
 }
 
@@ -150,6 +169,7 @@ export async function updateUserPermissions(
     }
   );
 
+  invalidatePermissionsCache(userId);
   await ctx.forceSave();
   return result;
 }
