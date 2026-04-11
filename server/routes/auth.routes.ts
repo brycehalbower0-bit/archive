@@ -209,7 +209,7 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  app.get('/auth/google/callback', async (req, res) => {
+  app.get('/auth/google/callback', rateLimit(10, 15 * 60 * 1000), async (req, res) => {
     const code = req.query.code as string | undefined;
     const state = req.query.state as string | undefined;
     const error = req.query.error as string | undefined;
