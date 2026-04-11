@@ -83,3 +83,16 @@ export const getDataDir = (): string => {
 
 export const DATA_DIR = getDataDir();
 export const DATA_VERSION = 1; // Data schema version for migration support
+
+/**
+ * Minimal context passed to per-domain store functions.
+ * FileStorage implements this interface directly.
+ */
+export interface StorageContext {
+  readonly data: StorageData;
+  /** Serialise to disk via the save-queue mutex. */
+  forceSave(): Promise<void>;
+  ensureInitialized(): Promise<void>;
+  /** Used by budget.store getCategories to prevent TOCTOU races. */
+  readonly initializingCategories: Set<number>;
+}
