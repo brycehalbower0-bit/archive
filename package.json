@@ -14,7 +14,8 @@
     "test:server": "vitest run --config vitest.server.config.ts",
     "test:legacy": "tsx --test --test-timeout=90000 server/storage.test.ts server/routes.test.ts",
     "test:routes": "tsx --test --test-timeout=90000 server/routes.test.ts",
-    "test:storage": "tsx --test --test-timeout=90000 server/storage.test.ts"
+    "test:storage": "tsx --test --test-timeout=90000 server/storage.test.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
