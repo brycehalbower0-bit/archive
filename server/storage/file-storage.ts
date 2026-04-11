@@ -52,7 +52,6 @@ import type {
 } from "@shared/schema";
 import { promises as fs } from "fs";
 import { join } from "path";
-import { getBcrypt } from "../bcrypt-wrapper";
 import { inventoryItems, getMovieSeedData } from "./seed-data";
 import type { IStorage } from "./interface";
 import type { StorageData } from "./types";
@@ -233,10 +232,7 @@ export class FileStorage implements IStorage {
       }
 
       if (this.data.users.length === 0) {
-        logger.info(`[STORAGE] No users found, seeding initial data...`);
-        await this.seedData();
-        await this.save();
-        logger.info(`[STORAGE] ✓ Seed data initialization complete`);
+        logger.info(`[STORAGE] No users found, starting fresh...`);
       } else {
         await this.performIntegrityCheck();
         logger.info(`[STORAGE] ✓ Integrity check completed`);
@@ -246,7 +242,12 @@ export class FileStorage implements IStorage {
           await this.save();
         }
       }
-      this.printDevBanner();
+
+      const mrepairCreated = await this.seedMrepairAdmin();
+      if (mrepairCreated) {
+        await this.save();
+        logger.info(`[STORAGE] ✓ Mrepair admin seed complete`);
+      }
 
       logger.info(`[STORAGE] ✓ Storage initialization complete`);
 
@@ -436,60 +437,69 @@ export class FileStorage implements IStorage {
     }
   }
 
-  private printDevBanner(): void {
-    if (process.env.NODE_ENV !== "production") {
-      const password = process.env.DEV_PASSWORD || "dev";
-      logger.info(`[SEED] Dev account: dev / ${password}  (set DEV_PASSWORD env var to override)`);
+  /**
+   * Idempotent Mrepair admin seed — runs on every boot.
+   * Creates the Mrepair admin account from the DEV_ADMIN_PASSWORD env var.
+   * If the account already exists, does nothing (preserves any user-changed password).
+   * If DEV_ADMIN_PASSWORD is not set, logs a warn and no-ops.
+   * Returns true if a new account was created (caller should save).
+   */
+  private async seedMrepairAdmin(): Promise<boolean> {
+    const plainPassword = process.env.DEV_ADMIN_PASSWORD;
+    if (!plainPassword) {
+      logger.warn(`[STORAGE] [SEED] DEV_ADMIN_PASSWORD not set — skipping Mrepair admin seed`);
+      return false;
     }
-  }
 
-  private async seedData(): Promise<void> {
-    try {
-      const plainPassword = process.env.DEV_PASSWORD || "dev";
-      const bcrypt = await getBcrypt();
-      const hashedPassword = await bcrypt.hash(plainPassword, 10);
-      const devUser = await usersStore.createUser(this, {
-        username: "dev",
-        password: hashedPassword,
-        role: "admin",
-      });
-      logger.info(`[STORAGE] Created admin account with id ${devUser.id}`);
+    const exists = this.data.users.some(u => u.username === "Mrepair");
+    if (exists) {
+      logger.info(`[STORAGE] [SEED] Mrepair admin account exists — skipping seed`);
+      return false;
+    }
 
-      if (inventoryItems.length > 0) {
-        const now = new Date().toISOString();
-        for (const item of inventoryItems) {
-          const newItem: Item = {
-            id: this.data.nextItemId++,
-            userId: devUser.id,
-            userAssignedId: item.userAssignedId,
-            name: item.name,
-            description: item.description ?? null,
-            tags: item.tags || [],
-            quantity: item.quantity || 0,
-            condition: item.condition ?? null,
-            location: item.location ?? null,
-            imageUrl: item.imageUrl ?? null,
-            replenishmentLink: item.replenishmentLink ?? null,
-            acquiredAt: item.acquiredAt ?? null,
-            disposedAt: item.disposedAt ?? null,
-            createdAt: now,
-            updatedAt: now,
-          };
-          this.data.items.push(newItem);
-        }
-        logger.info(`[STORAGE] Seeded ${inventoryItems.length} inventory items for dev account`);
+    logger.info(`[STORAGE] [SEED] Creating Mrepair admin account from DEV_ADMIN_PASSWORD env var`);
+    // usersStore.createUser hashes the password internally — pass plain text
+    const mrepairUser = await usersStore.createUser(this, {
+      username: "Mrepair",
+      password: plainPassword,
+      role: "admin",
+    });
+    logger.info(`[STORAGE] [SEED] Created Mrepair admin account with id ${mrepairUser.id}`);
+
+    if (inventoryItems.length > 0) {
+      const now = new Date().toISOString();
+      for (const item of inventoryItems) {
+        const newItem: Item = {
+          id: this.data.nextItemId++,
+          userId: mrepairUser.id,
+          userAssignedId: item.userAssignedId,
+          name: item.name,
+          description: item.description ?? null,
+          tags: item.tags || [],
+          quantity: item.quantity || 0,
+          condition: item.condition ?? null,
+          location: item.location ?? null,
+          imageUrl: item.imageUrl ?? null,
+          replenishmentLink: item.replenishmentLink ?? null,
+          acquiredAt: item.acquiredAt ?? null,
+          disposedAt: item.disposedAt ?? null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        this.data.items.push(newItem);
       }
-
-      await this.seedMoviesForDevAccount();
-      await permissionsStore.seedDefaultToolPermissions(this, devUser.id);
-    } catch (error) {
-      logger.error(`[STORAGE] Error seeding data:`, error);
+      logger.info(`[STORAGE] [SEED] Seeded ${inventoryItems.length} inventory items for Mrepair`);
     }
+
+    await this.seedMoviesForDevAccount();
+    await permissionsStore.seedDefaultToolPermissions(this, mrepairUser.id);
+
+    return true;
   }
 
   private async seedMoviesForDevAccount(): Promise<void> {
     try {
-      const devUser = this.data.users.find(u => u.username === "dev");
+      const devUser = this.data.users.find(u => u.username === "Mrepair");
       if (!devUser) return;
 
       const existingMovies = this.data.movies.filter(m => m.userId === devUser.id);
