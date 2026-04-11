@@ -1,10 +1,29 @@
 import type { Express } from "express";
+import { randomBytes } from "crypto";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { storage } from "../storage";
 import { rateLimit } from "../rateLimit";
 import { getBcrypt } from "../bcrypt-wrapper";
 import { logBackend, requireAuth, createAuditLog } from "./helpers";
+
+/**
+ * Resolve the allowed Google OAuth redirect URI from a fixed allow-list
+ * (env FRONTEND_URL, which must be set). Host-header-derived fallbacks
+ * are rejected to prevent Host header injection attacks.
+ */
+function resolveGoogleRedirectUri(): string | null {
+  const frontendUrl = process.env.FRONTEND_URL;
+  if (!frontendUrl) return null;
+  try {
+    // Validate that FRONTEND_URL parses as an absolute URL.
+    const parsed = new URL(frontendUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return `${parsed.origin}/auth/google/callback`;
+  } catch {
+    return null;
+  }
+}
 
 export function registerAuthRoutes(app: Express): void {
   // ==================== Authentication Routes ====================
@@ -134,28 +153,41 @@ export function registerAuthRoutes(app: Express): void {
     logBackend('GOOGLE_URL', 'start', {});
     try {
       const clientId = process.env.GOOGLE_CLIENT_ID;
-      const frontendUrl = process.env.FRONTEND_URL || `${req.protocol}://${req.get('host')}`;
-      const baseUrl = frontendUrl.replace(/\/$/, '');
-      const redirectUri = `${baseUrl}/auth/google/callback`;
-      const scope = 'openid email profile';
-      
+      const redirectUri = resolveGoogleRedirectUri();
+
       if (!clientId) {
         logBackend('GOOGLE_URL', 'error', { reason: 'GOOGLE_CLIENT_ID not configured' });
         return res.status(500).json({ message: 'Google OAuth not configured' });
       }
-      
-      console.log(`[GOOGLE_OAUTH] Redirect URI: ${redirectUri}`);
-      logBackend('GOOGLE_URL', 'success', { redirectUri });
-      
-      const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
-        `client_id=${encodeURIComponent(clientId)}&` +
-        `redirect_uri=${encodeURIComponent(redirectUri)}&` +
-        `response_type=code&` +
-        `scope=${encodeURIComponent(scope)}&` +
-        `access_type=offline&` +
-        `prompt=consent`;
-      
-      res.json({ url: authUrl });
+      if (!redirectUri) {
+        logBackend('GOOGLE_URL', 'error', { reason: 'FRONTEND_URL not configured' });
+        return res.status(500).json({ message: 'Google OAuth not configured' });
+      }
+
+      // Generate a cryptographically random state and bind it to this
+      // session. Google echoes it back on the callback; we verify the
+      // echoed value matches. This prevents OAuth CSRF attacks.
+      const state = randomBytes(32).toString('hex');
+      req.session.oauthState = state;
+      req.session.save((saveErr) => {
+        if (saveErr) {
+          logBackend('GOOGLE_URL', 'error', { error: String(saveErr) });
+          return res.status(500).json({ message: 'Server error' });
+        }
+
+        const scope = 'openid email profile';
+        const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
+          `client_id=${encodeURIComponent(clientId)}&` +
+          `redirect_uri=${encodeURIComponent(redirectUri)}&` +
+          `response_type=code&` +
+          `scope=${encodeURIComponent(scope)}&` +
+          `state=${encodeURIComponent(state)}&` +
+          `access_type=offline&` +
+          `prompt=consent`;
+
+        logBackend('GOOGLE_URL', 'success', { redirectUri });
+        res.json({ url: authUrl });
+      });
     } catch (err) {
       logBackend('GOOGLE_URL', 'error', { error: String(err) });
       res.status(500).json({ message: 'Server error' });
@@ -163,20 +195,48 @@ export function registerAuthRoutes(app: Express): void {
   });
 
   app.get('/auth/google/callback', async (req, res) => {
-    const code = req.query.code as string;
-    const error = req.query.error as string;
-    
+    const code = req.query.code as string | undefined;
+    const state = req.query.state as string | undefined;
+    const error = req.query.error as string | undefined;
+
     if (error) {
       logBackend('GOOGLE_CALLBACK', 'error', { error });
       return res.redirect(`/?oauth_error=${encodeURIComponent(error)}`);
     }
-    
+
     if (!code) {
       logBackend('GOOGLE_CALLBACK', 'error', { reason: 'No code provided' });
       return res.redirect('/?oauth_error=no_code');
     }
-    
-    res.redirect(`/?oauth_code=${encodeURIComponent(code)}`);
+
+    // Validate state against the value stored on the session at authorize
+    // time. Missing or mismatched state means the callback did not
+    // originate from an authorize request this browser initiated.
+    const expectedState = req.session.oauthState;
+    if (!expectedState || !state || expectedState !== state) {
+      logBackend('GOOGLE_CALLBACK', 'error', {
+        reason: 'Invalid or missing state',
+        hasExpected: Boolean(expectedState),
+        hasActual: Boolean(state),
+      });
+      // Consume whatever state was there, regardless.
+      delete req.session.oauthState;
+      req.session.save(() => {
+        res.redirect('/?oauth_error=invalid_state');
+      });
+      return;
+    }
+
+    // One-time use: clear the state before continuing so the same value
+    // cannot be replayed.
+    delete req.session.oauthState;
+    req.session.save((saveErr) => {
+      if (saveErr) {
+        logBackend('GOOGLE_CALLBACK', 'error', { error: String(saveErr) });
+        return res.redirect('/?oauth_error=server_error');
+      }
+      res.redirect(`/?oauth_code=${encodeURIComponent(code)}`);
+    });
   });
 
   app.post(api.auth.google.path, async (req, res) => {
@@ -185,11 +245,9 @@ export function registerAuthRoutes(app: Express): void {
       const input = api.auth.google.input.parse(req.body);
       const clientId = process.env.GOOGLE_CLIENT_ID;
       const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-      const frontendUrl = process.env.FRONTEND_URL || `${req.protocol}://${req.get('host')}`;
-      const baseUrl = frontendUrl.replace(/\/$/, '');
-      const redirectUri = `${baseUrl}/auth/google/callback`;
-      
-      if (!clientId || !clientSecret) {
+      const redirectUri = resolveGoogleRedirectUri();
+
+      if (!clientId || !clientSecret || !redirectUri) {
         logBackend('GOOGLE_LOGIN', 'error', { reason: 'Google OAuth not configured' });
         return res.status(500).json({ message: 'Google OAuth not configured' });
       }
