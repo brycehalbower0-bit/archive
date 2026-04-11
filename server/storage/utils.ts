@@ -28,6 +28,7 @@ export async function createStorageBackup(dataFile: string): Promise<void> {
     try {
       await fs.access(dataFile);
       await fs.copyFile(dataFile, backupFile);
+      await fs.chmod(backupFile, 0o600);
     } catch (err: any) {
       // File doesn't exist yet, no backup needed
       if (err.code !== "ENOENT") throw err;

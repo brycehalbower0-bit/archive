@@ -308,6 +308,8 @@ export class FileStorage implements IStorage {
             await fs.rename(tempFile, this.dataFile);
             tempFile = null; // Successfully renamed, no cleanup needed
             renameSuccess = true;
+            // Restrict read/write to owner only (no-op on Windows, succeeds harmlessly)
+            await fs.chmod(this.dataFile, 0o600).catch(() => {});
             break; // Success
           }
         } catch (err: any) {
