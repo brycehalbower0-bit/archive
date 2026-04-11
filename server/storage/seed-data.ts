@@ -226,8 +226,9 @@ export async function getMovieSeedData(): Promise<CreateMovieRequest[]> {
     const { join } = await import("path");
     const movieDataPath = join(process.cwd(), "funnies101", "movies.json");
     const fileContent = await readFile(movieDataPath, "utf-8");
-    const rawMovies = JSON.parse(fileContent);
-    
+    // Strip UTF-8 BOM (U+FEFF) if present — defense in depth against BOM'd files
+    const rawMovies = JSON.parse(fileContent.replace(/^\uFEFF/, ""));
+
     return rawMovies
       .filter((movie: any) => movie.Name && movie.Name.trim() !== "")
       .map((movie: any) => ({
@@ -238,8 +239,12 @@ export async function getMovieSeedData(): Promise<CreateMovieRequest[]> {
         genre: movie.Genre && movie.Genre.trim() !== "" ? movie.Genre.trim() : null,
         comment: movie[""] && movie[""].trim() !== "" ? movie[""].trim() : null,
       }));
-  } catch (error) {
-    logger.error("[SEED] Error loading movie data:", error);
+  } catch (error: any) {
+    if (error.code === "ENOENT") {
+      logger.warn("[SEED] Movie data file not found, skipping movie seed");
+    } else {
+      logger.warn("[SEED] Could not load movie data:", { message: error.message });
+    }
     return [];
   }
 }
