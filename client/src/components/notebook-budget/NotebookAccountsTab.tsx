@@ -1,3 +1,4 @@
+import type { TranslationKey } from "@/lib/i18n";
 import { TabsContent } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -27,7 +28,7 @@ interface NotebookAccountsTabProps {
   handleCreateAccount: () => void;
   handleUpdateAccount: () => void;
   formatCurrency: (amount: number) => string;
-  t: (key: string) => string;
+  t: (key: TranslationKey) => string;
 }
 
 export function NotebookAccountsTab({

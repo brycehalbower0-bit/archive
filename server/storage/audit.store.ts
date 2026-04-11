@@ -8,7 +8,7 @@ export async function createAuditLog(
   const newLog: AuditLog = {
     id: ctx.data.nextAuditLogId++,
     ...log,
-    createdAt: new Date().toISOString(),
+    createdAt: new Date(),
   };
   ctx.data.auditLogs.push(newLog);
   await ctx.forceSave();

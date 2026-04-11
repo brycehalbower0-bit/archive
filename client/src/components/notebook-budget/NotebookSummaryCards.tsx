@@ -1,3 +1,4 @@
+import type { TranslationKey } from "@/lib/i18n";
 import { DollarSign, TrendingUp, TrendingDown, Wallet } from "lucide-react";
 import { NotebookCard } from "@/ui/notebook";
 
@@ -10,7 +11,7 @@ interface NotebookSummaryCardsProps {
   incomeTransactionCount: number;
   expenseTransactionCount: number;
   formatCurrency: (amount: number) => string;
-  t: (key: string) => string;
+  t: (key: TranslationKey) => string;
 }
 
 export function NotebookSummaryCards({

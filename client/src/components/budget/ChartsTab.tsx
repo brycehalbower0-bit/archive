@@ -1,3 +1,4 @@
+import type { TranslationKey } from "@/lib/i18n";
 import { TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -31,7 +32,7 @@ interface ChartsTabProps {
   getChartDescription: () => string;
   isMobile: boolean;
   formatCurrency: (amount: number) => string;
-  t: (key: string) => string;
+  t: (key: TranslationKey) => string;
 }
 
 export function ChartsTab({

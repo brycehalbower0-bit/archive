@@ -65,7 +65,7 @@ export const sessionMiddleware = session({
     db: "sessions.db",
     dir: DATA_DIR,
     table: "sessions",
-    concurrentDB: true,
+    concurrentDB: "true",
   }) as session.Store,
   cookie: {
     // Use "auto" so secure cookies work correctly behind proxies (Render, etc.)

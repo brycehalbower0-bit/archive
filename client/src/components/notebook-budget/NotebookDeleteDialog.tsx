@@ -1,3 +1,4 @@
+import type { TranslationKey } from "@/lib/i18n";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,7 +16,7 @@ interface NotebookDeleteDialogProps {
   onOpenChange: (open: boolean) => void;
   deleteTarget: DeleteTarget | null;
   onConfirm: () => void;
-  t: (key: string) => string;
+  t: (key: TranslationKey) => string;
 }
 
 export function NotebookDeleteDialog({

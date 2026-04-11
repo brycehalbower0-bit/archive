@@ -1,3 +1,4 @@
+import type { TranslationKey } from "@/lib/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DollarSign, TrendingUp, TrendingDown, Wallet } from "lucide-react";
 
@@ -10,7 +11,7 @@ interface BudgetSummaryCardsProps {
   incomeTransactionCount: number;
   expenseTransactionCount: number;
   formatCurrency: (amount: number) => string;
-  t: (key: string) => string;
+  t: (key: TranslationKey) => string;
 }
 
 export function BudgetSummaryCards({

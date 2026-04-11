@@ -100,7 +100,7 @@ class GameWebSocketManager {
   private handleConnection(ws: WebSocket, req: IncomingMessage): void {
     // userId is taken from the verified session (populated by verifyClient),
     // never from untrusted query params.
-    const userId: number = req.session?.userId;
+    const userId = req.session?.userId;
     if (!userId) {
       // Should not reach here — verifyClient already rejected unauthenticated
       // connections — but guard defensively.

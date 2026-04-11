@@ -1,3 +1,4 @@
+import type { TranslationKey } from "@/lib/i18n";
 import { TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,7 @@ interface AccountsTabProps {
   handleUpdateAccount: () => void;
   isMobile: boolean;
   formatCurrency: (amount: number) => string;
-  t: (key: string) => string;
+  t: (key: TranslationKey) => string;
 }
 
 export function AccountsTab({

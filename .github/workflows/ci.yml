@@ -28,12 +28,7 @@ jobs:
         run: npm run lint
 
       - name: Typecheck
-        # continue-on-error: pre-existing type errors introduced by the parallel
-        # B6/B9/B2 bug-sweep session (NotebookCategoriesTab, BudgetPage,
-        # server/index.ts). These are tracked as deferred work — remove this
-        # flag once the upstream type errors are resolved.
         run: npm run typecheck
-        continue-on-error: true
 
       - name: Unit tests (client + server)
         run: npm run test && npm run test:server

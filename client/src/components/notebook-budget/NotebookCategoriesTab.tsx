@@ -1,3 +1,4 @@
+import type { TranslationKey } from "@/lib/i18n";
 import { TabsContent } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -46,7 +47,7 @@ interface NotebookCategoriesTabProps {
   handleCreateSubCategory: () => void;
   getCategorySubCategories: (categoryId: number) => SubCategory[];
   formatCurrency: (amount: number) => string;
-  t: (key: string) => string;
+  t: (key: TranslationKey) => string;
 }
 
 export function NotebookCategoriesTab({
@@ -104,7 +105,6 @@ export function NotebookCategoriesTab({
               <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
                 <DialogTrigger asChild>
                   <NotebookButton
-                    size="sm"
                     onClick={() => setCategoryForm({ name: "", type: "expense" })}
                   >
                     <Plus className="h-4 w-4 mr-1" />
@@ -225,7 +225,7 @@ export function NotebookCategoriesTab({
                         )}
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                            <NotebookButton variant="ghost" size="sm" className="h-7 w-7 p-0">
+                            <NotebookButton variant="ghost" className="h-7 w-7 p-0">
                               <MoreVertical className="h-4 w-4" />
                             </NotebookButton>
                           </DropdownMenuTrigger>
@@ -275,7 +275,6 @@ export function NotebookCategoriesTab({
                               </div>
                               <NotebookButton
                                 variant="ghost"
-                                size="sm"
                                 className="h-6 w-6 p-0 text-red-600"
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -307,7 +306,6 @@ export function NotebookCategoriesTab({
             <Dialog open={subCategoryDialogOpen} onOpenChange={setSubCategoryDialogOpen}>
               <DialogTrigger asChild>
                 <NotebookButton
-                  size="sm"
                   onClick={() => setSubCategoryForm({ categoryId: categories[0]?.id || 0, name: "" })}
                   disabled={categories.length === 0}
                 >
@@ -404,7 +402,6 @@ export function NotebookCategoriesTab({
                     </div>
                     <NotebookButton
                       variant="ghost"
-                      size="sm"
                       className="h-8 w-8 p-0 text-red-600"
                       onClick={() => {
                         setDeleteTarget({ type: "subcategory", id: subCategory.id, name: subCategory.name });
