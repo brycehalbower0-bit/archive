@@ -126,6 +126,7 @@ export interface IStorage {
   updateRecurringTransaction(id: number, updates: UpdateRecurringTransactionRequest): Promise<RecurringTransaction>;
   deleteRecurringTransaction(id: number): Promise<void>;
   generateTransactionsFromRecurring(userId: number): Promise<Transaction[]>;
+  bulkImportBudgetData(userId: number, opts: { accounts: any[]; categories: any[]; subCategories: any[]; transactions: any[]; recurringTransactions: any[]; merge: boolean }): Promise<{ accounts: number; categories: number; subCategories: number; transactions: number; recurringTransactions: number }>;
   
   // Todos
   getTodos(userId: number): Promise<Todo[]>;
