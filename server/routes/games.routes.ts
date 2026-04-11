@@ -3,6 +3,23 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 import type { GameType, GameMode, Difficulty } from "@shared/schema";
 import { storage } from "../storage";
+
+// Runtime validation schema for GameType route params / query strings.
+// Values must match the GameType union in shared/schema.ts exactly.
+const GameTypeSchema = z.enum([
+  'wordle',
+  'crossword',
+  'wordsearch',
+  'sudoku',
+  'mathpuzzle',
+  'memorygame',
+  'minesweeper',
+]);
+
+/** Parse and validate a gameType param/query value; throws ZodError → 400 via asyncHandler. */
+function parseGameType(value: unknown): GameType {
+  return GameTypeSchema.parse(value) as GameType;
+}
 import "../games"; // Import games module to register all games
 import { gameEngine } from "../games";
 import { GameLogger } from "../games/logger";
@@ -96,7 +113,7 @@ app.get(api.games.list.path, requireAuth, requireToolPermission("tool:wordle"), 
 // Get game info
 app.get(api.games.info.path, requireAuth, requireToolPermission("tool:wordle"), asyncHandler('GET_GAME_INFO', async (req, res) => {
   const userId = req.session.userId!;
-  const gameType = req.params.gameType as GameType;
+  const gameType = parseGameType(req.params.gameType);
   logBackend('GET_GAME_INFO', 'start', { userId, gameType });
   const game = gameEngine.getGame(gameType);
   if (!game) {
@@ -113,7 +130,7 @@ app.get(api.games.info.path, requireAuth, requireToolPermission("tool:wordle"), 
 // Get practice config
 app.get(api.games.practiceConfig.path, requireAuth, requireToolPermission("tool:wordle"), asyncHandler('GET_PRACTICE_CONFIG', async (req, res) => {
   const userId = req.session.userId!;
-  const gameType = req.params.gameType as GameType;
+  const gameType = parseGameType(req.params.gameType);
   logBackend('GET_PRACTICE_CONFIG', 'start', { userId, gameType });
   const game = gameEngine.getGame(gameType);
   if (!game) {
@@ -145,7 +162,7 @@ app.get(api.games.wordDefinition.path, requireAuth, requireToolPermission("tool:
 // Start game session
 app.post(api.games.sessions.start.path, requireAuth, requireToolPermission("tool:wordle"), asyncHandler('START_GAME_SESSION', async (req, res) => {
   const userId = req.session.userId!;
-  const gameType = req.params.gameType as GameType;
+  const gameType = parseGameType(req.params.gameType);
   logBackend('START_GAME_SESSION', 'start', { userId, gameType, body: req.body });
   const input = api.games.sessions.start.input.parse(req.body);
   const session = await gameEngine.startGameSession(
@@ -309,7 +326,7 @@ app.get(api.games.sessions.list.path, requireAuth, requireToolPermission("tool:w
   const userId = req.session.userId!;
   logBackend('LIST_GAME_SESSIONS', 'start', { userId, query: req.query });
   const filters: { gameType?: GameType; mode?: GameMode; puzzleDate?: string } = {};
-  if (req.query.gameType) filters.gameType = req.query.gameType as GameType;
+  if (req.query.gameType) filters.gameType = parseGameType(req.query.gameType);
   if (req.query.mode) filters.mode = req.query.mode as GameMode;
   if (req.query.puzzleDate) filters.puzzleDate = req.query.puzzleDate as string;
 
@@ -353,7 +370,7 @@ app.get(api.games.stats.list.path, requireAuth, asyncHandler('GET_GAME_STATS', a
 // Get game statistics for specific game
 app.get(api.games.stats.get.path, requireAuth, asyncHandler('GET_GAME_STATS_TYPE', async (req, res) => {
   const userId = req.session.userId!;
-  const gameType = req.params.gameType as GameType;
+  const gameType = parseGameType(req.params.gameType);
   logBackend('GET_GAME_STATS_TYPE', 'start', { userId, gameType });
   const stats = await storage.getGameStats(userId, gameType);
   if (!stats) {
@@ -484,7 +501,7 @@ app.get(api.games.logs.list.path, requireAuth, requireRole(['admin']), asyncHand
   logBackend('LIST_GAME_LOGS', 'start', { userId, query: req.query });
   const filters: { sessionId?: number; gameType?: GameType; limit?: number } = {};
   if (req.query.sessionId) filters.sessionId = Number(req.query.sessionId);
-  if (req.query.gameType) filters.gameType = req.query.gameType as GameType;
+  if (req.query.gameType) filters.gameType = parseGameType(req.query.gameType);
   if (req.query.limit) filters.limit = Number(req.query.limit);
 
   const logs = await storage.getGameLogs(filters);

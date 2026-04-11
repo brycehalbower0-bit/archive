@@ -7,6 +7,7 @@ import { GridUtils } from "../utils/GridUtils";
 import { SettingsExtractor } from "../utils/SettingsExtractor";
 import { StateManager } from "../utils/StateManager";
 
+import { logger } from '../../lib/logger';
 /**
  * Minesweeper game implementation.
  * Players reveal cells to find all mines without clicking on them.
@@ -58,7 +59,7 @@ export class MinesweeperGame implements IGame {
         totalMines = (randomTotalMinesParam as number) || 10;
       }
       
-      console.log(`[MINESWEEPER] Daily mode random difficulty selected: ${actualDifficulty}, grid: ${rows}x${cols}, mines: ${totalMines}`);
+      logger.info(`[MINESWEEPER] Daily mode random difficulty selected: ${actualDifficulty}, grid: ${rows}x${cols}, mines: ${totalMines}`);
     } else {
       // Practice mode: use original config, handle random mine count if specified
       if (typeof totalMinesParam === 'object' && totalMinesParam !== null && 'random' in totalMinesParam && totalMinesParam.random === true) {
@@ -76,7 +77,7 @@ export class MinesweeperGame implements IGame {
         totalMines = mineCountRange.min + rng.nextInt(range);
         actualMineCount = totalMines;
         
-        console.log(`[MINESWEEPER] Random mine count generated: ${totalMines} (range: ${mineCountRange.min}-${mineCountRange.max})`);
+        logger.info(`[MINESWEEPER] Random mine count generated: ${totalMines} (range: ${mineCountRange.min}-${mineCountRange.max})`);
       } else {
         // Fixed mine count
         totalMines = (totalMinesParam as number) || 10;
@@ -85,12 +86,12 @@ export class MinesweeperGame implements IGame {
     
     // Validate configuration
     if (rows <= 0 || cols <= 0 || totalMines < 0) {
-      console.error('[MINESWEEPER] Invalid puzzle configuration:', { rows, cols, totalMines, difficulty });
+      logger.error('[MINESWEEPER] Invalid puzzle configuration:', { rows, cols, totalMines, difficulty });
       throw new Error(`Invalid puzzle configuration: rows=${rows}, cols=${cols}, totalMines=${totalMines}`);
     }
     
     if (totalMines >= rows * cols) {
-      console.error('[MINESWEEPER] Too many mines for grid size:', { rows, cols, totalMines });
+      logger.error('[MINESWEEPER] Too many mines for grid size:', { rows, cols, totalMines });
       throw new Error(`Too many mines (${totalMines}) for grid size (${rows}x${cols})`);
     }
     
@@ -101,11 +102,11 @@ export class MinesweeperGame implements IGame {
     if (isPractice) {
       // For practice mode, generate mines using puzzleId as seed (ensures new game each restart)
       minePositions = this.generateMinePositions(rows, cols, totalMines, seed);
-      console.log(`[MINESWEEPER] Practice mode puzzle generated: ${rows}x${cols}, ${totalMines} mines, ${minePositions.length} mine positions`);
+      logger.info(`[MINESWEEPER] Practice mode puzzle generated: ${rows}x${cols}, ${totalMines} mines, ${minePositions.length} mine positions`);
     } else {
       // For daily mode, generate mines deterministically (same game each day)
       minePositions = this.generateMinePositions(rows, cols, totalMines, seed);
-      console.log(`[MINESWEEPER] Daily mode puzzle generated: ${rows}x${cols}, ${totalMines} mines, ${minePositions.length} mine positions`);
+      logger.info(`[MINESWEEPER] Daily mode puzzle generated: ${rows}x${cols}, ${totalMines} mines, ${minePositions.length} mine positions`);
     }
     
     // Extract Minesweeper-specific settings from config.params (from preset) or customSettings
@@ -154,7 +155,7 @@ export class MinesweeperGame implements IGame {
       const winnability = this.isPuzzleWinnable(tempGrid, rows, cols, totalMines);
       
       if (!winnability.winnable) {
-        console.log('[MINESWEEPER] Puzzle not winnable, regenerating...', { puzzleId });
+        logger.info('[MINESWEEPER] Puzzle not winnable, regenerating...', { puzzleId });
         // Regenerate with a different seed
         const newSeed = SeededRandomGenerator.hashStringToNumber(puzzleId + '-retry-' + Date.now());
         minePositions = this.generateMinePositions(rows, cols, totalMines, newSeed);
@@ -164,19 +165,19 @@ export class MinesweeperGame implements IGame {
       
       // Check other requirements
       if (requireAdvancedLogic && !this.requiresAdvancedLogic(tempGrid, rows, cols)) {
-        console.log('[MINESWEEPER] Puzzle does not require advanced logic, regenerating...', { puzzleId });
+        logger.info('[MINESWEEPER] Puzzle does not require advanced logic, regenerating...', { puzzleId });
         const newSeed = SeededRandomGenerator.hashStringToNumber(puzzleId + '-advanced-' + Date.now());
         minePositions = this.generateMinePositions(rows, cols, totalMines, newSeed);
       }
 
       if (noObviousMoves && this.hasObviousMoves(tempGrid, rows, cols)) {
-        console.log('[MINESWEEPER] Puzzle has obvious moves, regenerating...', { puzzleId });
+        logger.info('[MINESWEEPER] Puzzle has obvious moves, regenerating...', { puzzleId });
         const newSeed = SeededRandomGenerator.hashStringToNumber(puzzleId + '-noobvious-' + Date.now());
         minePositions = this.generateMinePositions(rows, cols, totalMines, newSeed);
       }
 
       if (minLogicalSteps > 0 && winnability.logicalSteps < minLogicalSteps) {
-        console.log('[MINESWEEPER] Puzzle does not meet minimum logical steps, regenerating...', { 
+        logger.info('[MINESWEEPER] Puzzle does not meet minimum logical steps, regenerating...', { 
           puzzleId,
           required: minLogicalSteps,
           actual: winnability.logicalSteps
@@ -215,7 +216,7 @@ export class MinesweeperGame implements IGame {
     };
     
     // Log metadata for debugging
-    console.log('[MINESWEEPER] Puzzle metadata:', {
+    logger.info('[MINESWEEPER] Puzzle metadata:', {
       puzzleId,
       hiddenNumbersPercentage,
       ensureWinnable,
@@ -227,7 +228,7 @@ export class MinesweeperGame implements IGame {
     
     // Validate puzzle structure
     if (!puzzle.solution || !puzzle.solution.rows || !puzzle.solution.cols || puzzle.solution.totalMines === undefined) {
-      console.error('[MINESWEEPER] Invalid puzzle structure generated:', puzzle);
+      logger.error('[MINESWEEPER] Invalid puzzle structure generated:', puzzle);
       throw new Error('Failed to generate valid puzzle structure');
     }
     
@@ -348,7 +349,7 @@ export class MinesweeperGame implements IGame {
         // Clicked on a mine - game over
         clickedCell.state = 'exploded';
         lost = true;
-        console.log('[MINESWEEPER] Game lost: clicked on mine', {
+        logger.info('[MINESWEEPER] Game lost: clicked on mine', {
           row: minesweeperMove.row,
           col: minesweeperMove.col
         });
@@ -372,7 +373,7 @@ export class MinesweeperGame implements IGame {
         );
         cellsRevealed = minesweeperState.cellsRevealed + newlyRevealed;
         
-        console.log('[MINESWEEPER] Cell revealed:', {
+        logger.info('[MINESWEEPER] Cell revealed:', {
           row: minesweeperMove.row,
           col: minesweeperMove.col,
           adjacentMines: clickedAdjacentMines,
@@ -388,7 +389,7 @@ export class MinesweeperGame implements IGame {
         won = cellsRevealed === nonMineCells;
         
         if (won) {
-          console.log('[MINESWEEPER] Game won!', {
+          logger.info('[MINESWEEPER] Game won!', {
             cellsRevealed,
             nonMineCells,
             totalCells,
@@ -403,7 +404,7 @@ export class MinesweeperGame implements IGame {
       // Check flag penalty: if flagging a non-mine, lose the game
       if (minesweeperState.flagPenalty && !cell.isMine) {
         lost = true;
-        console.log('[MINESWEEPER] Game lost due to incorrect flag penalty', {
+        logger.info('[MINESWEEPER] Game lost due to incorrect flag penalty', {
           row: minesweeperMove.row,
           col: minesweeperMove.col
         });
@@ -494,7 +495,7 @@ export class MinesweeperGame implements IGame {
     
     // Validate solution structure
     if (!solution || typeof solution.rows !== 'number' || typeof solution.cols !== 'number' || typeof solution.totalMines !== 'number') {
-      console.error('[MINESWEEPER] Invalid solution structure:', solution);
+      logger.error('[MINESWEEPER] Invalid solution structure:', solution);
       throw new Error('Invalid puzzle solution: missing or invalid rows, cols, or totalMines');
     }
     
@@ -504,12 +505,12 @@ export class MinesweeperGame implements IGame {
     
     // Validate dimensions
     if (rows <= 0 || cols <= 0 || totalMines < 0) {
-      console.error('[MINESWEEPER] Invalid dimensions:', { rows, cols, totalMines });
+      logger.error('[MINESWEEPER] Invalid dimensions:', { rows, cols, totalMines });
       throw new Error(`Invalid grid dimensions: rows=${rows}, cols=${cols}, totalMines=${totalMines}`);
     }
     
     if (totalMines >= rows * cols) {
-      console.error('[MINESWEEPER] Too many mines for grid size:', { rows, cols, totalMines });
+      logger.error('[MINESWEEPER] Too many mines for grid size:', { rows, cols, totalMines });
       throw new Error(`Too many mines (${totalMines}) for grid size (${rows}x${cols})`);
     }
     
@@ -534,7 +535,7 @@ export class MinesweeperGame implements IGame {
     
     // Validate grid was created correctly
     if (grid.length !== rows || grid.some(row => !Array.isArray(row) || row.length !== cols)) {
-      console.error('[MINESWEEPER] Grid initialization failed:', { 
+      logger.error('[MINESWEEPER] Grid initialization failed:', { 
         expectedRows: rows, 
         actualRows: grid.length,
         expectedCols: cols,
@@ -672,10 +673,10 @@ export class MinesweeperGame implements IGame {
       }
     }
     
-    console.log(`[MINESWEEPER] Starting area revealed: ${cellsRevealed} cells (${startingAreaSize}x${startingAreaSize} area, mode: ${isPractice ? 'practice' : 'daily'})`);
+    logger.info(`[MINESWEEPER] Starting area revealed: ${cellsRevealed} cells (${startingAreaSize}x${startingAreaSize} area, mode: ${isPractice ? 'practice' : 'daily'})`);
     
     // Log settings for debugging
-    console.log('[MINESWEEPER] Initial state settings:', {
+    logger.info('[MINESWEEPER] Initial state settings:', {
       fromMetadata: {
         hiddenNumbersPercentage: puzzle.metadata?.hiddenNumbersPercentage,
         ensureWinnable: puzzle.metadata?.ensureWinnable,
@@ -721,7 +722,7 @@ export class MinesweeperGame implements IGame {
     
     // Final validation: ensure state is complete and valid
     if (!state.grid || state.grid.length === 0) {
-      console.error('[MINESWEEPER] State validation failed: grid is empty', { 
+      logger.error('[MINESWEEPER] State validation failed: grid is empty', { 
         isPractice, 
         rows, 
         cols, 
@@ -730,7 +731,7 @@ export class MinesweeperGame implements IGame {
       throw new Error('Failed to create valid game state: grid is empty');
     }
     
-    console.log(`[MINESWEEPER] Initial state created: ${rows}x${cols} grid, ${totalMines} mines, practice=${isPractice}, grid cells=${rows * cols}, hiddenNumbers=${hiddenNumbersPercentage}%`);
+    logger.info(`[MINESWEEPER] Initial state created: ${rows}x${cols} grid, ${totalMines} mines, practice=${isPractice}, grid cells=${rows * cols}, hiddenNumbers=${hiddenNumbersPercentage}%`);
     
     return state as unknown as GameState;
   }
@@ -813,7 +814,7 @@ export class MinesweeperGame implements IGame {
       // Safety check: Never reveal a mine
       if (cell.isMine) {
         minesEncountered++;
-        console.warn('[MINESWEEPER] Attempted to reveal mine at', { row: r, col: c });
+        logger.warn('[MINESWEEPER] Attempted to reveal mine at', { row: r, col: c });
         continue;
       }
       
@@ -862,11 +863,11 @@ export class MinesweeperGame implements IGame {
     }
     
     if (minesEncountered > 0) {
-      console.error('[MINESWEEPER] Mines encountered during reveal cascade:', minesEncountered);
+      logger.error('[MINESWEEPER] Mines encountered during reveal cascade:', minesEncountered);
     }
     
     if (revealedCount > rows * cols * 0.5) {
-      console.warn('[MINESWEEPER] Large cascade reveal:', {
+      logger.warn('[MINESWEEPER] Large cascade reveal:', {
         revealedCount,
         totalCells: rows * cols,
         percentage: (revealedCount / (rows * cols) * 100).toFixed(1) + '%'

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import path from "path";
 
+import { logger } from './lib/logger';
 /**
  * Boot-time environment variable validation.
  *
@@ -111,9 +112,9 @@ const envSchema = z
 const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
-  console.error("[FATAL] Environment validation failed:");
+  logger.error("[FATAL] Environment validation failed:");
   for (const issue of parsed.error.issues) {
-    console.error(`  - ${issue.path.join(".") || "(root)"}: ${issue.message}`);
+    logger.error(`  - ${issue.path.join(".") || "(root)"}: ${issue.message}`);
   }
   process.exit(1);
 }

@@ -4,6 +4,7 @@ import { storage } from "../storage";
 import { GameLogger } from "./logger";
 import { getDifficultyConfig, getNextGauntletDifficulty } from "./difficulty";
 
+import { logger } from '../lib/logger';
 /**
  * Game engine - central router for game operations.
  * Handles puzzle generation, state management, and logging.
@@ -18,7 +19,7 @@ export class GameEngine {
    */
   registerGame(game: IGame): void {
     this.games.set(game.gameType, game);
-    console.log(`[GAME_ENGINE] Registered game: ${game.gameType} - ${game.name}`);
+    logger.info(`[GAME_ENGINE] Registered game: ${game.gameType} - ${game.name}`);
   }
   
   /**
@@ -207,7 +208,7 @@ export class GameEngine {
     const logPromise = GameLogger.logGuess(userId, sessionId, session.gameType, logDetails);
     if (session.gameType === 'minesweeper') {
       logPromise.catch((error) => {
-        console.error('[GAME_ENGINE] Failed to log minesweeper move:', error);
+        logger.error('[GAME_ENGINE] Failed to log minesweeper move:', error);
       });
     } else {
       await logPromise;

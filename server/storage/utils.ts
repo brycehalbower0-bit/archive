@@ -1,6 +1,7 @@
 import { promises as fs } from "fs";
 import type { StorageData } from "./types";
 
+import { logger } from '../lib/logger';
 /**
  * Validates the minimal persisted data structure before deeper normalization/migration.
  */
@@ -34,7 +35,7 @@ export async function createStorageBackup(dataFile: string): Promise<void> {
       if (err.code !== "ENOENT") throw err;
     }
   } catch (err) {
-    console.error(`[STORAGE] Error creating backup:`, err);
+    logger.error(`[STORAGE] Error creating backup:`, err);
     // Don't throw - backup failure shouldn't prevent saves
   }
 }

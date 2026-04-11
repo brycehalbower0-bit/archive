@@ -7,7 +7,13 @@ import { rateLimit } from "../rateLimit";
 import { getBcrypt } from "../bcrypt-wrapper";
 import { logBackend, requireAuth, createAuditLog } from "./helpers";
 import { generateCsrfToken } from "../index";
+import {
+  RATE_LIMIT_AUTH_LOGIN_MAX, RATE_LIMIT_AUTH_LOGIN_WINDOW_MS,
+  RATE_LIMIT_AUTH_SIGNUP_MAX, RATE_LIMIT_AUTH_SIGNUP_WINDOW_MS,
+  RATE_LIMIT_OAUTH_MAX, RATE_LIMIT_OAUTH_WINDOW_MS,
+} from "../constants";
 
+import { logger } from '../lib/logger';
 /**
  * Resolve the allowed Google OAuth redirect URI from a fixed allow-list
  * (env FRONTEND_URL, which must be set). Host-header-derived fallbacks
@@ -55,7 +61,7 @@ export function registerAuthRoutes(app: Express): void {
   });
 
   // ==================== Authentication Routes ====================
-  app.post(api.auth.login.path, rateLimit(5, 15 * 60 * 1000), async (req, res) => {
+  app.post(api.auth.login.path, rateLimit(RATE_LIMIT_AUTH_LOGIN_MAX, RATE_LIMIT_AUTH_LOGIN_WINDOW_MS), async (req, res) => {
     logBackend('LOGIN', 'start', { username: req.body.username });
     try {
       const input = api.auth.login.input.parse(req.body);
@@ -132,7 +138,7 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  app.post(api.auth.signup.path, rateLimit(3, 60 * 60 * 1000), async (req, res) => {
+  app.post(api.auth.signup.path, rateLimit(RATE_LIMIT_AUTH_SIGNUP_MAX, RATE_LIMIT_AUTH_SIGNUP_WINDOW_MS), async (req, res) => {
     logBackend('SIGNUP', 'start', { username: req.body.username });
     try {
       const input = api.auth.signup.input.parse(req.body);
@@ -181,7 +187,7 @@ export function registerAuthRoutes(app: Express): void {
         return res.status(500).json({ message: 'Failed to logout' });
       }
       createAuditLog(userId, 'logout', 'auth', undefined, {}, req).catch((logErr) => {
-        console.error('Failed to create logout audit log:', logErr);
+        logger.error('Failed to create logout audit log:', logErr);
       });
       logBackend('LOGOUT', 'success', {});
       res.json({ message: 'Logged out successfully' });
@@ -236,7 +242,7 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  app.get('/auth/google/callback', rateLimit(10, 15 * 60 * 1000), async (req, res) => {
+  app.get('/auth/google/callback', rateLimit(RATE_LIMIT_OAUTH_MAX, RATE_LIMIT_OAUTH_WINDOW_MS), async (req, res) => {
     const code = req.query.code as string | undefined;
     const state = req.query.state as string | undefined;
     const error = req.query.error as string | undefined;

@@ -2,6 +2,7 @@ import { promises as fs } from "fs";
 import { join } from "path";
 import type { Request, Response, NextFunction } from "express";
 
+import { logger } from './lib/logger';
 const DATA_DIR = process.env.DATA_DIR || "/data";
 const RATE_LIMIT_FILE = join(DATA_DIR, "rateLimit.json");
 
@@ -42,12 +43,12 @@ class RateLimitStore {
           // Clean up expired records on load
           this.cleanup();
         } else {
-          console.warn(`[RATE_LIMIT] Invalid data structure, starting fresh`);
+          logger.warn(`[RATE_LIMIT] Invalid data structure, starting fresh`);
           this.data = { records: {} };
         }
       } catch (err: any) {
         if (err.code !== "ENOENT") {
-          console.error(`[RATE_LIMIT] Error loading data:`, err);
+          logger.error(`[RATE_LIMIT] Error loading data:`, err);
         }
         // Start with empty data if file doesn't exist or is corrupted
         this.data = { records: {} };
@@ -58,7 +59,7 @@ class RateLimitStore {
       this.cleanupInterval = setInterval(() => this.cleanup(), 60000); // Every minute
       this.cleanupInterval.unref();
     } catch (err) {
-      console.error(`[RATE_LIMIT] Initialization error:`, err);
+      logger.error(`[RATE_LIMIT] Initialization error:`, err);
     }
   }
 
@@ -88,7 +89,7 @@ class RateLimitStore {
       // Rename is atomic on most filesystems
       await fs.rename(tempFile, RATE_LIMIT_FILE);
     } catch (err) {
-      console.error(`[RATE_LIMIT] Error saving data:`, err);
+      logger.error(`[RATE_LIMIT] Error saving data:`, err);
       // Try to clean up temp file if it exists
       try {
         await fs.unlink(`${RATE_LIMIT_FILE}.tmp`);
@@ -107,7 +108,7 @@ class RateLimitStore {
       clearTimeout(this.saveDebounceTimer);
     }
     this.saveDebounceTimer = setTimeout(() => {
-      this.save().catch(err => console.error("[RATE_LIMIT] Debounced save error:", err));
+      this.save().catch(err => logger.error("[RATE_LIMIT] Debounced save error:", err));
     }, 1000); // Debounce saves by 1 second for rate limits
     this.saveDebounceTimer.unref();
   }

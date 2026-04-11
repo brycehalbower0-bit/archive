@@ -3,6 +3,7 @@ import { api } from "@shared/routes";
 import { storage } from "../storage";
 import { requireAuth, createAuditLog, asyncHandler, validateIdParam, requireToolPermission } from "./helpers";
 
+import { logger } from '../lib/logger';
 export function registerBudgetRoutes(app: Express): void {
 // ==================== Finance Routes ====================
 // Accounts
@@ -309,7 +310,7 @@ app.post('/api/finance/import', requireAuth, requireToolPermission("tool:budget"
       const found = existing.find(a => a.name === account.name);
       if (found && merge) { await storage.updateAccount(found.id, { balance: account.balance }); importedAccounts++; }
       else if (!found) { await storage.createAccount(userId, { name: account.name, balance: account.balance }); importedAccounts++; }
-    } catch (err) { console.error('Error importing account:', err); }
+    } catch (err) { logger.error('Error importing account:', err); }
   }
 
   const categoryMap = new Map<string, number>();
@@ -322,7 +323,7 @@ app.post('/api/finance/import', requireAuth, requireToolPermission("tool:budget"
         categoryMap.set(category.name, created.id);
         importedCategories++;
       } else if (merge) { categoryMap.set(category.name, found.id); }
-    } catch (err) { console.error('Error importing category:', err); }
+    } catch (err) { logger.error('Error importing category:', err); }
   }
 
   const subCategoryMap = new Map<string, number>();
@@ -341,7 +342,7 @@ app.post('/api/finance/import', requireAuth, requireToolPermission("tool:budget"
           } else if (merge) { subCategoryMap.set(`${categoryName}:${subCategory.name}`, found.id); }
         }
       }
-    } catch (err) { console.error('Error importing subcategory:', err); }
+    } catch (err) { logger.error('Error importing subcategory:', err); }
   }
 
   const userAccounts = await storage.getAccounts(userId);
@@ -365,7 +366,7 @@ app.post('/api/finance/import', requireAuth, requireToolPermission("tool:budget"
         });
         importedTransactions++;
       }
-    } catch (err) { console.error('Error importing transaction:', err); }
+    } catch (err) { logger.error('Error importing transaction:', err); }
   }
 
   for (const rt of recurringTransactions) {
@@ -390,7 +391,7 @@ app.post('/api/finance/import', requireAuth, requireToolPermission("tool:budget"
         });
         importedRecurringTransactions++;
       }
-    } catch (err) { console.error('Error importing recurring transaction:', err); }
+    } catch (err) { logger.error('Error importing recurring transaction:', err); }
   }
 
   await createAuditLog(userId, 'import', 'budget', undefined, {

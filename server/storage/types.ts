@@ -20,6 +20,7 @@ import {
   type Movie,
   type FeaturePermission
 } from "@shared/schema";
+import { logger } from "../lib/logger";
 
 export interface StorageData {
   version?: number;
@@ -71,7 +72,7 @@ export const getDataDir = (): string => {
   if (envDir) {
     // If env var is set, use it (but ensure it's absolute in production)
     if (process.env.NODE_ENV === "production" && !envDir.startsWith("/")) {
-      console.warn(`[STORAGE] WARNING: DATA_DIR should be absolute in production, got: ${envDir}. Using /data instead.`);
+      logger.warn(`[STORAGE] WARNING: DATA_DIR should be absolute in production, got: ${envDir}. Using /data instead.`);
       return "/data";
     }
     return envDir;

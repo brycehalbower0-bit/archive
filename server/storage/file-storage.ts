@@ -64,6 +64,8 @@ import {
   serializeStorageData,
   validateStorageData,
 } from "./utils";
+import { logger } from "../lib/logger";
+import { BACKUP_INTERVAL_MS } from "../constants";
 
 export class FileStorage implements IStorage {
   private readonly dataDir: string;
@@ -138,7 +140,7 @@ export class FileStorage implements IStorage {
   private async initialize(): Promise<void> {
     try {
       // Log actual resolved path and env vars for debugging
-      console.log(`[STORAGE] Initializing storage in ${this.dataDir} (DATA_DIR=${process.env.DATA_DIR || 'not set'}, NODE_ENV=${process.env.NODE_ENV || 'not set'})...`);
+      logger.info(`[STORAGE] Initializing storage in ${this.dataDir} (DATA_DIR=${process.env.DATA_DIR || 'not set'}, NODE_ENV=${process.env.NODE_ENV || 'not set'})...`);
       
       // Ensure data directory exists
       await fs.mkdir(this.dataDir, { recursive: true });
@@ -148,9 +150,9 @@ export class FileStorage implements IStorage {
         const testFile = join(this.dataDir, ".test-write");
         await fs.writeFile(testFile, "test", "utf-8");
         await fs.unlink(testFile);
-        console.log(`[STORAGE] ✓ Data directory is writable: ${this.dataDir}`);
+        logger.info(`[STORAGE] ✓ Data directory is writable: ${this.dataDir}`);
       } catch (err) {
-        console.error(`[STORAGE] WARNING: Data directory is not writable: ${this.dataDir}`, err);
+        logger.error(`[STORAGE] WARNING: Data directory is not writable: ${this.dataDir}`, err);
         throw new Error(`Data directory ${this.dataDir} is not writable`);
       }
       
@@ -166,15 +168,15 @@ export class FileStorage implements IStorage {
         } catch (err: any) {
           // If main file is corrupted, try backup
           if (err.code !== "ENOENT") {
-            console.warn(`[STORAGE] Main file corrupted, trying backup...`);
+            logger.warn(`[STORAGE] Main file corrupted, trying backup...`);
             try {
               const backupFile = `${this.dataFile}.backup`;
               fileContent = await fs.readFile(backupFile, "utf-8");
               parsed = JSON.parse(fileContent);
-              console.log(`[STORAGE] Loaded data from backup file`);
+              logger.info(`[STORAGE] Loaded data from backup file`);
             } catch (backupErr: any) {
               if (backupErr.code !== "ENOENT") {
-                console.error(`[STORAGE] Backup file also corrupted:`, backupErr);
+                logger.error(`[STORAGE] Backup file also corrupted:`, backupErr);
               }
               throw err; // Re-throw original error
             }
@@ -193,50 +195,50 @@ export class FileStorage implements IStorage {
         const needsMigration = migrationResult.needsMigration;
 
         this.data = parsed;
-        console.log(`[STORAGE] ✓ Loaded data from ${this.dataFile}`);
-        console.log(`[STORAGE]   - Users: ${parsed.users.length}`);
-        console.log(`[STORAGE]   - Items: ${parsed.items.length}`);
-        console.log(`[STORAGE]   - Preferences: ${parsed.userPreferences.length}`);
-        console.log(`[STORAGE]   - Audit Logs: ${parsed.auditLogs.length}`);
-        console.log(`[STORAGE]   - Accounts: ${parsed.accounts?.length || 0}`);
-        console.log(`[STORAGE]   - Categories: ${parsed.categories?.length || 0}`);
-        console.log(`[STORAGE]   - SubCategories: ${parsed.subCategories?.length || 0}`);
-        console.log(`[STORAGE]   - Transactions: ${parsed.transactions?.length || 0}`);
-        console.log(`[STORAGE]   - RecurringTransactions: ${parsed.recurringTransactions?.length || 0}`);
-        console.log(`[STORAGE]   - Todos: ${parsed.todos?.length || 0}`);
-        console.log(`[STORAGE]   - CalendarEvents: ${parsed.calendarEvents?.length || 0}`);
-        console.log(`[STORAGE]   - GameSessions: ${parsed.gameSessions?.length || 0}`);
-        console.log(`[STORAGE]   - ToolSettings: ${parsed.toolSettings?.length || 0}`);
-        console.log(`[STORAGE]   - DashboardLayouts: ${parsed.dashboardLayouts?.length || 0}`);
-        console.log(`[STORAGE]   - GameStats: ${parsed.gameStats?.length || 0}`);
-        console.log(`[STORAGE]   - DailyGauntlets: ${parsed.dailyGauntlets?.length || 0}`);
-        console.log(`[STORAGE]   - GameLogs: ${parsed.gameLogs?.length || 0}`);
-        console.log(`[STORAGE]   - Movies: ${parsed.movies?.length || 0}`);
-        console.log(`[STORAGE]   - FeaturePermissions: ${parsed.featurePermissions?.length || 0}`);
+        logger.info(`[STORAGE] ✓ Loaded data from ${this.dataFile}`);
+        logger.info(`[STORAGE]   - Users: ${parsed.users.length}`);
+        logger.info(`[STORAGE]   - Items: ${parsed.items.length}`);
+        logger.info(`[STORAGE]   - Preferences: ${parsed.userPreferences.length}`);
+        logger.info(`[STORAGE]   - Audit Logs: ${parsed.auditLogs.length}`);
+        logger.info(`[STORAGE]   - Accounts: ${parsed.accounts?.length || 0}`);
+        logger.info(`[STORAGE]   - Categories: ${parsed.categories?.length || 0}`);
+        logger.info(`[STORAGE]   - SubCategories: ${parsed.subCategories?.length || 0}`);
+        logger.info(`[STORAGE]   - Transactions: ${parsed.transactions?.length || 0}`);
+        logger.info(`[STORAGE]   - RecurringTransactions: ${parsed.recurringTransactions?.length || 0}`);
+        logger.info(`[STORAGE]   - Todos: ${parsed.todos?.length || 0}`);
+        logger.info(`[STORAGE]   - CalendarEvents: ${parsed.calendarEvents?.length || 0}`);
+        logger.info(`[STORAGE]   - GameSessions: ${parsed.gameSessions?.length || 0}`);
+        logger.info(`[STORAGE]   - ToolSettings: ${parsed.toolSettings?.length || 0}`);
+        logger.info(`[STORAGE]   - DashboardLayouts: ${parsed.dashboardLayouts?.length || 0}`);
+        logger.info(`[STORAGE]   - GameStats: ${parsed.gameStats?.length || 0}`);
+        logger.info(`[STORAGE]   - DailyGauntlets: ${parsed.dailyGauntlets?.length || 0}`);
+        logger.info(`[STORAGE]   - GameLogs: ${parsed.gameLogs?.length || 0}`);
+        logger.info(`[STORAGE]   - Movies: ${parsed.movies?.length || 0}`);
+        logger.info(`[STORAGE]   - FeaturePermissions: ${parsed.featurePermissions?.length || 0}`);
         
         // If we migrated, save the updated structure
         if (needsMigration) {
           await this.save();
-          console.log(`[STORAGE] ✓ Migrated data structure to include new fields`);
+          logger.info(`[STORAGE] ✓ Migrated data structure to include new fields`);
         }
       } catch (err: any) {
         if (err.code !== "ENOENT") {
-          console.error(`[STORAGE] Error loading data:`, err);
+          logger.error(`[STORAGE] Error loading data:`, err);
         }
         // File doesn't exist or is corrupted, start with empty data
-        console.log(`[STORAGE] No existing data found, starting fresh in ${this.dataDir}`);
+        logger.info(`[STORAGE] No existing data found, starting fresh in ${this.dataDir}`);
       }
 
       // Seed data if no users exist
       if (this.data.users.length === 0) {
-        console.log(`[STORAGE] No users found, seeding initial data...`);
+        logger.info(`[STORAGE] No users found, seeding initial data...`);
         await this.seedData();
         await this.save();
-        console.log(`[STORAGE] ✓ Seed data initialization complete`);
+        logger.info(`[STORAGE] ✓ Seed data initialization complete`);
       } else {
         // Perform integrity check on existing data
         await this.performIntegrityCheck();
-        console.log(`[STORAGE] ✓ Integrity check completed`);
+        logger.info(`[STORAGE] ✓ Integrity check completed`);
         // Seed movies for dev account if it exists (after initialization)
         await this.seedMoviesForDevAccount();
         // Seed default tool permissions for all existing users (non-destructive)
@@ -246,21 +248,21 @@ export class FileStorage implements IStorage {
         }
       }
       
-      console.log(`[STORAGE] ✓ Storage initialization complete`);
+      logger.info(`[STORAGE] ✓ Storage initialization complete`);
 
       // Set up periodic backups (every 6 hours).
       // Unref so this timer does not keep Node alive in tests and one-off scripts.
       this.backupInterval = setInterval(async () => {
         try {
           await createStorageBackup(this.dataFile);
-          console.log(`[STORAGE] Periodic backup created`);
+          logger.info(`[STORAGE] Periodic backup created`);
         } catch (err) {
-          console.error(`[STORAGE] Periodic backup failed:`, err);
+          logger.error(`[STORAGE] Periodic backup failed:`, err);
         }
-      }, 6 * 60 * 60 * 1000); // 6 hours
+      }, BACKUP_INTERVAL_MS);
       this.backupInterval.unref();
     } catch (err) {
-      console.error(`[STORAGE] Initialization error:`, err);
+      logger.error(`[STORAGE] Initialization error:`, err);
       throw err;
     }
   }
@@ -329,7 +331,7 @@ export class FileStorage implements IStorage {
               // Ignore cleanup errors (file might not exist or be locked)
               // Log in development for debugging
               if (process.env.NODE_ENV !== 'production') {
-                console.warn(`[STORAGE] Could not cleanup temp file ${tempFile}:`, cleanupErr.code);
+                logger.warn(`[STORAGE] Could not cleanup temp file ${tempFile}:`, cleanupErr.code);
               }
             }
             tempFile = null; // Mark as cleaned up (or attempted)
@@ -343,7 +345,7 @@ export class FileStorage implements IStorage {
         throw new Error('Failed to rename temp file after retries');
       }
     } catch (err) {
-      console.error(`[STORAGE] Error saving data:`, err);
+      logger.error(`[STORAGE] Error saving data:`, err);
       // Try to clean up temp file if it exists (using the actual temp file path)
       if (tempFile) {
         try {
@@ -354,7 +356,7 @@ export class FileStorage implements IStorage {
           // Ignore cleanup errors (file might not exist, be locked, or already deleted)
           // Log in development for debugging
           if (process.env.NODE_ENV !== 'production') {
-            console.warn(`[STORAGE] Could not cleanup temp file ${tempFile}:`, cleanupErr.code);
+            logger.warn(`[STORAGE] Could not cleanup temp file ${tempFile}:`, cleanupErr.code);
           }
         }
       }
@@ -402,7 +404,7 @@ export class FileStorage implements IStorage {
               try {
                 await this.save();
               } catch (err) {
-                console.error(`[STORAGE] Critical: Failed to save data`, err);
+                logger.error(`[STORAGE] Critical: Failed to save data`, err);
                 throw err;
               }
             })();
@@ -423,7 +425,7 @@ export class FileStorage implements IStorage {
           }
         }
       } catch (err) {
-        console.error(`[STORAGE] Critical: Failed to save data`, err);
+        logger.error(`[STORAGE] Critical: Failed to save data`, err);
         
         // Reject all queued requests
         while (this.saveQueue.length > 0) {
@@ -529,11 +531,11 @@ export class FileStorage implements IStorage {
 
       // Only save if changes were made
       if (removedItems > 0 || removedPrefs > 0 || removedLogs > 0 || removedAccounts > 0 || removedCategories > 0 || removedSubCategories > 0 || removedTransactions > 0 || removedInvalidSubCategories > 0 || removedInvalidTransactions > 0) {
-        console.log(`[STORAGE] Integrity check: Removed ${removedItems} orphaned items, ${removedPrefs} orphaned preferences, ${removedLogs} orphaned logs, ${removedAccounts} orphaned accounts, ${removedCategories} orphaned categories, ${removedSubCategories} orphaned sub-categories, ${removedTransactions} orphaned transactions, ${removedInvalidSubCategories} invalid sub-categories, ${removedInvalidTransactions} invalid transactions`);
+        logger.info(`[STORAGE] Integrity check: Removed ${removedItems} orphaned items, ${removedPrefs} orphaned preferences, ${removedLogs} orphaned logs, ${removedAccounts} orphaned accounts, ${removedCategories} orphaned categories, ${removedSubCategories} orphaned sub-categories, ${removedTransactions} orphaned transactions, ${removedInvalidSubCategories} invalid sub-categories, ${removedInvalidTransactions} invalid transactions`);
         await this.forceSave();
       }
     } catch (err) {
-      console.error(`[STORAGE] Error during integrity check:`, err);
+      logger.error(`[STORAGE] Error during integrity check:`, err);
     }
   }
 
@@ -555,15 +557,15 @@ export class FileStorage implements IStorage {
         password: hashedPassword,
         role: "admin",
       });
-      console.log("");
-      console.log("╔══════════════════════════════════════════════════════════╗");
-      console.log("║          INITIAL ADMIN CREDENTIALS — SAVE NOW           ║");
-      console.log("║  Username : dev                                          ║");
-      console.log(`║  Password : ${plainPassword.padEnd(44)}║`);
-      console.log("║  This password will NOT be shown again.                 ║");
-      console.log("╚══════════════════════════════════════════════════════════╝");
-      console.log("");
-      console.log(`[STORAGE] Created admin account with id ${devUser.id}`);
+      logger.info("");
+      logger.info("╔══════════════════════════════════════════════════════════╗");
+      logger.info("║          INITIAL ADMIN CREDENTIALS — SAVE NOW           ║");
+      logger.info("║  Username : dev                                          ║");
+      logger.info(`║  Password : ${plainPassword.padEnd(44)}║`);
+      logger.info("║  This password will NOT be shown again.                 ║");
+      logger.info("╚══════════════════════════════════════════════════════════╝");
+      logger.info("");
+      logger.info(`[STORAGE] Created admin account with id ${devUser.id}`);
 
       // Seed inventory items for dev account
       if (inventoryItems.length > 0) {
@@ -588,7 +590,7 @@ export class FileStorage implements IStorage {
           };
           this.data.items.push(newItem);
         }
-        console.log(`[STORAGE] Seeded ${inventoryItems.length} inventory items for dev account`);
+        logger.info(`[STORAGE] Seeded ${inventoryItems.length} inventory items for dev account`);
       }
 
       // Seed movies for dev account
@@ -597,7 +599,7 @@ export class FileStorage implements IStorage {
       // Seed default tool permissions for dev account (all tools allowed)
       await this.seedDefaultToolPermissions(devUser.id);
     } catch (error) {
-      console.error(`[STORAGE] Error seeding data:`, error);
+      logger.error(`[STORAGE] Error seeding data:`, error);
     }
   }
 
@@ -620,7 +622,7 @@ export class FileStorage implements IStorage {
       // Load and seed movie data
       const movieData = await getMovieSeedData();
       if (movieData.length === 0) {
-        console.log(`[STORAGE] No movie data found to seed`);
+        logger.info(`[STORAGE] No movie data found to seed`);
         return;
       }
 
@@ -642,9 +644,9 @@ export class FileStorage implements IStorage {
       }
 
       await this.forceSave();
-      console.log(`[STORAGE] ✓ Seeded ${movieData.length} movies for dev account`);
+      logger.info(`[STORAGE] ✓ Seeded ${movieData.length} movies for dev account`);
     } catch (error) {
-      console.error(`[STORAGE] Error seeding movies for dev account:`, error);
+      logger.error(`[STORAGE] Error seeding movies for dev account:`, error);
     }
   }
 

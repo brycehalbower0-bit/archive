@@ -1,5 +1,6 @@
 import type { StorageData } from "./types";
 
+import { logger } from '../lib/logger';
 export function normalizeLoadedData(parsed: any, dataVersion: number): { data: StorageData; needsMigration: boolean } {
   // Ensure all required fields exist with defaults
   parsed.version = parsed.version || dataVersion;
@@ -13,7 +14,7 @@ export function normalizeLoadedData(parsed: any, dataVersion: number): { data: S
 
   // Perform data migration if needed
   if (parsed.version < dataVersion) {
-    console.log(`[STORAGE] Migrating data from version ${parsed.version} to ${dataVersion}`);
+    logger.info(`[STORAGE] Migrating data from version ${parsed.version} to ${dataVersion}`);
     // Future migration logic can go here
     parsed.version = dataVersion;
   }
@@ -287,7 +288,7 @@ export function normalizeLoadedData(parsed: any, dataVersion: number): { data: S
     });
     if (categoriesMigrated) {
       needsMigration = true;
-      console.log(`[STORAGE] Migrated ${parsed.categories.length} categories to include type field`);
+      logger.info(`[STORAGE] Migrated ${parsed.categories.length} categories to include type field`);
     }
   }
 

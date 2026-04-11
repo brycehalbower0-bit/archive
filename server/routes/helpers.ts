@@ -3,13 +3,13 @@ import { z } from "zod";
 import { storage } from "../storage";
 import type { UserRole, FeaturePermissionType } from "@shared/schema";
 
+import { logger } from '../lib/logger';
 /**
  * Logs backend operations with timestamps and phases.
  */
 export function logBackend(action: string, phase: 'start' | 'success' | 'error', details?: Record<string, unknown>): void {
-  const timestamp = new Date().toISOString();
   const prefix = phase === 'start' ? '[BACKEND START]' : phase === 'success' ? '[BACKEND COMPLETE]' : '[BACKEND ERROR]';
-  console.log(`${prefix} ${timestamp} | ${action}`, details ? JSON.stringify(details) : '');
+  logger.info(`${prefix} ${action}`, { action, phase, ...details });
 }
 
 /**
@@ -54,7 +54,7 @@ export function requireRole(allowedRoles: UserRole[]) {
         return;
       }
       
-      (req as any).user = user; // Attach user to request
+      req.user = user; // Attach user to request
       next();
     } catch (err) {
       res.status(500).json({ message: 'Server error' });
@@ -93,7 +93,7 @@ export async function createAuditLog(
     });
   } catch (err) {
     // Don't fail the request if audit logging fails
-    console.error('Failed to create audit log:', err);
+    logger.error('Failed to create audit log:', err);
   }
 }
 
@@ -197,7 +197,7 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction): v
       }
 
       if (user.role === 'admin') {
-        (req as any).user = user;
+        req.user = user;
         next();
         return;
       }

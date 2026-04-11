@@ -3,6 +3,7 @@ import { storage } from "../storage";
 import { getBcrypt } from "../bcrypt-wrapper";
 import { rateLimit } from "../rateLimit";
 import { requireAuth, requireAdmin, createAuditLog, asyncHandler, validateIdParam } from "./helpers";
+import { RATE_LIMIT_ADMIN_MAX, RATE_LIMIT_ADMIN_WINDOW_MS } from "../constants";
 
 export function registerAdminRoutes(app: Express): void {
   // ==================== Admin Routes ====================
@@ -14,7 +15,7 @@ export function registerAdminRoutes(app: Express): void {
     res.json(safeUsers);
   }));
 
-  app.put('/api/admin/users/:id/role', requireAuth, requireAdmin, rateLimit(30, 15 * 60 * 1000), asyncHandler('UPDATE_USER_ROLE', async (req, res) => {
+  app.put('/api/admin/users/:id/role', requireAuth, requireAdmin, rateLimit(RATE_LIMIT_ADMIN_MAX, RATE_LIMIT_ADMIN_WINDOW_MS), asyncHandler('UPDATE_USER_ROLE', async (req, res) => {
     const targetUserId = validateIdParam(req, res, 'id');
     if (targetUserId === null) return;
     const userId = req.session.userId!;
@@ -35,7 +36,7 @@ export function registerAdminRoutes(app: Express): void {
   // Reset a user's password to a new bcrypt-hashed value. Intended as the
   // recovery path for users who still have a plaintext password in
   // storage and are therefore blocked from logging in.
-  app.post('/api/admin/users/:id/reset-password', requireAuth, requireAdmin, rateLimit(30, 15 * 60 * 1000), asyncHandler('RESET_USER_PASSWORD', async (req, res) => {
+  app.post('/api/admin/users/:id/reset-password', requireAuth, requireAdmin, rateLimit(RATE_LIMIT_ADMIN_MAX, RATE_LIMIT_ADMIN_WINDOW_MS), asyncHandler('RESET_USER_PASSWORD', async (req, res) => {
     const targetUserId = validateIdParam(req, res, 'id');
     if (targetUserId === null) return;
     const adminUserId = req.session.userId!;

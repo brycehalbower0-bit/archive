@@ -3,6 +3,10 @@ import { Server } from "http";
 import { parse } from "url";
 import type { IncomingMessage } from "http";
 import type { RequestHandler } from "express";
+import type { GameSession } from "@shared/schema";
+
+import { logger } from './lib/logger';
+// ---- Types ----------------------------------------------------------------
 
 interface GameSessionConnection {
   userId: number;
@@ -10,11 +14,42 @@ interface GameSessionConnection {
   ws: WebSocket;
 }
 
-interface BroadcastMessage {
-  type: 'game_state_update' | 'game_completed' | 'hint_received' | 'error';
-  sessionId: number;
-  data: any;
-}
+// Discriminated union — every variant carries a typed `data` payload so
+// clients and callsites never have to operate on `any`.
+type BroadcastMessage =
+  | {
+      type: 'game_state_update';
+      sessionId: number;
+      data: {
+        session: GameSession;
+        feedback: unknown; // shape is game-specific; callers narrow by gameType
+        won: boolean;
+        lost: boolean;
+      };
+    }
+  | {
+      type: 'game_completed';
+      sessionId: number;
+      data: {
+        won: boolean;
+        attempts: number;
+        duration?: number | null;
+      };
+    }
+  | {
+      type: 'hint_received';
+      sessionId: number;
+      data: {
+        hint: unknown; // shape is game-specific
+      };
+    }
+  | {
+      type: 'error';
+      sessionId: number;
+      data: {
+        message: string;
+      };
+    };
 
 class GameWebSocketManager {
   private wss: WebSocketServer | null = null;
@@ -45,7 +80,7 @@ class GameWebSocketManager {
             callback(false, 500, 'Session error');
             return;
           }
-          const userId = (info.req as any).session?.userId;
+          const userId = info.req.session?.userId;
           if (!userId) {
             callback(false, 401, 'Unauthorized');
             return;
@@ -59,13 +94,13 @@ class GameWebSocketManager {
       this.handleConnection(ws, req);
     });
 
-    console.log('[WEBSOCKET] WebSocket server initialized on /ws');
+    logger.info('[WEBSOCKET] WebSocket server initialized on /ws');
   }
 
   private handleConnection(ws: WebSocket, req: IncomingMessage): void {
     // userId is taken from the verified session (populated by verifyClient),
     // never from untrusted query params.
-    const userId: number = (req as any).session?.userId;
+    const userId: number = req.session?.userId;
     if (!userId) {
       // Should not reach here — verifyClient already rejected unauthenticated
       // connections — but guard defensively.
@@ -101,7 +136,7 @@ class GameWebSocketManager {
     }
     this.userConnections.get(userId)!.add(ws);
 
-    console.log(`[WEBSOCKET] Client connected: userId=${userId}, sessionId=${sessionId}`);
+    logger.info(`[WEBSOCKET] Client connected: userId=${userId}, sessionId=${sessionId}`);
 
     // Send welcome message
     ws.send(JSON.stringify({
@@ -116,7 +151,7 @@ class GameWebSocketManager {
         const message = JSON.parse(data.toString());
         this.handleClientMessage(ws, sessionId, userId, message);
       } catch (error) {
-        console.error('[WEBSOCKET] Error parsing message:', error);
+        logger.error('[WEBSOCKET] Error parsing message:', error);
         ws.send(JSON.stringify({
           type: 'error',
           message: 'Invalid message format',
@@ -130,7 +165,7 @@ class GameWebSocketManager {
     });
 
     ws.on('error', (error: Error) => {
-      console.error(`[WEBSOCKET] Error for session ${sessionId}:`, error);
+      logger.error(`[WEBSOCKET] Error for session ${sessionId}:`, error);
       this.handleDisconnection(sessionId, userId, ws);
     });
   }
@@ -148,7 +183,7 @@ class GameWebSocketManager {
         }));
         break;
       default:
-        console.warn(`[WEBSOCKET] Unknown message type: ${message.type}`);
+        logger.warn(`[WEBSOCKET] Unknown message type: ${message.type}`);
     }
   }
 
@@ -178,13 +213,16 @@ class GameWebSocketManager {
       }
     }
 
-    console.log(`[WEBSOCKET] Client disconnected: userId=${userId}, sessionId=${sessionId}`);
+    logger.info(`[WEBSOCKET] Client disconnected: userId=${userId}, sessionId=${sessionId}`);
   }
 
   /**
    * Broadcast game state update to all clients subscribed to a session
    */
-  broadcastGameStateUpdate(sessionId: number, data: any): void {
+  broadcastGameStateUpdate(
+    sessionId: number,
+    data: { session: GameSession; feedback: unknown; won: boolean; lost: boolean },
+  ): void {
     const connections = this.connections.get(sessionId);
     if (!connections || connections.size === 0) {
       return;
@@ -207,13 +245,13 @@ class GameWebSocketManager {
           conn.ws.send(messageStr);
           sentCount++;
         } catch (error) {
-          console.error(`[WEBSOCKET] Error sending to client ${conn.userId}:`, error);
+          logger.error(`[WEBSOCKET] Error sending to client ${conn.userId}:`, error);
         }
       }
     }
 
     if (sentCount > 0) {
-      console.log(`[WEBSOCKET] Broadcasted game state update to ${sentCount} client(s) for session ${sessionId}`);
+      logger.info(`[WEBSOCKET] Broadcasted game state update to ${sentCount} client(s) for session ${sessionId}`);
     }
   }
 
@@ -241,20 +279,20 @@ class GameWebSocketManager {
           conn.ws.send(messageStr);
           sentCount++;
         } catch (error) {
-          console.error(`[WEBSOCKET] Error sending completion to client ${conn.userId}:`, error);
+          logger.error(`[WEBSOCKET] Error sending completion to client ${conn.userId}:`, error);
         }
       }
     }
 
     if (sentCount > 0) {
-      console.log(`[WEBSOCKET] Broadcasted game completion to ${sentCount} client(s) for session ${sessionId}`);
+      logger.info(`[WEBSOCKET] Broadcasted game completion to ${sentCount} client(s) for session ${sessionId}`);
     }
   }
 
   /**
    * Send hint to a specific user
    */
-  sendHint(userId: number, sessionId: number, hint: any): void {
+  sendHint(userId: number, sessionId: number, hint: unknown): void {
     const connections = this.connections.get(sessionId);
     if (!connections) {
       return;
@@ -274,10 +312,10 @@ class GameWebSocketManager {
       if (conn.userId === userId && conn.ws.readyState === WebSocket.OPEN) {
         try {
           conn.ws.send(messageStr);
-          console.log(`[WEBSOCKET] Sent hint to user ${userId} for session ${sessionId}`);
+          logger.info(`[WEBSOCKET] Sent hint to user ${userId} for session ${sessionId}`);
           return;
         } catch (error) {
-          console.error(`[WEBSOCKET] Error sending hint to user ${userId}:`, error);
+          logger.error(`[WEBSOCKET] Error sending hint to user ${userId}:`, error);
         }
       }
     }
@@ -309,7 +347,7 @@ class GameWebSocketManager {
   close(): void {
     if (this.wss) {
       this.wss.close(() => {
-        console.log('[WEBSOCKET] WebSocket server closed');
+        logger.info('[WEBSOCKET] WebSocket server closed');
       });
     }
     this.connections.clear();

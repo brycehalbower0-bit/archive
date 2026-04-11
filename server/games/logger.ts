@@ -1,6 +1,7 @@
 import { storage } from "../storage";
 import type { GameType, GameLog } from "@shared/schema";
 
+import { logger } from '../lib/logger';
 export type GameAction = 'start' | 'guess' | 'hint' | 'complete' | 'abandon' | 'resume' | 'state_update';
 
 interface LogDetails {
@@ -39,12 +40,12 @@ export class GameLogger {
       
       // Also log to console in development
       if (process.env.NODE_ENV !== "production") {
-        console.log(`[GAME_LOG] ${action.toUpperCase()} | User:${userId} Session:${sessionId} Game:${gameType}`, details);
+        logger.info(`[GAME_LOG] ${action.toUpperCase()} | User:${userId} Session:${sessionId} Game:${gameType}`, details);
       }
       
       return log;
     } catch (error) {
-      console.error(`[GAME_LOG] Failed to log action ${action}:`, error);
+      logger.error(`[GAME_LOG] Failed to log action ${action}:`, error);
       // Don't throw - logging failures shouldn't break the game
       throw error; // Re-throw for now, but could be made non-blocking
     }

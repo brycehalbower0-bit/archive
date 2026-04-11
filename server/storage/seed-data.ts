@@ -1,5 +1,6 @@
 import type { CreateItemRequest, CreateMovieRequest } from "@shared/schema";
 
+import { logger } from '../lib/logger';
 // Seed data for dev account
 export const inventoryItems: CreateItemRequest[] = [
   // Electronics (30 items)
@@ -238,7 +239,7 @@ export async function getMovieSeedData(): Promise<CreateMovieRequest[]> {
         comment: movie[""] && movie[""].trim() !== "" ? movie[""].trim() : null,
       }));
   } catch (error) {
-    console.error("[SEED] Error loading movie data:", error);
+    logger.error("[SEED] Error loading movie data:", error);
     return [];
   }
 }

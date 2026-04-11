@@ -7,6 +7,7 @@
 
 import { SeededRandomGenerator } from "./utils/SeededRandomGenerator";
 
+import { logger } from '../lib/logger';
 interface WordListCache {
   [key: string]: {
     words: string[];
@@ -141,8 +142,8 @@ export async function getWordList(length: number = 5, count: number = 100): Prom
     
     return words;
   } catch (error) {
-    console.error(`[WORD_API] Failed to fetch words from API:`, error);
-    console.log(`[WORD_API] Falling back to hardcoded word list`);
+    logger.error(`[WORD_API] Failed to fetch words from API:`, error);
+    logger.info(`[WORD_API] Falling back to hardcoded word list`);
     
     // Fallback to hardcoded lists
     return getFallbackWords(length, count);
@@ -184,7 +185,7 @@ async function fetchWordsFromAPI(length: number, count: number): Promise<string[
     ));
     
     if (filtered.length < count) {
-      console.warn(`[WORD_API] Only got ${filtered.length} words, requested ${count}`);
+      logger.warn(`[WORD_API] Only got ${filtered.length} words, requested ${count}`);
     }
     
     return filtered.slice(0, count);
@@ -209,7 +210,7 @@ async function fetchWordsFromAPI(length: number, count: number): Promise<string[
     
     return words;
   } catch (error) {
-    console.error(`[WORD_API] WordsAPI failed:`, error);
+    logger.error(`[WORD_API] WordsAPI failed:`, error);
     throw error;
   }
 }
@@ -409,7 +410,7 @@ export async function getWordDefinition(word: string): Promise<WordDefinition | 
 
     return null;
   } catch (error) {
-    console.error(`[WORD_API] Failed to fetch definition for "${word}":`, error);
+    logger.error(`[WORD_API] Failed to fetch definition for "${word}":`, error);
     // Cache null result to avoid repeated failed requests
     definitionCache[cacheKey] = {
       definition: null,

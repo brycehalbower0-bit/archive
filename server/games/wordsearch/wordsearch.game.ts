@@ -5,6 +5,7 @@ import { getDeterministicWordList } from "../word-api";
 import type { WordSearchState, WordSearchMove } from "./wordsearch.types";
 import { SeededRandomGenerator } from "../utils/SeededRandomGenerator";
 
+import { logger } from '../../lib/logger';
 /**
  * Word Search game implementation.
  * Players find hidden words in a grid of letters.
@@ -104,7 +105,7 @@ export class WordSearchGame implements IGame {
       
       // If word couldn't be placed after max attempts, skip it
       if (!placed) {
-        console.warn(`Could not place word "${word}" in word search grid after ${maxAttempts} attempts`);
+        logger.warn(`Could not place word "${word}" in word search grid after ${maxAttempts} attempts`);
       }
     }
     

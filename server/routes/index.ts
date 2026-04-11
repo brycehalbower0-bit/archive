@@ -13,6 +13,7 @@ import { registerLeaderboardRoutes } from "./leaderboard.routes";
 import { registerMoviesRoutes } from "./movies.routes";
 import { registerPermissionsRoutes } from "./permissions.routes";
 
+import { logger } from '../lib/logger';
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -52,7 +53,7 @@ export async function registerRoutes(
   // Serve static files from funnies101 directory (CSS, JS, etc.)
   app.use("/funnies", express.static(funniesPath));
 
-  console.log("[STORAGE] File-based storage initialized with role-based access control");
+  logger.info("[STORAGE] File-based storage initialized with role-based access control");
 
   return httpServer;
 }
