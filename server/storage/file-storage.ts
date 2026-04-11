@@ -90,6 +90,10 @@ export class FileStorage implements IStorage {
   private savePromise: Promise<void> | null = null;
   private saveQueue: Array<{ resolve: () => void; reject: (err: any) => void }> = [];
   private backupInterval: NodeJS.Timeout | null = null;
+  // Dirty flag: true means the storage file has been written since the last
+  // periodic backup ran. Starts true so the very first backup always fires
+  // (even if no writes happen in the first interval).
+  private isDirty = true;
 
   constructor() {
     this.dataDir = DATA_DIR;
@@ -246,8 +250,14 @@ export class FileStorage implements IStorage {
       logger.info(`[STORAGE] ✓ Storage initialization complete`);
 
       this.backupInterval = setInterval(async () => {
+        if (!this.isDirty) {
+          const ts = new Date().toTimeString().slice(0, 8);
+          logger.info(`[STORAGE] Skipping backup — no writes since ${ts}`);
+          return;
+        }
         try {
           await createStorageBackup(this.dataFile);
+          this.isDirty = false;
           logger.info(`[STORAGE] Periodic backup created`);
         } catch (err) {
           logger.error(`[STORAGE] Periodic backup failed:`, err);
@@ -281,6 +291,9 @@ export class FileStorage implements IStorage {
       await fs.chmod(tempFile, 0o600);
       await fs.rename(tempFile, this.dataFile);
       await fs.chmod(this.dataFile, 0o600);
+
+      // Mark as dirty so the next periodic backup knows a write occurred.
+      this.isDirty = true;
 
       const backupFile = `${this.dataFile}.backup`;
       try {
