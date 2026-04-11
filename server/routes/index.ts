@@ -20,6 +20,17 @@ export async function registerRoutes(
   // Ensure storage is initialized before accepting requests
   await storage.ensureInitialized();
 
+  // Lightweight health check — no auth, no CSRF, no DB calls.
+  // Render uses healthCheckPath: /api/health; external monitors can too.
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+      uptime: process.uptime(),
+      version: process.env.npm_package_version || '1.0.0',
+    });
+  });
+
   // Register all route modules
   registerAuthRoutes(app);
   registerSettingsRoutes(app);

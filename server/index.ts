@@ -103,8 +103,12 @@ app.use("/api", (req, _res, next) => {
 });
 
 // Apply CSRF validation to all state-changing routes (POST/PUT/PATCH/DELETE).
-// GET/HEAD/OPTIONS are automatically exempt.
-app.use(doubleCsrfProtection);
+// GET/HEAD/OPTIONS are automatically exempt. /api/health is explicitly skipped
+// so Render's health-check pings don't need a CSRF token.
+app.use((req, res, next) => {
+  if (req.path === '/api/health') return next();
+  doubleCsrfProtection(req, res, next);
+});
 
 app.use(
   express.json({

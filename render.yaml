@@ -35,11 +35,9 @@ services:
     # serves the statically built client instead of running the
     # Vite dev server.
     startCommand: npm start
-    # Explicitly set health check path to the root of the web
-    # service.  This can be adjusted if a different endpoint is
-    # preferred for monitoring but `/` will return the client’s
-    # index.html, indicating the server is up.
-    healthCheckPath: /
+    # Health check hits the lightweight /api/health endpoint which returns
+    # JSON process info without auth, CSRF, or DB calls.
+    healthCheckPath: /api/health
     # Always build and deploy the latest commit on push.  This
     # flag mirrors the default behaviour of Render, but is set
     # explicitly for clarity.
