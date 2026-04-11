@@ -6,6 +6,7 @@ import { storage } from "../storage";
 import { rateLimit } from "../rateLimit";
 import { getBcrypt } from "../bcrypt-wrapper";
 import { logBackend, requireAuth, createAuditLog } from "./helpers";
+import { UsernameTakenError } from "../storage/users.store";
 import { generateCsrfToken } from "../index";
 import {
   RATE_LIMIT_AUTH_LOGIN_MAX, RATE_LIMIT_AUTH_LOGIN_WINDOW_MS,
@@ -172,6 +173,10 @@ export function registerAuthRoutes(app: Express): void {
       if (err instanceof z.ZodError) {
         logBackend('SIGNUP', 'error', { validation: err.errors[0].message });
         return res.status(400).json({ message: err.errors[0].message });
+      }
+      if (err instanceof UsernameTakenError) {
+        logBackend('SIGNUP', 'error', { reason: 'Username already exists (race)' });
+        return res.status(409).json({ message: 'Username already taken' });
       }
       logBackend('SIGNUP', 'error', { error: String(err) });
       res.status(500).json({ message: 'Server error' });

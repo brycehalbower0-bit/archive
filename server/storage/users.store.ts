@@ -3,6 +3,14 @@ import type { Category, SubCategory } from "@shared/schema";
 import { getBcrypt } from "../bcrypt-wrapper";
 import type { StorageContext } from "./types";
 
+/** Thrown by createUser when the requested username is already taken. */
+export class UsernameTakenError extends Error {
+  constructor(username: string) {
+    super(`Username "${username}" is already taken`);
+    this.name = "UsernameTakenError";
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Module-level cache: userId → UserPreferences | undefined
 // Invalidated on every saveUserPreferences call. No TTL.
@@ -125,17 +133,24 @@ export async function createUser(
   ctx: StorageContext,
   insertUser: InsertUser
 ): Promise<User> {
-  const bcrypt = await getBcrypt();
-  const hashedPassword = await bcrypt.hash(insertUser.password, 10);
+  // Uniqueness check + slot reservation in a single synchronous block — no
+  // await between the check and the push, so no concurrent call can slip
+  // through the same gap. bcrypt.hash() happens after the slot is taken.
+  if (ctx.data.users.some(u => u.username === insertUser.username)) {
+    throw new UsernameTakenError(insertUser.username);
+  }
 
   const user: User = {
     id: ctx.data.nextUserId++,
     username: insertUser.username,
-    password: hashedPassword,
+    password: "", // placeholder — filled in after hash below
     role: insertUser.role || "user",
     createdAt: new Date(),
   };
-  ctx.data.users.push(user);
+  ctx.data.users.push(user); // slot reserved before first await
+
+  const bcrypt = await getBcrypt();
+  user.password = await bcrypt.hash(insertUser.password, 10);
 
   const prefs = await getUserPreferences(ctx, user.id);
   const language = (prefs?.language || "en") as "en" | "de" | "es";
