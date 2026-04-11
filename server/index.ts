@@ -3,10 +3,6 @@
 // insecure server.
 import { env } from "./env";
 
-// Initialize SQLite DB + run pending Drizzle migrations at startup.
-// JSON storage remains the source of truth (Phase 1 — schema-only layer).
-import "./db/client";
-
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
 import connectSQLite3 from "connect-sqlite3";
@@ -157,6 +153,17 @@ app.use((req, res, next) => {
 
 (async () => {
   try {
+    // Initialize SQLite DB + run pending Drizzle migrations.
+    // Phase 1 is schema-only — JSON storage remains the source of truth.
+    // A native-module load failure (e.g., missing better-sqlite3 binding on
+    // some platforms) is logged as a warning and does NOT abort startup,
+    // since no request path reads from or writes to SQLite in Phase 1.
+    try {
+      await import("./db/client");
+    } catch (dbErr) {
+      logger.warn("[DB] SQLite client failed to load — continuing without SQLite", { err: String(dbErr) });
+    }
+
     // Initialize WebSocket server — pass session middleware so WS connections
     // are authenticated via the session cookie, not untrusted query params.
     gameWebSocketManager.initialize(httpServer, sessionMiddleware);
