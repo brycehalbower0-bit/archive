@@ -3,6 +3,16 @@ import type { Category, SubCategory } from "@shared/schema";
 import { getBcrypt } from "../bcrypt-wrapper";
 import type { StorageContext } from "./types";
 
+// ---------------------------------------------------------------------------
+// Module-level cache: userId → UserPreferences | undefined
+// Invalidated on every saveUserPreferences call. No TTL.
+// ---------------------------------------------------------------------------
+const preferencesCache = new Map<number, UserPreferences | undefined>();
+
+function invalidatePreferences(userId: number): void {
+  preferencesCache.delete(userId);
+}
+
 // ==================== Default category initialisation ====================
 
 /**
@@ -217,7 +227,10 @@ export async function getUserPreferences(
   ctx: StorageContext,
   userId: number
 ): Promise<UserPreferences | undefined> {
-  return ctx.data.userPreferences.find(p => p.userId === userId);
+  if (preferencesCache.has(userId)) return preferencesCache.get(userId);
+  const prefs = ctx.data.userPreferences.find(p => p.userId === userId);
+  preferencesCache.set(userId, prefs);
+  return prefs;
 }
 
 export async function saveUserPreferences(
@@ -230,6 +243,7 @@ export async function saveUserPreferences(
   } else {
     ctx.data.userPreferences.push(prefs);
   }
+  invalidatePreferences(prefs.userId);
   await ctx.forceSave();
   return prefs;
 }
