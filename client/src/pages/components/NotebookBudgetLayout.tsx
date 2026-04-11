@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePreferences } from "@/contexts/PreferencesContext";
@@ -15,7 +15,11 @@ import { NotebookSummaryCards } from "@/components/notebook-budget/NotebookSumma
 import { NotebookTransactionsTab } from "@/components/notebook-budget/NotebookTransactionsTab";
 import { NotebookAccountsTab } from "@/components/notebook-budget/NotebookAccountsTab";
 import { NotebookCategoriesTab } from "@/components/notebook-budget/NotebookCategoriesTab";
-import { NotebookChartsTab } from "@/components/notebook-budget/NotebookChartsTab";
+const NotebookChartsTab = lazy(() =>
+  import("@/components/notebook-budget/NotebookChartsTab").then((m) => ({
+    default: m.NotebookChartsTab,
+  }))
+);
 import { NotebookDeleteDialog } from "@/components/notebook-budget/NotebookDeleteDialog";
 
 export function NotebookBudgetLayout() {
@@ -499,12 +503,14 @@ export function NotebookBudgetLayout() {
 
             <NotebookCategoriesTab t={t} />
 
-            <NotebookChartsTab
-              categorySpendingData={categorySpendingData}
-              spendingOverTimeData={spendingOverTimeData}
-              isMobile={isMobile}
-              formatCurrency={formatCurrency}
-            />
+            <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+              <NotebookChartsTab
+                categorySpendingData={categorySpendingData}
+                spendingOverTimeData={spendingOverTimeData}
+                isMobile={isMobile}
+                formatCurrency={formatCurrency}
+              />
+            </Suspense>
           </Tabs>
 
           <NotebookDeleteDialog
