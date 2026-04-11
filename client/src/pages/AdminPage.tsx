@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Shield, Users, FileText, ArrowLeft, Loader2, Search, Filter, Settings2 } from "lucide-react";
+import { Shield, Users, FileText, ArrowLeft, Loader2, Search, Filter, Settings2, Download } from "lucide-react";
 import { api } from "@shared/routes";
 import type { FeaturePermissionType } from "@shared/schema";
 
@@ -164,6 +164,31 @@ export default function AdminPage() {
     }
   };
 
+  const downloadBackup = async () => {
+    toast({ title: "Preparing backup", description: "Your download will start shortly." });
+    try {
+      const res = await fetch('/api/admin/data-backup');
+      if (!res.ok) {
+        toast({ title: "Backup failed", description: "Server error — check logs.", variant: "destructive" });
+        return;
+      }
+      const blob = await res.blob();
+      const contentDisposition = res.headers.get('content-disposition') ?? '';
+      const match = contentDisposition.match(/filename="([^"]+)"/);
+      const filename = match ? match[1] : 'tools-backup.zip';
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      toast({ title: "Backup failed", description: "Could not reach the server.", variant: "destructive" });
+    }
+  };
+
   if (!user || (user.role !== "admin" && user.username !== "dev")) {
     return null;
   }
@@ -175,10 +200,16 @@ export default function AdminPage() {
           <Shield className="h-6 w-6 text-primary" />
           <h1 className="text-3xl font-bold">Admin Panel</h1>
         </div>
-        <Button variant="outline" onClick={() => setLocation("/")}>
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Dashboard
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={downloadBackup}>
+            <Download className="h-4 w-4 mr-2" />
+            Download full data backup
+          </Button>
+          <Button variant="outline" onClick={() => setLocation("/")}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Dashboard
+          </Button>
+        </div>
       </div>
 
       <Tabs defaultValue="users" className="space-y-4">
