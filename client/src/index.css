@@ -272,3 +272,35 @@
 ::-webkit-scrollbar-thumb:hover {
   @apply bg-muted-foreground/40;
 }
+
+/* ============================================================
+   Vellum theme — Phase 1 tokens
+   Applied when <html data-theme="vellum"> (set by inline script
+   in index.html before React mounts, eliminating FOUC).
+   ============================================================ */
+:root[data-theme="vellum"] {
+  --vellum-bg: #F5F0E4;
+  --vellum-surface: #FFFDF7;
+  --vellum-inset: #EDE6D3;
+  --vellum-ink: #1F1B16;
+  --vellum-ink-2: #4A4339;
+  --vellum-ink-3: #6B6151;       /* darkened from #7A6F5F per a11y audit */
+  --vellum-rule: #D9CFBA;
+  --vellum-rule-ink: #1F1B16;
+  --vellum-accent: #C2410C;      /* burnt orange */
+  --vellum-secondary: #4C6B3C;   /* moss */
+  --vellum-r-xs: 2px;
+  --vellum-r-sm: 4px;
+  --vellum-r-md: 6px;
+  --vellum-b-ink: 3px;
+  --vellum-shadow: none;
+  /* typography tokens */
+  --vellum-font-display: "Fraunces", Georgia, serif;
+  --vellum-font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --vellum-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+[data-theme="vellum"] body {
+  background-color: var(--vellum-bg);
+  color: var(--vellum-ink);
+}
