@@ -14,6 +14,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
+import "./ui.css"
 
 const Form = FormProvider
 
@@ -80,7 +81,7 @@ const FormItem = React.forwardRef<
 
   return (
     <FormItemContext.Provider value={{ id }}>
-      <div ref={ref} className={cn("space-y-2", className)} {...props} />
+      <div ref={ref} className={cn("form-item", className)} {...props} />
     </FormItemContext.Provider>
   )
 })
@@ -95,7 +96,8 @@ const FormLabel = React.forwardRef<
   return (
     <Label
       ref={ref}
-      className={cn(error && "text-destructive", className)}
+      className={className}
+      data-error={error ? "true" : undefined}
       htmlFor={formItemId}
       {...props}
     />
@@ -135,7 +137,7 @@ const FormDescription = React.forwardRef<
     <p
       ref={ref}
       id={formDescriptionId}
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("form-description", className)}
       {...props}
     />
   )
@@ -157,11 +159,7 @@ const FormMessage = React.forwardRef<
     <p
       ref={ref}
       id={formMessageId}
-      className={cn(
-        "text-sm font-medium text-destructive",
-        "animate-in fade-in slide-in-from-top-1 duration-300",
-        className
-      )}
+      className={cn("form-message", className)}
       {...props}
     >
       {body}

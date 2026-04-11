@@ -3,27 +3,24 @@
  * Organic loading states with natural animations
  */
 
-import React from "react";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { smoothSpring, gentleBounce } from "@/lib/motion-presets";
-import { prefersReducedMotion } from "@/lib/animations";
+import React from "react"
+import { motion } from "framer-motion"
+import { cn } from "@/lib/utils"
+import { prefersReducedMotion } from "@/lib/animations"
+import "./ui.css"
 
 interface OrganicSpinnerProps {
-  className?: string;
-  size?: number;
-  color?: string;
+  className?: string
+  size?: number
+  color?: string
 }
 
-/**
- * OrganicSpinner - Natural, organic loading spinner
- */
-export function OrganicSpinner({ 
-  className, 
+export function OrganicSpinner({
+  className,
   size = 32,
-  color = "currentColor"
+  color = "currentColor",
 }: OrganicSpinnerProps) {
-  const shouldReduceMotion = prefersReducedMotion();
+  const shouldReduceMotion = prefersReducedMotion()
 
   if (shouldReduceMotion) {
     return (
@@ -32,15 +29,18 @@ export function OrganicSpinner({
         style={{ width: size, height: size }}
       >
         <div
-          className="border-2 border-current border-t-transparent rounded-full animate-spin"
+          className="spinner-simple"
           style={{ width: size, height: size }}
         />
       </div>
-    );
+    )
   }
 
   return (
-    <div className={cn("relative inline-block", className)} style={{ width: size, height: size }}>
+    <div
+      className={cn(className)}
+      style={{ position: "relative", display: "inline-block", width: size, height: size }}
+    >
       <motion.svg
         width={size}
         height={size}
@@ -58,15 +58,11 @@ export function OrganicSpinner({
           strokeDasharray="31.416"
           strokeDashoffset="31.416"
           initial={{ rotate: 0 }}
-          animate={{ 
+          animate={{
             rotate: 360,
             strokeDashoffset: [31.416, 0, 31.416],
           }}
-          transition={{
-            duration: 1.5,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
+          transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
           opacity={0.3}
         />
         <motion.circle
@@ -79,33 +75,28 @@ export function OrganicSpinner({
           strokeDasharray="25.133"
           strokeDashoffset="25.133"
           initial={{ rotate: 180 }}
-          animate={{ 
+          animate={{
             rotate: 540,
             strokeDashoffset: [25.133, 0, 25.133],
           }}
-          transition={{
-            duration: 1.2,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
+          transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
           opacity={0.5}
         />
       </motion.svg>
       <motion.div
-        className="absolute inset-0 flex items-center justify-center"
-        animate={{
-          scale: [1, 1.1, 1],
-          rotate: [0, 180, 360],
+        style={{
+          position: "absolute",
+          inset: 0,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
         }}
-        transition={{
-          duration: 2,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
+        animate={{ scale: [1, 1.1, 1], rotate: [0, 180, 360] }}
+        transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
       >
         <div
-          className="rounded-full"
           style={{
+            borderRadius: "9999px",
             width: size * 0.3,
             height: size * 0.3,
             background: color,
@@ -114,31 +105,28 @@ export function OrganicSpinner({
         />
       </motion.div>
     </div>
-  );
+  )
 }
 
 interface SkeletonCardProps {
-  className?: string;
-  lines?: number;
-  showShimmer?: boolean;
+  className?: string
+  lines?: number
+  showShimmer?: boolean
 }
 
-/**
- * SkeletonCard - Loading skeleton with organic shimmer effect
- */
-export function SkeletonCard({ 
-  className, 
+export function SkeletonCard({
+  className,
   lines = 3,
-  showShimmer = true 
+  showShimmer = true,
 }: SkeletonCardProps) {
-  const shouldReduceMotion = prefersReducedMotion();
+  const shouldReduceMotion = prefersReducedMotion()
 
   return (
     <div
       className={cn(
-        "rounded-lg border bg-card p-4 space-y-3",
+        "skeleton-card",
         "texture-paper",
-        showShimmer && !shouldReduceMotion && "animate-shimmer-organic",
+        showShimmer && !shouldReduceMotion && "skeleton-card--shimmer",
         className
       )}
       style={
@@ -151,82 +139,70 @@ export function SkeletonCard({
           : undefined
       }
     >
-      <div className="h-4 bg-muted rounded-md w-3/4 animate-organic-pulse" />
+      <div
+        className={cn("skeleton-card-line", showShimmer && !shouldReduceMotion && "skeleton-card-line--shimmer")}
+        style={{ height: "1rem", width: "75%" }}
+      />
       {Array.from({ length: lines }).map((_, i) => (
         <div
           key={i}
-          className="h-3 bg-muted/60 rounded-md"
+          className="skeleton-card-line"
           style={{
+            height: "0.75rem",
             width: `${100 - i * 10}%`,
             animationDelay: `${i * 0.1}s`,
           }}
         />
       ))}
     </div>
-  );
+  )
 }
 
 interface LoadingDotsProps {
-  className?: string;
-  count?: number;
-  size?: number;
-  color?: string;
+  className?: string
+  count?: number
+  size?: number
+  color?: string
 }
 
-/**
- * LoadingDots - Organic loading dots with natural timing
- */
-export function LoadingDots({ 
-  className, 
+export function LoadingDots({
+  className,
   count = 3,
   size = 8,
-  color = "currentColor"
+  color = "currentColor",
 }: LoadingDotsProps) {
-  const shouldReduceMotion = prefersReducedMotion();
+  const shouldReduceMotion = prefersReducedMotion()
 
   if (shouldReduceMotion) {
     return (
-      <div className={cn("flex items-center gap-2", className)}>
+      <div className={cn("loading-dots", className)}>
         {Array.from({ length: count }).map((_, i) => (
           <div
             key={i}
-            className="rounded-full bg-current animate-pulse"
             style={{
               width: size,
               height: size,
+              borderRadius: "9999px",
               backgroundColor: color,
+              animation: "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite",
               animationDelay: `${i * 0.2}s`,
             }}
           />
         ))}
       </div>
-    );
+    )
   }
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className={cn("loading-dots", className)}>
       {Array.from({ length: count }).map((_, i) => (
         <motion.div
           key={i}
-          className="rounded-full"
-          style={{
-            width: size,
-            height: size,
-            backgroundColor: color,
-          }}
-          animate={{
-            scale: [1, 1.3, 1],
-            opacity: [0.5, 1, 0.5],
-            y: [0, -4, 0],
-          }}
-          transition={{
-            duration: 0.8,
-            repeat: Infinity,
-            delay: i * 0.15,
-            ease: [0.4, 0, 0.6, 1],
-          }}
+          style={{ width: size, height: size, borderRadius: "9999px", backgroundColor: color }}
+          animate={{ scale: [1, 1.3, 1], opacity: [0.5, 1, 0.5], y: [0, -4, 0] }}
+          transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.15, ease: [0.4, 0, 0.6, 1] }}
         />
       ))}
     </div>
-  );
+  )
 }
