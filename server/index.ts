@@ -16,9 +16,14 @@ import { gameWebSocketManager } from "./websocket";
 import { DATA_DIR } from "./storage/types";
 import { SESSION_MAX_AGE_MS } from "./constants";
 
+import compression from "compression";
 import { logger } from './lib/logger';
 const app = express();
 const httpServer = createServer(app);
+
+// Compress all HTTP responses. Mounted before any routes/static so every
+// response (API JSON, static assets) is eligible.
+app.use(compression());
 
 // Render (and many other hosts) run Node apps behind a reverse proxy.
 // Without trusting the proxy, `req.secure` stays false and secure session
