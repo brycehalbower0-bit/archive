@@ -46,7 +46,10 @@ interface GameSettings {
   noObviousMoves: boolean;
 }
 
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+
 export default function MinesweeperPage() {
+  useDocumentTitle("Minesweeper");
   const [, navigate] = useLocation();
   const { user } = useAuth();
   const { uiStyle } = usePreferences();

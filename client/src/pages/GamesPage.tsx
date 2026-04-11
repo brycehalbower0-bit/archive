@@ -50,7 +50,10 @@ const games: GameInfo[] = [
   { gameType: 'minesweeper', name: 'Minesweeper', description: 'Reveal all cells without mines', icon: '💣', color: 'from-red-500 to-orange-500', available: true },
 ];
 
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+
 export default function GamesPage() {
+  useDocumentTitle("Games");
   const [, navigate] = useLocation();
   const { user } = useAuth();
   const { t } = usePreferences();

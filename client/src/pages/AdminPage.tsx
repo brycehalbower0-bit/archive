@@ -48,7 +48,10 @@ interface FeaturePermission {
   updatedAt: string;
 }
 
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+
 export default function AdminPage() {
+  useDocumentTitle("Admin");
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();

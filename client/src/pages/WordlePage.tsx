@@ -26,7 +26,10 @@ interface GameSettings {
   autoSave: boolean;
 }
 
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+
 export default function WordlePage() {
+  useDocumentTitle("Wordle");
   const [, navigate] = useLocation();
   const { user } = useAuth();
   const { data: stats } = useGameStats();

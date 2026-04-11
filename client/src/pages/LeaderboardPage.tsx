@@ -42,7 +42,10 @@ function formatTime(seconds: number | null): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+
 export default function LeaderboardPage() {
+  useDocumentTitle("Leaderboard");
   const { user } = useAuth();
   const [, navigate] = useLocation();
   const [gameType, setGameType] = useState<GameType | undefined>(undefined);

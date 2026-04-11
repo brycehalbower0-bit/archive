@@ -154,7 +154,10 @@ const tools: Tool[] = [
   },
 ];
 
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+
 export default function ToolsLandingPage() {
+  useDocumentTitle("Home");
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const { user } = useAuth();

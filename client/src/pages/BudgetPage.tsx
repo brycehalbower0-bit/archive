@@ -22,7 +22,10 @@ const ChartsTab = lazy(() =>
   import("@/components/budget/ChartsTab").then((m) => ({ default: m.ChartsTab }))
 );
 
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+
 export default function BudgetPage() {
+  useDocumentTitle("Budget");
   const { user } = useAuth();
   const { toast } = useToast();
   const { t, uiStyle } = usePreferences();

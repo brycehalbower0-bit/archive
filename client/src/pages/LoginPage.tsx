@@ -12,7 +12,10 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { cn } from "@/lib/utils";
 
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+
 export default function LoginPage() {
+  useDocumentTitle("Login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
