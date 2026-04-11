@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl, type ItemInput, type ItemResponse } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 // Action logger for tracking frontend/backend sync
 function logAction(action: string, phase: 'start' | 'success' | 'error', details?: Record<string, unknown>) {
@@ -82,22 +83,8 @@ export function useCreateItem() {
     mutationFn: async (data: ItemInput) => {
       logAction('CREATE_ITEM', 'start', { name: data.name, userAssignedId: data.userAssignedId });
       const validated = api.items.create.input.parse(data);
-      const res = await fetch(api.items.create.path, {
-        method: api.items.create.method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validated),
-        credentials: "include",
-      });
-
-      if (!res.ok) {
-        if (res.status === 400) {
-          const error = api.items.create.responses[400].parse(await res.json());
-          logAction('CREATE_ITEM', 'error', { message: error.message });
-          throw new Error(error.message);
-        }
-        logAction('CREATE_ITEM', 'error', { status: res.status });
-        throw new Error("Failed to create item");
-      }
+      // apiRequest sends x-csrf-token and throws on non-2xx
+      const res = await apiRequest(api.items.create.method, api.items.create.path, validated);
       const result = api.items.create.responses[201].parse(await res.json());
       logAction('CREATE_ITEM', 'success', { id: result.id, name: result.name });
       return result;
@@ -143,27 +130,8 @@ export function useUpdateItem() {
       logAction('UPDATE_ITEM', 'start', { id, updates });
       const validated = api.items.update.input.parse(updates);
       const url = buildUrl(api.items.update.path, { id });
-      
-      const res = await fetch(url, {
-        method: api.items.update.method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validated),
-        credentials: "include",
-      });
-
-      if (!res.ok) {
-        if (res.status === 400) {
-          const error = api.items.update.responses[400].parse(await res.json());
-          logAction('UPDATE_ITEM', 'error', { id, message: error.message });
-          throw new Error(error.message);
-        }
-        if (res.status === 404) {
-          logAction('UPDATE_ITEM', 'error', { id, message: 'Not found' });
-          throw new Error("Item not found");
-        }
-        logAction('UPDATE_ITEM', 'error', { id, status: res.status });
-        throw new Error("Failed to update item");
-      }
+      // apiRequest sends x-csrf-token and throws on non-2xx
+      const res = await apiRequest(api.items.update.method, url, validated);
       const result = api.items.update.responses[200].parse(await res.json());
       logAction('UPDATE_ITEM', 'success', { id: result.id, name: result.name });
       return result;
@@ -209,19 +177,8 @@ export function useDeleteItem() {
     mutationFn: async (id: number) => {
       logAction('DELETE_ITEM', 'start', { id });
       const url = buildUrl(api.items.delete.path, { id });
-      const res = await fetch(url, { 
-        method: api.items.delete.method, 
-        credentials: "include" 
-      });
-
-      if (res.status === 404) {
-        logAction('DELETE_ITEM', 'error', { id, message: 'Not found' });
-        throw new Error("Item not found");
-      }
-      if (!res.ok) {
-        logAction('DELETE_ITEM', 'error', { id, status: res.status });
-        throw new Error("Failed to delete item");
-      }
+      // apiRequest sends x-csrf-token and throws on non-2xx
+      await apiRequest(api.items.delete.method, url);
       logAction('DELETE_ITEM', 'success', { id });
       return id;
     },
