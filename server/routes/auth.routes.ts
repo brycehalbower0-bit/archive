@@ -44,20 +44,31 @@ export function registerAuthRoutes(app: Express): void {
 
       const bcrypt = await getBcrypt();
       let passwordMatch = false;
-      
+
       if (user.password) {
         if (user.password.startsWith('$2a$') || user.password.startsWith('$2b$') || user.password.startsWith('$2y$')) {
           passwordMatch = await bcrypt.compare(input.password, user.password);
         } else {
-          if (user.password === input.password) {
-            passwordMatch = true;
-            const hashedPassword = await bcrypt.hash(input.password, 10);
-            await storage.updateUserPassword(user.id, hashedPassword);
-            console.log(`[AUTH] Migrated password for user ${user.id} to bcrypt hash`);
-          }
+          // Plaintext password in storage — refuse login entirely rather
+          // than silently migrating. Silent migration lets an attacker with
+          // a stolen copy of the old plaintext database keep using the
+          // credentials indefinitely. Users in this state must have their
+          // password reset by an admin via
+          // POST /api/admin/users/:id/reset-password.
+          logBackend('LOGIN', 'error', {
+            reason: 'Password requires reset',
+            userId: user.id,
+          });
+          await createAuditLog(user.id, 'login_blocked', 'auth', user.id, {
+            username: input.username,
+            reason: 'plaintext_password_requires_reset',
+          }, req);
+          return res.status(403).json({
+            message: 'Your password must be reset by an administrator before you can log in.',
+          });
         }
       }
-      
+
       if (!passwordMatch) {
         logBackend('LOGIN', 'error', { reason: 'Invalid credentials' });
         await createAuditLog(0, 'login_failed', 'auth', undefined, {

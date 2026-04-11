@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { storage } from "../storage";
+import { getBcrypt } from "../bcrypt-wrapper";
 import { requireAuth, requireAdmin, createAuditLog, asyncHandler, validateIdParam } from "./helpers";
 
 export function registerAdminRoutes(app: Express): void {
@@ -28,6 +29,34 @@ export function registerAdminRoutes(app: Express): void {
     const updatedUser = await storage.updateUserRole(targetUserId, role);
     await createAuditLog(userId, 'update_role', 'user', targetUserId, { newRole: role, targetUsername: updatedUser.username }, req);
     res.json({ id: updatedUser.id, username: updatedUser.username, role: updatedUser.role });
+  }));
+
+  // Reset a user's password to a new bcrypt-hashed value. Intended as the
+  // recovery path for users who still have a plaintext password in
+  // storage and are therefore blocked from logging in.
+  app.post('/api/admin/users/:id/reset-password', requireAuth, requireAdmin, asyncHandler('RESET_USER_PASSWORD', async (req, res) => {
+    const targetUserId = validateIdParam(req, res, 'id');
+    if (targetUserId === null) return;
+    const adminUserId = req.session.userId!;
+    const { newPassword } = req.body;
+
+    if (typeof newPassword !== 'string' || newPassword.length < 8) {
+      return res.status(400).json({ message: 'newPassword must be a string of at least 8 characters' });
+    }
+
+    const targetUser = await storage.getUserById(targetUserId);
+    if (!targetUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const bcrypt = await getBcrypt();
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await storage.updateUserPassword(targetUserId, hashedPassword);
+
+    await createAuditLog(adminUserId, 'reset_password', 'user', targetUserId, {
+      targetUsername: targetUser.username,
+    }, req);
+    res.json({ id: targetUser.id, username: targetUser.username });
   }));
 
   app.get('/api/admin/audit-logs', requireAuth, requireAdmin, asyncHandler('GET_AUDIT_LOGS', async (req, res) => {
