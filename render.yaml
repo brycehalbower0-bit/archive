@@ -20,13 +20,24 @@ services:
       name: data
       mountPath: /data
       sizeGB: 1
-    # Install dependencies using npm ci (faster and respects
-    # package-lock.json), then build the client and server
-    # using the provided build script.  On Render, the default
-    # working directory is the root of the repository so this
-    # command runs in the correct context.
+    # Install dependencies using npm ci (respects package-lock.json for
+    # deterministic installs), then build the client and server using the
+    # provided build script.  On Render, the default working directory is
+    # the root of the repository so this command runs in the correct context.
+    #
+    # The `npm rebuild better-sqlite3 --build-from-source` step is intentional
+    # and must not be removed.  better-sqlite3 is a native C++ addon that
+    # normally tries to download a prebuilt binary from GitHub at install time
+    # (via prebuild-install).  That download is unreliable on Render's build
+    # runners — if it times out or finds no matching ABI binary, the package
+    # installs without a usable .node file and the server crashes at boot with
+    # MODULE_NOT_FOUND.  Forcing --build-from-source skips the GitHub download
+    # entirely and compiles the binding from source using Render's build tools
+    # (gcc, g++, python3, make), which are reliably present in the Node
+    # environment.  See: ea66766 (P0 hotfix) and the P3-5 migration plan.
     buildCommand: |
-      npm install
+      npm ci
+      npm_config_build_from_source=true npm rebuild better-sqlite3
       npm run build
     # Start the application in production mode.  The `start`
     # script defined in package.json runs `node dist/index.cjs`,
