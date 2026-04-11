@@ -33,7 +33,7 @@ function makeFakeGame(type: GameType): IGame {
     name: `Test ${type}`,
     description: "Fake game for testing",
     generatePuzzle: vi.fn().mockResolvedValue({} as GamePuzzle),
-    initializeState: vi.fn().mockReturnValue({} as GameState),
+    getInitialState: vi.fn().mockReturnValue({} as GameState),
     validateMove: vi.fn().mockResolvedValue({ valid: true } as MoveValidationResult),
     processMove: vi.fn().mockReturnValue({ newState: {}, won: false, lost: false } as MoveResult),
     checkWin: vi.fn().mockReturnValue(false),
