@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePreferences } from "@/contexts/PreferencesContext";
@@ -18,7 +18,9 @@ import type { DeleteTarget } from "@/components/budget/DeleteConfirmDialog";
 import { TransactionsTab } from "@/components/budget/TransactionsTab";
 import { AccountsTab } from "@/components/budget/AccountsTab";
 import { CategoriesTab } from "@/components/budget/CategoriesTab";
-import { ChartsTab } from "@/components/budget/ChartsTab";
+const ChartsTab = lazy(() =>
+  import("@/components/budget/ChartsTab").then((m) => ({ default: m.ChartsTab }))
+);
 
 export default function BudgetPage() {
   const { user } = useAuth();
@@ -660,18 +662,20 @@ export default function BudgetPage() {
           t={t}
         />
 
-        <ChartsTab
-          categorySpendingData={categorySpendingData}
-          categoryIncomeData={categoryIncomeData}
-          spendingOverTimeData={spendingOverTimeData}
-          incomeExpenseComparisonData={incomeExpenseComparisonData}
-          chartDateRange={chartDateRange}
-          setChartDateRange={setChartDateRange}
-          getChartDescription={getChartDescription}
-          isMobile={isMobile}
-          formatCurrency={formatCurrency}
-          t={t}
-        />
+        <Suspense fallback={null}>
+          <ChartsTab
+            categorySpendingData={categorySpendingData}
+            categoryIncomeData={categoryIncomeData}
+            spendingOverTimeData={spendingOverTimeData}
+            incomeExpenseComparisonData={incomeExpenseComparisonData}
+            chartDateRange={chartDateRange}
+            setChartDateRange={setChartDateRange}
+            getChartDescription={getChartDescription}
+            isMobile={isMobile}
+            formatCurrency={formatCurrency}
+            t={t}
+          />
+        </Suspense>
       </Tabs>
 
       <DeleteConfirmDialog
