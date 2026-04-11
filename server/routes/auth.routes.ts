@@ -27,6 +27,33 @@ function resolveGoogleRedirectUri(): string | null {
 }
 
 export function registerAuthRoutes(app: Express): void {
+  // ==================== CSRF Bootstrap ====================
+  // SPA pages are served as static files, so a fresh visitor never fires a
+  // GET /api/* before their first POST. Without this endpoint the session
+  // stays uninitialized (saveUninitialized: false), no session cookie is
+  // sent, and the CSRF token — which is HMAC'd to the session ID — no longer
+  // matches on the subsequent POST (new session = new ID = 403).
+  //
+  // Calling this endpoint:
+  //  1. writes a small flag to req.session so express-session saves it and
+  //     sends the session cookie to the browser
+  //  2. lets the existing GET /api/* middleware call generateCsrfToken, which
+  //     now binds the token to a stable, persisted session ID
+  //
+  // The client (AuthProvider) fetches this once on mount so the session +
+  // CSRF cookie are ready before the first login or signup POST.
+  app.get('/api/csrf-token', (req, res) => {
+    // Writing to the session marks it as modified so express-session saves
+    // it and sets the session cookie (saveUninitialized: false only skips
+    // sessions that were never modified).
+    (req.session as any)._csrfReady = true;
+    // generateCsrfToken was already called by the GET /api/* middleware above;
+    // calling it again here is a no-op if overwrite is false (default) and the
+    // cookie is already present, but keeps this handler self-contained.
+    generateCsrfToken(req, res);
+    res.json({ ok: true });
+  });
+
   // ==================== Authentication Routes ====================
   app.post(api.auth.login.path, rateLimit(5, 15 * 60 * 1000), async (req, res) => {
     logBackend('LOGIN', 'start', { username: req.body.username });

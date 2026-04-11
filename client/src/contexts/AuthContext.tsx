@@ -24,6 +24,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     retry: false,
   });
 
+  // Prime the session and CSRF cookie on mount. Static SPA pages never fire
+  // a GET /api/* on their own, so the session stays uninitialized and the
+  // CSRF token (HMAC'd to the session ID) would be invalid for the first POST.
+  // This fetch forces session persistence so the token stays bound to a
+  // stable session ID before the user submits the login or signup form.
+  useEffect(() => {
+    fetch('/api/csrf-token', { credentials: 'include', cache: 'no-store' }).catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (data) {
       setUser(data);
