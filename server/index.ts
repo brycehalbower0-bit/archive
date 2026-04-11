@@ -16,6 +16,7 @@ import { gameWebSocketManager } from "./websocket";
 import { DATA_DIR } from "./storage/types";
 import { SESSION_MAX_AGE_MS } from "./constants";
 
+import compression from "compression";
 import { logger } from './lib/logger';
 const app = express();
 const httpServer = createServer(app);
@@ -25,6 +26,11 @@ const httpServer = createServer(app);
 // cookies won't be set, which makes login look successful but the browser
 // never stays authenticated.
 app.set("trust proxy", 1);
+
+// Gzip/deflate compression for all responses. Mount before routes so every
+// response — API JSON and static assets — benefits. Skips already-compressed
+// content-types automatically (images, pre-compressed bundles, etc.).
+app.use(compression());
 
 declare module "http" {
   interface IncomingMessage {
