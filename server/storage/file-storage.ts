@@ -274,9 +274,10 @@ export class FileStorage implements IStorage {
       await createStorageBackup(this.dataFile);
 
       const serializedData = serializeStorageData(this.data, DATA_VERSION);
+      const jsonData = JSON.stringify(serializedData, null, 2);
 
       tempFile = `${this.dataFile}.tmp.${Date.now()}.${Math.random().toString(36).substring(7)}`;
-      await fs.writeFile(tempFile, serializedData, "utf-8");
+      await fs.writeFile(tempFile, jsonData, "utf-8");
       await fs.chmod(tempFile, 0o600);
       await fs.rename(tempFile, this.dataFile);
       await fs.chmod(this.dataFile, 0o600);
