@@ -126,23 +126,16 @@ export function log(message: string, source = "express") {
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
 
   res.on("finish", () => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
-
-      log(logLine);
+      // Deliberately never log the response body. Response bodies can
+      // contain user PII, session-bearing tokens, password-reset links,
+      // audit log contents, etc., and request logs are the wrong place
+      // for that to end up. Status + method + path + duration is enough
+      // for normal operational logging.
+      log(`${req.method} ${path} ${res.statusCode} in ${duration}ms`);
     }
   });
 
