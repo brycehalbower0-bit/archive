@@ -499,7 +499,31 @@ export function NotebookBudgetLayout() {
               t={t}
             />
 
-            <NotebookCategoriesTab t={t} />
+            <NotebookCategoriesTab
+              categories={categories}
+              subCategories={subCategories}
+              transactions={transactions}
+              displayedCategories={displayedCategories}
+              categoryViewType={categoryViewType}
+              setCategoryViewType={setCategoryViewType}
+              categoryDialogOpen={categoryDialogOpen}
+              setCategoryDialogOpen={setCategoryDialogOpen}
+              categoryForm={categoryForm}
+              setCategoryForm={setCategoryForm}
+              subCategoryDialogOpen={subCategoryDialogOpen}
+              setSubCategoryDialogOpen={setSubCategoryDialogOpen}
+              subCategoryForm={subCategoryForm}
+              setSubCategoryForm={setSubCategoryForm}
+              expandedCategory={expandedCategory}
+              setExpandedCategory={setExpandedCategory}
+              setDeleteTarget={setDeleteTarget}
+              setDeleteDialogOpen={setDeleteDialogOpen}
+              handleCreateCategory={handleCreateCategory}
+              handleCreateSubCategory={handleCreateSubCategory}
+              getCategorySubCategories={getCategorySubCategories}
+              formatCurrency={formatCurrency}
+              t={t}
+            />
 
             <Suspense fallback={null}>
               <NotebookChartsTab
