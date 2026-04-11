@@ -246,6 +246,7 @@ export class FileStorage implements IStorage {
           await this.save();
         }
       }
+      this.printDevBanner();
 
       logger.info(`[STORAGE] ✓ Storage initialization complete`);
 
@@ -435,10 +436,16 @@ export class FileStorage implements IStorage {
     }
   }
 
+  private printDevBanner(): void {
+    if (process.env.NODE_ENV !== "production") {
+      const password = process.env.DEV_PASSWORD || "dev";
+      logger.info(`[SEED] Dev account: dev / ${password}  (set DEV_PASSWORD env var to override)`);
+    }
+  }
+
   private async seedData(): Promise<void> {
     try {
-      const { randomBytes } = await import("crypto");
-      const plainPassword = randomBytes(18).toString("base64url");
+      const plainPassword = process.env.DEV_PASSWORD || "dev";
       const bcrypt = await getBcrypt();
       const hashedPassword = await bcrypt.hash(plainPassword, 10);
       const devUser = await usersStore.createUser(this, {
@@ -446,14 +453,6 @@ export class FileStorage implements IStorage {
         password: hashedPassword,
         role: "admin",
       });
-      logger.info("");
-      logger.info("╔══════════════════════════════════════════════════════════╗");
-      logger.info("║          INITIAL ADMIN CREDENTIALS — SAVE NOW           ║");
-      logger.info("║  Username : dev                                          ║");
-      logger.info(`║  Password : ${plainPassword.padEnd(44)}║`);
-      logger.info("║  This password will NOT be shown again.                 ║");
-      logger.info("╚══════════════════════════════════════════════════════════╝");
-      logger.info("");
       logger.info(`[STORAGE] Created admin account with id ${devUser.id}`);
 
       if (inventoryItems.length > 0) {
