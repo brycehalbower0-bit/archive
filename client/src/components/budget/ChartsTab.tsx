@@ -34,6 +34,7 @@ interface ChartsTabProps {
   t: (key: string) => string;
 }
 
+// Named export kept for static imports; default export for React.lazy
 export function ChartsTab({
   categorySpendingData,
   categoryIncomeData,
@@ -336,3 +337,5 @@ export function ChartsTab({
     </TabsContent>
   );
 }
+
+export default ChartsTab;

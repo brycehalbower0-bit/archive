@@ -27,6 +27,7 @@ interface NotebookChartsTabProps {
   formatCurrency: (amount: number) => string;
 }
 
+// Named export kept for static imports; default export for React.lazy
 export function NotebookChartsTab({
   categorySpendingData,
   spendingOverTimeData,
@@ -118,3 +119,5 @@ export function NotebookChartsTab({
     </TabsContent>
   );
 }
+
+export default NotebookChartsTab;
