@@ -91,6 +91,15 @@ export class FileStorage implements IStorage {
   private saveQueue: Array<{ resolve: () => void; reject: (err: any) => void }> = [];
   private backupInterval: NodeJS.Timeout | null = null;
 
+  // P3-3: dirty flag — true if any write has happened since the last periodic backup.
+  // Starts true so the first backup after boot always runs.
+  private backupDirty: boolean = true;
+  private lastBackupAt: Date | null = null;
+
+  // P3-4: in-memory caches, invalidated on every mutation.
+  private permissionsCache: Map<number, FeaturePermission[]> = new Map();
+  private preferencesCache: Map<number, UserPreferences | undefined> = new Map();
+
   constructor() {
     this.dataDir = DATA_DIR;
     this.dataFile = join(this.dataDir, "storage.json");
@@ -245,9 +254,22 @@ export class FileStorage implements IStorage {
 
       logger.info(`[STORAGE] ✓ Storage initialization complete`);
 
+      // Clear caches after seeding so they start warm-on-demand, not stale.
+      this.permissionsCache.clear();
+      this.preferencesCache.clear();
+
       this.backupInterval = setInterval(async () => {
+        if (!this.backupDirty) {
+          const since = this.lastBackupAt
+            ? this.lastBackupAt.toTimeString().slice(0, 8)
+            : "boot";
+          logger.info(`[STORAGE] Skipping backup — no writes since ${since}`);
+          return;
+        }
         try {
           await createStorageBackup(this.dataFile);
+          this.backupDirty = false;
+          this.lastBackupAt = new Date();
           logger.info(`[STORAGE] Periodic backup created`);
         } catch (err) {
           logger.error(`[STORAGE] Periodic backup failed:`, err);
@@ -281,6 +303,7 @@ export class FileStorage implements IStorage {
       await fs.chmod(tempFile, 0o600);
       await fs.rename(tempFile, this.dataFile);
       await fs.chmod(this.dataFile, 0o600);
+      this.backupDirty = true; // a write landed — next periodic backup should run
 
       const backupFile = `${this.dataFile}.backup`;
       try {
@@ -517,19 +540,34 @@ export class FileStorage implements IStorage {
   // ==================== Permission helpers ====================
 
   async getUserPermissions(userId: number): Promise<FeaturePermission[]> {
-    return permissionsStore.getUserPermissions(this, userId);
+    if (this.permissionsCache.has(userId)) {
+      return this.permissionsCache.get(userId)!;
+    }
+    const perms = await permissionsStore.getUserPermissions(this, userId);
+    this.permissionsCache.set(userId, perms);
+    return perms;
   }
 
   async hasPermission(userId: number, feature: FeaturePermissionType): Promise<boolean> {
-    return permissionsStore.hasPermission(this, userId, feature);
+    // Derive from cached permissions list to avoid a second store call.
+    const perms = await this.getUserPermissions(userId);
+    const perm = perms.find(p => p.feature === feature);
+    if (feature.startsWith("tool:")) {
+      if (!perm) return true;
+      return perm.granted;
+    }
+    return !!perm && perm.granted;
   }
 
   async grantPermission(userId: number, feature: FeaturePermissionType, grantedBy: number): Promise<FeaturePermission> {
-    return permissionsStore.grantPermission(this, userId, feature, grantedBy);
+    const result = await permissionsStore.grantPermission(this, userId, feature, grantedBy);
+    this.permissionsCache.delete(userId);
+    return result;
   }
 
   async revokePermission(userId: number, feature: FeaturePermissionType): Promise<void> {
-    return permissionsStore.revokePermission(this, userId, feature);
+    await permissionsStore.revokePermission(this, userId, feature);
+    this.permissionsCache.delete(userId);
   }
 
   async updateUserPermissions(
@@ -537,7 +575,9 @@ export class FileStorage implements IStorage {
     updates: UpdateUserPermissionsRequest,
     grantedBy: number
   ): Promise<FeaturePermission[]> {
-    return permissionsStore.updateUserPermissions(this, userId, updates, grantedBy);
+    const result = await permissionsStore.updateUserPermissions(this, userId, updates, grantedBy);
+    this.permissionsCache.delete(userId);
+    return result;
   }
 
   // ==================== User Operations ====================
@@ -581,11 +621,18 @@ export class FileStorage implements IStorage {
   // ==================== User Preferences ====================
 
   async getUserPreferences(userId: number): Promise<UserPreferences | undefined> {
-    return usersStore.getUserPreferences(this, userId);
+    if (this.preferencesCache.has(userId)) {
+      return this.preferencesCache.get(userId);
+    }
+    const prefs = await usersStore.getUserPreferences(this, userId);
+    this.preferencesCache.set(userId, prefs);
+    return prefs;
   }
 
   async saveUserPreferences(prefs: UserPreferences): Promise<UserPreferences> {
-    return usersStore.saveUserPreferences(this, prefs);
+    const result = await usersStore.saveUserPreferences(this, prefs);
+    this.preferencesCache.delete(prefs.userId);
+    return result;
   }
 
   // ==================== Tool Settings ====================
