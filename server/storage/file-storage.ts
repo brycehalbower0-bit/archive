@@ -792,6 +792,10 @@ export class FileStorage implements IStorage {
     return budgetStore.generateTransactionsFromRecurring(this, userId);
   }
 
+  async bulkImportBudgetData(userId: number, opts: { accounts: any[]; categories: any[]; subCategories: any[]; transactions: any[]; recurringTransactions: any[]; merge: boolean }): Promise<{ accounts: number; categories: number; subCategories: number; transactions: number; recurringTransactions: number }> {
+    return budgetStore.bulkImportBudgetData(this, userId, opts);
+  }
+
   // ==================== Todo Operations ====================
 
   async getTodos(userId: number): Promise<Todo[]> {

@@ -665,3 +665,209 @@ export async function generateTransactionsFromRecurring(
 
   return generatedTransactions;
 }
+
+// ==================== Bulk Import ====================
+
+export interface BulkImportResult {
+  accounts: number;
+  categories: number;
+  subCategories: number;
+  transactions: number;
+  recurringTransactions: number;
+}
+
+/**
+ * Imports budget data for a user in a single atomic pass.
+ *
+ * All in-memory mutations happen before the single forceSave() call,
+ * replacing the O(n) per-row saves of the previous per-operation approach.
+ *
+ * If merge=false: clears all existing categories, subCategories,
+ * transactions, and recurringTransactions first (reversing account balances
+ * so they reflect a clean state). Accounts themselves are never deleted —
+ * they are matched by name and updated or created.
+ */
+export async function bulkImportBudgetData(
+  ctx: StorageContext,
+  userId: number,
+  opts: {
+    accounts: any[];
+    categories: any[];
+    subCategories: any[];
+    transactions: any[];
+    recurringTransactions: any[];
+    merge: boolean;
+  }
+): Promise<BulkImportResult> {
+  const {
+    accounts = [],
+    categories = [],
+    subCategories = [],
+    transactions = [],
+    recurringTransactions = [],
+    merge,
+  } = opts;
+
+  const now = new Date().toISOString();
+
+  // --- Clear phase (merge=false only) ---
+  if (!merge) {
+    // Reverse all transaction effects on account balances before wiping
+    for (const trans of ctx.data.transactions.filter(t => t.userId === userId)) {
+      const account = ctx.data.accounts.find(a => a.id === trans.accountId);
+      if (account) {
+        account.balance -= trans.amount;
+        account.updatedAt = now;
+      }
+    }
+    ctx.data.categories = ctx.data.categories.filter(c => c.userId !== userId);
+    ctx.data.subCategories = ctx.data.subCategories.filter(s => s.userId !== userId);
+    ctx.data.transactions = ctx.data.transactions.filter(t => t.userId !== userId);
+    ctx.data.recurringTransactions = ctx.data.recurringTransactions.filter(rt => rt.userId !== userId);
+  }
+
+  const counts: BulkImportResult = { accounts: 0, categories: 0, subCategories: 0, transactions: 0, recurringTransactions: 0 };
+
+  // --- Accounts ---
+  for (const account of accounts) {
+    const found = ctx.data.accounts.find(a => a.userId === userId && a.name === account.name);
+    if (found && merge) {
+      found.balance = account.balance ?? found.balance;
+      found.updatedAt = now;
+      counts.accounts++;
+    } else if (!found) {
+      ctx.data.accounts.push({
+        id: ctx.data.nextAccountId++,
+        userId,
+        name: account.name,
+        balance: account.balance ?? 0,
+        createdAt: now,
+        updatedAt: now,
+      });
+      counts.accounts++;
+    }
+  }
+
+  // --- Categories (build old-id → new-id map) ---
+  const categoryMap = new Map<string, number>(); // name → new id
+  for (const category of categories) {
+    const found = ctx.data.categories.find(c => c.userId === userId && c.name === category.name);
+    if (!found) {
+      const newId = ctx.data.nextCategoryId++;
+      ctx.data.categories.push({
+        id: newId,
+        userId,
+        name: category.name,
+        type: category.type || "expense",
+        createdAt: now,
+      });
+      categoryMap.set(category.name, newId);
+      counts.categories++;
+    } else if (merge) {
+      categoryMap.set(category.name, found.id);
+    }
+  }
+
+  // --- SubCategories (build old-id → new-id map) ---
+  const subCategoryMap = new Map<string, number>(); // "catName:subName" → new id
+  for (const sub of subCategories) {
+    const categoryName = categories.find((c: any) => c.id === sub.categoryId)?.name;
+    if (!categoryName) continue;
+    const newCategoryId = categoryMap.get(categoryName);
+    if (!newCategoryId) continue;
+    const found = ctx.data.subCategories.find(
+      s => s.userId === userId && s.name === sub.name && s.categoryId === newCategoryId
+    );
+    if (!found) {
+      const newId = ctx.data.nextSubCategoryId++;
+      ctx.data.subCategories.push({
+        id: newId,
+        userId,
+        categoryId: newCategoryId,
+        name: sub.name,
+        createdAt: now,
+      });
+      subCategoryMap.set(`${categoryName}:${sub.name}`, newId);
+      counts.subCategories++;
+    } else if (merge) {
+      subCategoryMap.set(`${categoryName}:${sub.name}`, found.id);
+    }
+  }
+
+  // --- Transactions ---
+  const userAccounts = ctx.data.accounts.filter(a => a.userId === userId);
+  for (const trans of transactions) {
+    const accountName = accounts.find((a: any) => a.id === trans.accountId)?.name;
+    const account = userAccounts.find(a => a.name === accountName);
+    if (!account) continue;
+
+    let categoryId: number | null = null;
+    let subCategoryId: number | null = null;
+    if (trans.categoryId) {
+      const catName = categories.find((c: any) => c.id === trans.categoryId)?.name;
+      if (catName) categoryId = categoryMap.get(catName) ?? null;
+    }
+    if (trans.subCategoryId && categoryId) {
+      const subName = subCategories.find((s: any) => s.id === trans.subCategoryId)?.name;
+      const catName = categories.find((c: any) => c.id === trans.categoryId)?.name;
+      if (subName && catName) subCategoryId = subCategoryMap.get(`${catName}:${subName}`) ?? null;
+    }
+
+    ctx.data.transactions.push({
+      id: ctx.data.nextTransactionId++,
+      userId,
+      accountId: account.id,
+      amount: trans.amount,
+      description: trans.description ?? "",
+      categoryId,
+      subCategoryId,
+      tags: trans.tags || [],
+      date: trans.date,
+      createdAt: now,
+      updatedAt: now,
+    });
+    account.balance += trans.amount;
+    account.updatedAt = now;
+    counts.transactions++;
+  }
+
+  // --- Recurring Transactions ---
+  for (const rt of recurringTransactions) {
+    const accountName = accounts.find((a: any) => a.id === rt.accountId)?.name;
+    const account = userAccounts.find(a => a.name === accountName);
+    if (!account) continue;
+
+    let categoryId: number | null = null;
+    let subCategoryId: number | null = null;
+    if (rt.categoryId) {
+      const catName = categories.find((c: any) => c.id === rt.categoryId)?.name;
+      if (catName) categoryId = categoryMap.get(catName) ?? null;
+    }
+    if (rt.subCategoryId && categoryId) {
+      const subName = subCategories.find((s: any) => s.id === rt.subCategoryId)?.name;
+      const catName = categories.find((c: any) => c.id === rt.categoryId)?.name;
+      if (subName && catName) subCategoryId = subCategoryMap.get(`${catName}:${subName}`) ?? null;
+    }
+
+    ctx.data.recurringTransactions.push({
+      id: ctx.data.nextRecurringTransactionId++,
+      userId,
+      accountId: account.id,
+      amount: rt.amount,
+      description: rt.description ?? "",
+      categoryId,
+      subCategoryId,
+      frequency: rt.frequency,
+      startDate: rt.startDate,
+      endDate: rt.endDate ?? null,
+      nextDueDate: rt.nextDueDate,
+      isActive: rt.isActive !== undefined ? rt.isActive : true,
+      createdAt: now,
+      updatedAt: now,
+    });
+    counts.recurringTransactions++;
+  }
+
+  await ctx.forceSave();
+  return counts;
+}

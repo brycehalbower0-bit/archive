@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { api } from "@shared/routes";
 import { storage } from "../storage";
-import { requireAuth, requireAdmin, validateIdParam, asyncHandler } from "./helpers";
+import { requireAuth, requireAdmin, validateIdParam, asyncHandler, createAuditLog } from "./helpers";
 
 export function registerPermissionsRoutes(app: Express): void {
   // ==================== Admin Permission Routes ====================
@@ -45,6 +45,7 @@ export function registerPermissionsRoutes(app: Express): void {
 
       const input = api.permissions.adminUpdateForUser.input.parse(req.body);
       const updated = await storage.updateUserPermissions(id, input, adminId);
+      await createAuditLog(adminId, 'update_permissions', 'user', id, { targetUsername: user.username, permissions: input }, req);
       res.json(updated);
     })
   );

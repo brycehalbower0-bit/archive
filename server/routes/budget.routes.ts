@@ -3,7 +3,7 @@ import { api } from "@shared/routes";
 import { storage } from "../storage";
 import { requireAuth, createAuditLog, asyncHandler, validateIdParam, requireToolPermission } from "./helpers";
 
-import { logger } from '../lib/logger';
+
 export function registerBudgetRoutes(app: Express): void {
 // ==================== Finance Routes ====================
 // Accounts
@@ -290,119 +290,16 @@ app.post('/api/finance/import', requireAuth, requireToolPermission("tool:budget"
   const input = api.finance.import.input.parse(req.body);
   const { accounts = [], categories = [], subCategories = [], transactions = [], recurringTransactions = [], merge = false } = input;
 
-  if (!merge) {
-    const existingCategories = await storage.getCategories(userId);
-    const existingSubCategories = await storage.getSubCategories(userId);
-    const existingTransactions = await storage.getTransactions(userId);
-    const existingRecurringTransactions = await storage.getRecurringTransactions(userId);
-    for (const cat of existingCategories) await storage.deleteCategory(cat.id);
-    for (const sub of existingSubCategories) await storage.deleteSubCategory(sub.id);
-    for (const trans of existingTransactions) await storage.deleteTransaction(trans.id);
-    for (const rec of existingRecurringTransactions) await storage.deleteRecurringTransaction(rec.id);
-  }
-
-  let importedAccounts = 0, importedCategories = 0, importedSubCategories = 0;
-  let importedTransactions = 0, importedRecurringTransactions = 0;
-
-  for (const account of accounts) {
-    try {
-      const existing = await storage.getAccounts(userId);
-      const found = existing.find(a => a.name === account.name);
-      if (found && merge) { await storage.updateAccount(found.id, { balance: account.balance }); importedAccounts++; }
-      else if (!found) { await storage.createAccount(userId, { name: account.name, balance: account.balance }); importedAccounts++; }
-    } catch (err) { logger.error('Error importing account:', err); }
-  }
-
-  const categoryMap = new Map<string, number>();
-  for (const category of categories) {
-    try {
-      const existing = await storage.getCategories(userId);
-      const found = existing.find(c => c.name === category.name);
-      if (!found) {
-        const created = await storage.createCategory(userId, { name: category.name, type: category.type || 'expense' });
-        categoryMap.set(category.name, created.id);
-        importedCategories++;
-      } else if (merge) { categoryMap.set(category.name, found.id); }
-    } catch (err) { logger.error('Error importing category:', err); }
-  }
-
-  const subCategoryMap = new Map<string, number>();
-  for (const subCategory of subCategories) {
-    try {
-      const categoryName = categories.find(c => c.id === subCategory.categoryId)?.name;
-      if (categoryName) {
-        const newCategoryId = categoryMap.get(categoryName);
-        if (newCategoryId) {
-          const existing = await storage.getSubCategories(userId);
-          const found = existing.find(s => s.name === subCategory.name && s.categoryId === newCategoryId);
-          if (!found) {
-            const created = await storage.createSubCategory(userId, { categoryId: newCategoryId, name: subCategory.name });
-            subCategoryMap.set(`${categoryName}:${subCategory.name}`, created.id);
-            importedSubCategories++;
-          } else if (merge) { subCategoryMap.set(`${categoryName}:${subCategory.name}`, found.id); }
-        }
-      }
-    } catch (err) { logger.error('Error importing subcategory:', err); }
-  }
-
-  const userAccounts = await storage.getAccounts(userId);
-  for (const transaction of transactions) {
-    try {
-      const account = userAccounts.find(a => a.name === (accounts.find(acc => acc.id === transaction.accountId)?.name));
-      if (account) {
-        let categoryId = null, subCategoryId = null;
-        if (transaction.categoryId) {
-          const catName = categories.find(c => c.id === transaction.categoryId)?.name;
-          if (catName) categoryId = categoryMap.get(catName) || null;
-        }
-        if (transaction.subCategoryId && categoryId) {
-          const subName = subCategories.find(s => s.id === transaction.subCategoryId)?.name;
-          const catName = categories.find(c => c.id === transaction.categoryId)?.name;
-          if (subName && catName) subCategoryId = subCategoryMap.get(`${catName}:${subName}`) || null;
-        }
-        await storage.createTransaction(userId, {
-          accountId: account.id, amount: transaction.amount, description: transaction.description,
-          categoryId, subCategoryId, tags: transaction.tags || [], date: transaction.date,
-        });
-        importedTransactions++;
-      }
-    } catch (err) { logger.error('Error importing transaction:', err); }
-  }
-
-  for (const rt of recurringTransactions) {
-    try {
-      const account = userAccounts.find(a => a.name === (accounts.find(acc => acc.id === rt.accountId)?.name));
-      if (account) {
-        let categoryId = null, subCategoryId = null;
-        if (rt.categoryId) {
-          const catName = categories.find(c => c.id === rt.categoryId)?.name;
-          if (catName) categoryId = categoryMap.get(catName) || null;
-        }
-        if (rt.subCategoryId && categoryId) {
-          const subName = subCategories.find(s => s.id === rt.subCategoryId)?.name;
-          const catName = categories.find(c => c.id === rt.categoryId)?.name;
-          if (subName && catName) subCategoryId = subCategoryMap.get(`${catName}:${subName}`) || null;
-        }
-        await storage.createRecurringTransaction(userId, {
-          accountId: account.id, amount: rt.amount, description: rt.description,
-          categoryId, subCategoryId, frequency: rt.frequency, startDate: rt.startDate,
-          endDate: rt.endDate || null, nextDueDate: rt.nextDueDate,
-          isActive: rt.isActive !== undefined ? rt.isActive : true,
-        });
-        importedRecurringTransactions++;
-      }
-    } catch (err) { logger.error('Error importing recurring transaction:', err); }
-  }
+  // All mutations (clear + inserts + balance updates) happen in memory,
+  // then a single forceSave() at the end. Replaces O(n) per-row saves.
+  const imported = await storage.bulkImportBudgetData(userId, {
+    accounts, categories, subCategories, transactions, recurringTransactions, merge,
+  });
 
   await createAuditLog(userId, 'import', 'budget', undefined, {
-    accounts: importedAccounts, categories: importedCategories, transactions: importedTransactions, merge,
+    accounts: imported.accounts, categories: imported.categories, transactions: imported.transactions, merge,
   }, req);
-  res.json({
-    imported: {
-      accounts: importedAccounts, categories: importedCategories, subCategories: importedSubCategories,
-      transactions: importedTransactions, recurringTransactions: importedRecurringTransactions,
-    },
-  });
+  res.json({ imported });
 }));
 
 }
