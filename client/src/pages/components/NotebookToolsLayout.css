@@ -1,0 +1,233 @@
+/* NotebookToolsLayout.css */
+
+.nb-tools-page {
+  min-height: 100vh;
+  padding: 1.5rem;
+  position: relative;
+}
+
+@media (min-width: 640px) {
+  .nb-tools-page {
+    padding: 3rem;
+  }
+}
+
+.nb-tools-page__bg-doodles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.nb-tools-page__inner {
+  max-width: 80rem;
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3rem;
+  position: relative;
+  z-index: 10;
+}
+
+.nb-tools-page__header-stamp {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 10;
+}
+
+.nb-tools-page__header-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  position: relative;
+  z-index: 1;
+}
+
+.nb-tools-page__header-doodle {
+  position: absolute;
+  bottom: 1rem;
+  right: 2rem;
+  z-index: 5;
+}
+
+.nb-tools-page__quick-access-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--nb-ink);
+  margin-bottom: 1rem;
+}
+
+.nb-tools-page__quick-access-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.nb-tools-page__quick-btn {
+  flex: 1;
+  min-width: 200px;
+  position: relative;
+}
+
+.nb-tools-page__quick-btn-doodle {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.25rem;
+}
+
+.nb-tools-page__divider {
+  position: relative;
+  margin-top: 2rem;
+  margin-bottom: 2rem;
+}
+
+.nb-tools-page__divider-line {
+  height: 0.25rem;
+  opacity: 0.3;
+  background-image: url('../assets/patterns/hand-drawn-border.svg');
+  background-size: 100% 100%;
+  background-repeat: repeat-x;
+}
+
+.nb-tools-page__divider-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background-color: var(--nb-surface);
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+.nb-tools-page__available-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  position: relative;
+}
+
+.nb-tools-page__section-title-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.nb-tools-page__section-title {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: var(--nb-ink);
+  position: relative;
+  z-index: 1;
+}
+
+.nb-tools-page__section-title-underline {
+  position: absolute;
+  bottom: -0.5rem;
+  left: 0;
+  right: 0;
+  height: 0.5rem;
+  opacity: 0.2;
+  background-image: url('../assets/patterns/hand-drawn-border.svg');
+  background-size: 100% 100%;
+  background-repeat: repeat-x;
+}
+
+.nb-tools-page__available-stamp {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 5;
+}
+
+.nb-tools-page__tools-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .nb-tools-page__tools-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .nb-tools-page__tools-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Tool icon size */
+.nb-tools-page__tool-icon {
+  height: 2rem;
+  width: 2rem;
+}
+
+/* Header panel */
+.nb-tools-page__header-panel {
+  position: relative;
+}
+
+.nb-tools-page__header-icon {
+  height: 3rem;
+  width: 3rem;
+  color: var(--nb-ink);
+}
+
+.nb-tools-page__header-title {
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: var(--nb-ink);
+  margin-bottom: 0.5rem;
+}
+
+.nb-tools-page__header-subtitle {
+  font-size: 1.125rem;
+  color: var(--nb-ink-muted);
+}
+
+/* Quick access panel */
+.nb-tools-page__quick-panel {
+  position: relative;
+}
+
+/* Quick button icon */
+.nb-tools-page__quick-btn-icon {
+  height: 1rem;
+  width: 1rem;
+  margin-right: 0.5rem;
+}
+
+/* Background doodle positions */
+.nb-tools-page__doodle--top-left {
+  position: absolute;
+  top: 5rem;
+  left: 2.5rem;
+}
+
+.nb-tools-page__doodle--top-right {
+  position: absolute;
+  top: 10rem;
+  right: 5rem;
+}
+
+.nb-tools-page__doodle--bottom-left {
+  position: absolute;
+  bottom: 8rem;
+  left: 8rem;
+}
+
+.nb-tools-page__doodle--mid-left {
+  position: absolute;
+  top: 15rem;
+  left: 25%;
+}
+
+.nb-tools-page__doodle--bottom-right {
+  position: absolute;
+  bottom: 5rem;
+  right: 25%;
+}

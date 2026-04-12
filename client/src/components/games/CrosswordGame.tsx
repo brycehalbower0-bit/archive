@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { GameSession } from "@shared/schema";
 import { CompletionIndicator } from "./CompletionIndicator";
+import "./CrosswordGame.css";
 
 interface CrosswordState {
   grid: (string | null)[][];
@@ -38,7 +39,7 @@ export default function CrosswordGame({ session, onMove, disabled }: CrosswordGa
   const userAnswersMap = rawState.userAnswers instanceof Map
     ? rawState.userAnswers
     : new Map(rawState.userAnswers ? Object.entries(rawState.userAnswers) : []);
-  
+
   const state: CrosswordState = {
     ...rawState,
     userAnswers: userAnswersMap,
@@ -51,34 +52,34 @@ export default function CrosswordGame({ session, onMove, disabled }: CrosswordGa
 
   const handleFill = (clueNumber: number, positions: Array<{ row: number; col: number }>) => {
     if (!answer.trim()) return;
-    
+
     const clueId = `${clueNumber}-${positions[0].row}-${positions[0].col}`;
     onMove({
       type: 'fill',
       clueId,
       answer: answer.trim().toUpperCase(),
     } as CrosswordMove);
-    
+
     setAnswer('');
     setSelectedClue(null);
   };
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div className="crossword-game">
+      <div className="crossword-layout">
         {/* Grid */}
-        <div className="lg:col-span-2">
-          <div className="grid gap-1 border-2 border-foreground p-2" style={{ gridTemplateColumns: `repeat(${state.gridSize}, minmax(0, 1fr))` }}>
+        <div className="crossword-grid-wrapper">
+          <div
+            className="crossword-grid"
+            style={{ gridTemplateColumns: `repeat(${state.gridSize}, minmax(0, 1fr))` }}
+          >
             {state.grid.map((row, rowIndex) =>
               row.map((cell, colIndex) => {
                 const isBlack = cell === null;
                 return (
                   <div
                     key={`${rowIndex}-${colIndex}`}
-                    className={`
-                      w-8 h-8 border text-center text-sm
-                      ${isBlack ? 'bg-foreground' : 'bg-background border-border'}
-                    `}
+                    className={`crossword-cell${isBlack ? ' crossword-cell--black' : ''}`}
                   >
                     {cell || ''}
                   </div>
@@ -89,27 +90,27 @@ export default function CrosswordGame({ session, onMove, disabled }: CrosswordGa
         </div>
 
         {/* Clues */}
-        <div className="space-y-4">
+        <div className="crossword-clues">
           <div>
-            <h3 className="font-semibold mb-2">Across</h3>
-            <div className="space-y-2">
+            <h3 className="crossword-clues__section-title">Across</h3>
+            <div className="crossword-clues__list">
               {state.clues.across.map((clue) => {
                 const clueId = `${clue.number}-${clue.positions[0].row}-${clue.positions[0].col}`;
                 const userAnswer = state.userAnswers.get(clueId);
                 const isCorrect = userAnswer === clue.answer;
 
                 return (
-                  <Card 
-                    key={clue.number} 
-                    className={`p-3 cursor-pointer transition-colors ${selectedClue === clueId ? 'bg-primary/10 border-primary' : 'hover:bg-muted/50'}`}
+                  <Card
+                    key={clue.number}
+                    className={`crossword-clue-card${selectedClue === clueId ? ' crossword-clue-card--selected' : ''}`}
                     onClick={() => !disabled && !session.completed && setSelectedClue(clueId)}
                   >
-                    <div className="flex items-start gap-2">
-                      <span className="font-bold">{clue.number}.</span>
-                      <div className="flex-1">
-                        <p className="text-sm">{clue.clue}</p>
+                    <div className="crossword-clue-inner">
+                      <span className="crossword-clue-number">{clue.number}.</span>
+                      <div className="crossword-clue-body">
+                        <p className="crossword-clue-text">{clue.clue}</p>
                         {userAnswer && (
-                          <Badge variant={isCorrect ? 'default' : 'outline'} className="mt-1">
+                          <Badge variant={isCorrect ? 'default' : 'outline'} className="crossword-clue-badge">
                             {userAnswer}
                           </Badge>
                         )}
@@ -122,25 +123,25 @@ export default function CrosswordGame({ session, onMove, disabled }: CrosswordGa
           </div>
 
           <div>
-            <h3 className="font-semibold mb-2">Down</h3>
-            <div className="space-y-2">
+            <h3 className="crossword-clues__section-title">Down</h3>
+            <div className="crossword-clues__list">
               {state.clues.down.map((clue) => {
                 const clueId = `${clue.number}-${clue.positions[0].row}-${clue.positions[0].col}`;
                 const userAnswer = state.userAnswers.get(clueId);
                 const isCorrect = userAnswer === clue.answer;
 
                 return (
-                  <Card 
-                    key={clue.number} 
-                    className={`p-3 cursor-pointer transition-colors ${selectedClue === clueId ? 'bg-primary/10 border-primary' : 'hover:bg-muted/50'}`}
+                  <Card
+                    key={clue.number}
+                    className={`crossword-clue-card${selectedClue === clueId ? ' crossword-clue-card--selected' : ''}`}
                     onClick={() => !disabled && !session.completed && setSelectedClue(clueId)}
                   >
-                    <div className="flex items-start gap-2">
-                      <span className="font-bold">{clue.number}.</span>
-                      <div className="flex-1">
-                        <p className="text-sm">{clue.clue}</p>
+                    <div className="crossword-clue-inner">
+                      <span className="crossword-clue-number">{clue.number}.</span>
+                      <div className="crossword-clue-body">
+                        <p className="crossword-clue-text">{clue.clue}</p>
                         {userAnswer && (
-                          <Badge variant={isCorrect ? 'default' : 'outline'} className="mt-1">
+                          <Badge variant={isCorrect ? 'default' : 'outline'} className="crossword-clue-badge">
                             {userAnswer}
                           </Badge>
                         )}
@@ -156,7 +157,7 @@ export default function CrosswordGame({ session, onMove, disabled }: CrosswordGa
 
       {/* Answer Input */}
       {selectedClue && (
-        <div className="flex gap-2">
+        <div className="crossword-answer-row">
           <Input
             placeholder="Enter answer"
             value={answer}
@@ -172,7 +173,7 @@ export default function CrosswordGame({ session, onMove, disabled }: CrosswordGa
               }
             }}
             disabled={disabled}
-            className="max-w-xs"
+            className="crossword-answer-input"
           />
           <Button
             onClick={() => {

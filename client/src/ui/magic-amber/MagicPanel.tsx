@@ -9,7 +9,7 @@ interface MagicPanelProps {
 
 export function MagicPanel({ className, elevation = 2, children }: MagicPanelProps) {
   return (
-    <div className={cn("magic-glass", `magic-elev-${elevation}`, "p-8", className)}>
+    <div className={cn("magic-glass", `magic-elev-${elevation}`, "magic-panel", className)}>
       {children}
     </div>
   );

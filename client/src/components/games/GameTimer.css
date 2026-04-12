@@ -1,0 +1,30 @@
+/* GameTimer.css */
+
+.game-timer {
+  padding: 0.75rem;
+  background-color: hsl(var(--muted) / 0.5);
+}
+
+.game-timer__inner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.game-timer__icon {
+  width: 1rem;
+  height: 1rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.game-timer__label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+}
+
+.game-timer__value {
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}

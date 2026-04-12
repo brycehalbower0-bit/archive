@@ -1,0 +1,358 @@
+/* NotebookTodoLayout.css */
+
+/* Auth required state */
+.nb-todo-auth-wrapper {
+  padding: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .nb-todo-auth-wrapper {
+    padding: 3rem;
+  }
+}
+
+.nb-todo-auth-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 0;
+}
+
+.nb-todo-auth-icon {
+  height: 3rem;
+  width: 3rem;
+  color: var(--nb-ink-muted);
+  margin-bottom: 1rem;
+}
+
+.nb-todo-auth-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: var(--nb-ink);
+}
+
+.nb-todo-auth-desc {
+  color: var(--nb-ink-muted);
+  text-align: center;
+}
+
+/* Page wrapper */
+.nb-todo-page {
+  min-height: 100vh;
+  padding: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .nb-todo-page {
+    padding: 3rem;
+  }
+}
+
+.nb-todo-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* Header panel content */
+.nb-todo-header-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.nb-todo-back-btn {
+  height: 2.25rem;
+  width: 2.25rem;
+  padding: 0;
+}
+
+.nb-todo-back-icon {
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+.nb-todo-header-icon {
+  height: 2rem;
+  width: 2rem;
+  color: var(--nb-ink);
+}
+
+.nb-todo-title {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: var(--nb-ink);
+  margin: 0;
+}
+
+.nb-todo-subtitle {
+  font-size: 0.875rem;
+  color: var(--nb-ink-muted);
+  margin: 0;
+}
+
+/* Summary cards */
+.nb-todo-summary-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .nb-todo-summary-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.nb-todo-summary-card-inner {
+  padding: 1rem;
+}
+
+.nb-todo-summary-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--nb-ink);
+  margin-bottom: 0.5rem;
+}
+
+.nb-todo-summary-count {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--nb-ink);
+}
+
+.nb-todo-summary-count--active {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #2563eb; /* blue-600 */
+}
+
+.nb-todo-summary-count--done {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #16a34a; /* green-600 */
+}
+
+/* Add task panel */
+.nb-todo-add-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--nb-ink);
+  margin-bottom: 1rem;
+}
+
+.nb-todo-add-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.nb-todo-add-input {
+  flex: 1;
+}
+
+.nb-todo-add-btn-icon {
+  height: 1rem;
+  width: 1rem;
+  margin-right: 0.5rem;
+}
+
+/* Filters panel */
+.nb-todo-filters-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--nb-ink);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nb-todo-filters-icon {
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+.nb-todo-filters-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .nb-todo-filters-row {
+    flex-direction: row;
+  }
+}
+
+.nb-todo-filter-group {
+  flex: 1;
+}
+
+.nb-todo-filter-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+  color: var(--nb-ink);
+}
+
+/* Tasks panel */
+.nb-todo-tasks-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--nb-ink);
+  margin-bottom: 1rem;
+}
+
+.nb-todo-tasks-count {
+  font-size: 0.875rem;
+  color: var(--nb-ink-muted);
+  margin-bottom: 1rem;
+}
+
+.nb-todo-loading-center {
+  text-align: center;
+  padding: 3rem 0;
+}
+
+.nb-todo-loading-spinner {
+  height: 2rem;
+  width: 2rem;
+  margin: 0 auto;
+  color: var(--nb-ink-muted);
+  animation: spin 1s linear infinite;
+}
+
+.nb-todo-empty-center {
+  text-align: center;
+  padding: 3rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.nb-todo-empty-icon {
+  height: 3rem;
+  width: 3rem;
+  color: color-mix(in srgb, var(--nb-ink-muted) 50%, transparent);
+  margin: 0 auto;
+}
+
+.nb-todo-empty-text {
+  color: var(--nb-ink-muted);
+}
+
+.nb-todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Individual todo card */
+.nb-todo-card--completed {
+  opacity: 0.6;
+}
+
+.nb-todo-card-inner {
+  padding: 1rem;
+}
+
+.nb-todo-card-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.nb-todo-checkbox {
+  margin-top: 0.25rem;
+}
+
+.nb-todo-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.nb-todo-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.nb-todo-card-title {
+  font-weight: 600;
+  color: var(--nb-ink);
+}
+
+.nb-todo-card-title--done {
+  font-weight: 600;
+  color: var(--nb-ink-muted);
+  text-decoration: line-through;
+}
+
+.nb-todo-badge-xs {
+  font-size: 0.75rem;
+}
+
+.nb-todo-description {
+  font-size: 0.875rem;
+  color: var(--nb-ink-muted);
+}
+
+.nb-todo-due-date {
+  font-size: 0.75rem;
+  color: var(--nb-ink-muted);
+  margin-top: 0.25rem;
+}
+
+.nb-todo-card-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.nb-todo-action-btn {
+  height: 2rem;
+  width: 2rem;
+  padding: 0;
+}
+
+.nb-todo-action-btn--delete {
+  height: 2rem;
+  width: 2rem;
+  padding: 0;
+  color: #dc2626; /* red-600 */
+}
+
+.nb-todo-action-icon {
+  height: 1rem;
+  width: 1rem;
+}
+
+/* Edit dialog */
+.nb-todo-dialog-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 0;
+}
+
+.nb-todo-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.nb-todo-completed-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nb-todo-update-btn {
+  width: 100%;
+}

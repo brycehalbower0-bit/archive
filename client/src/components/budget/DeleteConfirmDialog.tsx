@@ -9,6 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import "./DeleteConfirmDialog.css";
 
 export type DeleteTarget = {
   type: "account" | "category" | "subcategory" | "transaction";
@@ -45,7 +46,7 @@ export function DeleteConfirmDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} className="bg-red-600 hover:bg-red-700">
+          <AlertDialogAction onClick={onConfirm} className="delete-confirm-dialog__action">
             {t("common.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>

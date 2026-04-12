@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, XCircle, Trophy, Award, Sparkles } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import "./CompletionIndicator.css";
 
 interface CompletionIndicatorProps {
   won: boolean;
@@ -11,19 +12,18 @@ interface CompletionIndicatorProps {
   className?: string;
 }
 
-export function CompletionIndicator({ 
-  won, 
-  attempts, 
-  message, 
+export function CompletionIndicator({
+  won,
+  attempts,
+  message,
   showAnimation = true,
-  className 
+  className
 }: CompletionIndicatorProps) {
   const [showCelebration, setShowCelebration] = useState(false);
 
   useEffect(() => {
     if (won && showAnimation) {
       setShowCelebration(true);
-      // Hide animation after a few seconds
       const timer = setTimeout(() => setShowCelebration(false), 3000);
       return () => clearTimeout(timer);
     }
@@ -32,27 +32,27 @@ export function CompletionIndicator({
   if (won) {
     return (
       <Card className={cn(
-        "border-green-500 bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/50 dark:to-emerald-950/50",
-        showCelebration && "animate-pulse",
+        "completion-indicator--won",
+        showCelebration && "completion-indicator--celebrating",
         className
       )}>
-        <CardContent className="pt-6">
-          <div className="flex flex-col items-center text-center space-y-4">
-            <div className="relative">
-              <Trophy className="h-16 w-16 text-green-500" />
+        <CardContent className="completion-indicator__content">
+          <div className="completion-indicator__inner">
+            <div className="completion-indicator__icon-wrapper">
+              <Trophy className="completion-indicator__trophy" />
               {showCelebration && (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <Sparkles className="h-8 w-8 text-yellow-400 animate-spin" />
+                <div className="completion-indicator__sparkles-wrapper">
+                  <Sparkles className="completion-indicator__sparkles" />
                 </div>
               )}
             </div>
-            <div className="space-y-2">
-              <h3 className="text-2xl font-bold text-green-700 dark:text-green-300 flex items-center gap-2 justify-center">
-                <CheckCircle2 className="h-6 w-6" />
+            <div className="completion-indicator__text">
+              <h3 className={cn("completion-indicator__title", "completion-indicator__title--won")}>
+                <CheckCircle2 className="completion-indicator__check-icon" />
                 {message || "Congratulations!"}
               </h3>
               {attempts !== undefined && (
-                <p className="text-muted-foreground">
+                <p className="completion-indicator__attempts">
                   Completed in {attempts} attempt{attempts !== 1 ? 's' : ''}
                 </p>
               )}
@@ -64,24 +64,21 @@ export function CompletionIndicator({
   }
 
   return (
-    <Card className={cn(
-      "border-orange-500 bg-gradient-to-br from-orange-50 to-red-50 dark:from-orange-950/50 dark:to-red-950/50",
-      className
-    )}>
-      <CardContent className="pt-6">
-        <div className="flex flex-col items-center text-center space-y-4">
-          <XCircle className="h-16 w-16 text-orange-500" />
-          <div className="space-y-2">
-            <h3 className="text-2xl font-bold text-orange-700 dark:text-orange-300 flex items-center gap-2 justify-center">
-              <Award className="h-6 w-6" />
+    <Card className={cn("completion-indicator--lost", className)}>
+      <CardContent className="completion-indicator__content">
+        <div className="completion-indicator__inner">
+          <XCircle className="completion-indicator__xcircle" />
+          <div className="completion-indicator__text">
+            <h3 className={cn("completion-indicator__title", "completion-indicator__title--lost")}>
+              <Award className="completion-indicator__award-icon" />
               {message || "Game Over"}
             </h3>
             {attempts !== undefined && (
-              <p className="text-muted-foreground">
+              <p className="completion-indicator__attempts">
                 {attempts} attempt{attempts !== 1 ? 's' : ''} used
               </p>
             )}
-            <p className="text-sm text-muted-foreground">
+            <p className="completion-indicator__encouragement">
               Keep practicing! You'll get it next time.
             </p>
           </div>

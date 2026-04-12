@@ -21,6 +21,7 @@ import {
   Bomb
 } from "lucide-react";
 import type { ReactNode } from "react";
+import "./MagicToolsLayout.css";
 
 interface Tool {
   id: string;
@@ -37,7 +38,7 @@ const tools: Tool[] = [
     id: "inventory",
     name: "Inventory Manager",
     description: "Manage your assets and track quantities",
-    icon: <Package className="h-8 w-8" />,
+    icon: <Package className="magic-tools-page__tile-icon" />,
     color: "from-blue-500 to-cyan-500",
     route: "/inventory",
     available: true,
@@ -46,7 +47,7 @@ const tools: Tool[] = [
     id: "budget",
     name: "Budget Manager",
     description: "Track spending with categories, sub-categories, and visual charts",
-    icon: <Wallet className="h-8 w-8" />,
+    icon: <Wallet className="magic-tools-page__tile-icon" />,
     color: "from-green-500 to-emerald-500",
     route: "/budget",
     available: true,
@@ -55,7 +56,7 @@ const tools: Tool[] = [
     id: "calendar",
     name: "Calendar",
     description: "Schedule events, manage appointments, and track important dates",
-    icon: <Calendar className="h-8 w-8" />,
+    icon: <Calendar className="magic-tools-page__tile-icon" />,
     color: "from-purple-500 to-pink-500",
     route: "/calendar",
     available: true,
@@ -64,7 +65,7 @@ const tools: Tool[] = [
     id: "todo",
     name: "To-Do List",
     description: "Organize tasks, set priorities, and track your progress",
-    icon: <CheckSquare className="h-8 w-8" />,
+    icon: <CheckSquare className="magic-tools-page__tile-icon" />,
     color: "from-orange-500 to-red-500",
     route: "/todo",
     available: true,
@@ -73,7 +74,7 @@ const tools: Tool[] = [
     id: "wordle",
     name: "Wordle",
     description: "Guess the hidden word in 6 tries",
-    icon: <Type className="h-8 w-8" />,
+    icon: <Type className="magic-tools-page__tile-icon" />,
     color: "from-green-500 to-emerald-500",
     route: "/wordle",
     available: true,
@@ -82,7 +83,7 @@ const tools: Tool[] = [
     id: "sudoku",
     name: "Sudoku",
     description: "Fill the 9x9 grid with numbers 1-9",
-    icon: <Grid3x3 className="h-8 w-8" />,
+    icon: <Grid3x3 className="magic-tools-page__tile-icon" />,
     color: "from-orange-500 to-red-500",
     route: "/sudoku",
     available: true,
@@ -91,7 +92,7 @@ const tools: Tool[] = [
     id: "crossword",
     name: "Crossword",
     description: "Solve crossword puzzles with clues",
-    icon: <Type className="h-8 w-8" />,
+    icon: <Type className="magic-tools-page__tile-icon" />,
     color: "from-blue-500 to-cyan-500",
     route: "/crossword",
     available: true,
@@ -100,7 +101,7 @@ const tools: Tool[] = [
     id: "wordsearch",
     name: "Word Search",
     description: "Find hidden words in the grid",
-    icon: <Search className="h-8 w-8" />,
+    icon: <Search className="magic-tools-page__tile-icon" />,
     color: "from-purple-500 to-pink-500",
     route: "/wordsearch",
     available: true,
@@ -109,7 +110,7 @@ const tools: Tool[] = [
     id: "mathpuzzle",
     name: "Math Puzzle",
     description: "Solve mathematical equations",
-    icon: <Calculator className="h-8 w-8" />,
+    icon: <Calculator className="magic-tools-page__tile-icon" />,
     color: "from-yellow-500 to-amber-500",
     route: "/mathpuzzle",
     available: true,
@@ -118,7 +119,7 @@ const tools: Tool[] = [
     id: "memorygame",
     name: "Memory Game",
     description: "Remember and repeat the sequence",
-    icon: <Brain className="h-8 w-8" />,
+    icon: <Brain className="magic-tools-page__tile-icon" />,
     color: "from-indigo-500 to-purple-500",
     route: "/memorygame",
     available: true,
@@ -127,7 +128,7 @@ const tools: Tool[] = [
     id: "minesweeper",
     name: "Minesweeper",
     description: "Reveal all cells without mines",
-    icon: <Bomb className="h-8 w-8" />,
+    icon: <Bomb className="magic-tools-page__tile-icon" />,
     color: "from-red-500 to-orange-500",
     route: "/minesweeper",
     available: true,
@@ -152,11 +153,11 @@ export function MagicToolsLayout() {
   };
 
   return (
-    <div className="min-h-screen p-6 sm:p-12">
-      <div className="max-w-7xl mx-auto space-y-12">
+    <div className="magic-tools-page">
+      <div className="magic-tools-page__inner">
         {/* Magic Header */}
         <MagicHeader
-          icon={<Boxes className="h-12 w-12" />}
+          icon={<Boxes className="magic-tools-page__header-icon" />}
           title="Tools"
           subtitle={
             user?.role === "admin" || user?.username === "dev"
@@ -167,29 +168,29 @@ export function MagicToolsLayout() {
 
         {/* Quick Access Magic Panel */}
         <MagicPanel elevation={2}>
-          <div className="space-y-6">
-            <div className="flex items-center gap-3">
-              <Package className="h-6 w-6 text-[var(--magic-accent)]" />
-              <h2 className="text-2xl font-bold text-[var(--magic-text)]">Quick Access</h2>
+          <div className="magic-tools-page__quick-access-body">
+            <div className="magic-tools-page__quick-access-header">
+              <Package className="magic-tools-page__quick-access-icon" />
+              <h2 className="magic-tools-page__quick-access-title">Quick Access</h2>
             </div>
-            <p className="text-base text-[var(--magic-text-muted)]">
+            <p className="magic-tools-page__quick-access-desc">
               Jump directly to your most-used tools
             </p>
-            <div className="flex flex-wrap gap-4">
+            <div className="magic-tools-page__quick-access-buttons">
               <MagicButton
                 variant="outline"
                 onClick={() => navigate("/inventory")}
-                className="flex-1 min-w-[220px]"
+                className="magic-tools-page__quick-btn"
               >
-                <Boxes className="mr-2 h-4 w-4" />
+                <Boxes className="magic-tools-page__btn-icon" />
                 Inventory Manager
               </MagicButton>
               <MagicButton
                 variant="outline"
                 onClick={() => navigate("/budget")}
-                className="flex-1 min-w-[220px]"
+                className="magic-tools-page__quick-btn"
               >
-                <Wallet className="mr-2 h-4 w-4" />
+                <Wallet className="magic-tools-page__btn-icon" />
                 Budget Manager
               </MagicButton>
             </div>
@@ -197,9 +198,9 @@ export function MagicToolsLayout() {
         </MagicPanel>
 
         {/* Tool Tiles Grid */}
-        <div className="space-y-8">
-          <h2 className="text-3xl font-bold text-[var(--magic-text)]">Available Tools</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="magic-tools-page__available-section">
+          <h2 className="magic-tools-page__available-title">Available Tools</h2>
+          <div className="magic-tools-page__tools-grid">
             {tools.map((tool) => (
               <MagicToolTile
                 key={tool.id}

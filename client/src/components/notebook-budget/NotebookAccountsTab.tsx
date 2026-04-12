@@ -1,7 +1,7 @@
+import "./NotebookAccountsTab.css";
 import type { TranslationKey } from "@/lib/i18n";
 import { TabsContent } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -48,12 +48,12 @@ export function NotebookAccountsTab({
   t,
 }: NotebookAccountsTabProps) {
   return (
-    <TabsContent value="accounts" className="space-y-4">
+    <TabsContent value="accounts" className="nb-accounts-tab">
       <NotebookPanel elevation={1}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+        <div className="nb-accounts-tab__header">
           <div>
-            <h2 className="text-2xl font-bold text-[var(--nb-ink)]">Accounts</h2>
-            <p className="text-sm text-[var(--nb-ink-muted)]">Manage your financial accounts</p>
+            <h2 className="nb-accounts-tab__title">Accounts</h2>
+            <p className="nb-accounts-tab__subtitle">Manage your financial accounts</p>
           </div>
           <Dialog open={accountDialogOpen} onOpenChange={setAccountDialogOpen}>
             <DialogTrigger asChild>
@@ -63,22 +63,22 @@ export function NotebookAccountsTab({
                   setAccountForm({ name: "", balance: 0 });
                 }}
               >
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="icon-xs" />
                 Add Account
               </NotebookButton>
             </DialogTrigger>
-            <DialogContent className="bg-[var(--nb-surface)] border-[var(--nb-border)]">
+            <DialogContent className="nb-accounts-tab__dialog">
               <DialogHeader>
-                <DialogTitle className="text-[var(--nb-ink)]">
+                <DialogTitle className="nb-accounts-tab__dialog-title">
                   {editingAccount ? t("budget.editAccount") : t("budget.createAccount")}
                 </DialogTitle>
-                <DialogDescription className="text-[var(--nb-ink-muted)]">
+                <DialogDescription className="nb-accounts-tab__dialog-desc">
                   {editingAccount ? t("budget.updateAccountInfo") : t("budget.addNewAccountDescription")}
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <Label htmlFor="account-name" className="text-[var(--nb-ink)]">Account Name *</Label>
+              <div className="nb-accounts-tab__dialog-form">
+                <div className="nb-accounts-tab__field">
+                  <Label htmlFor="account-name" className="nb-accounts-tab__field-label">Account Name *</Label>
                   <NotebookInput
                     id="account-name"
                     value={accountForm.name}
@@ -86,12 +86,12 @@ export function NotebookAccountsTab({
                     placeholder={t("budget.accountNamePlaceholder")}
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="account-balance" className="text-[var(--nb-ink)]">
+                <div className="nb-accounts-tab__field">
+                  <Label htmlFor="account-balance" className="nb-accounts-tab__field-label">
                     {editingAccount ? "Current Balance" : "Initial Balance"} *
                   </Label>
-                  <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--nb-ink-muted)]" />
+                  <div className="nb-accounts-tab__amount-wrapper">
+                    <DollarSign className="nb-accounts-tab__amount-icon" />
                     <NotebookInput
                       id="account-balance"
                       type="number"
@@ -101,13 +101,13 @@ export function NotebookAccountsTab({
                         setAccountForm({ ...accountForm, balance: parseFloat(e.target.value) || 0 })
                       }
                       placeholder="0.00"
-                      className="pl-9"
+                      className="nb-accounts-tab__amount-input"
                     />
                   </div>
                 </div>
                 <NotebookButton
                   onClick={editingAccount ? handleUpdateAccount : handleCreateAccount}
-                  className="w-full"
+                  className="nb-accounts-tab__submit-btn"
                   disabled={!accountForm.name.trim()}
                 >
                   {editingAccount
@@ -120,41 +120,41 @@ export function NotebookAccountsTab({
         </div>
 
         {accounts.length === 0 ? (
-          <div className="text-center py-12 space-y-3">
-            <Wallet className="h-12 w-12 mx-auto text-[var(--nb-ink-muted)]/50" />
-            <p className="font-medium text-[var(--nb-ink)]">No accounts yet</p>
-            <p className="text-sm text-[var(--nb-ink-muted)]">{t("budget.createFirstAccount")}</p>
+          <div className="nb-accounts-tab__empty">
+            <Wallet className="nb-accounts-tab__empty-icon" />
+            <p className="nb-accounts-tab__empty-title">No accounts yet</p>
+            <p className="nb-accounts-tab__empty-desc">{t("budget.createFirstAccount")}</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="nb-accounts-tab__list">
             {accounts.map((account) => {
               const accountTransactions = transactions.filter((tx) => tx.accountId === account.id);
               return (
                 <NotebookCard key={account.id} elevation={0} className="nb-pasted">
-                  <div className="p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1">
-                        <p className="font-semibold text-lg text-[var(--nb-ink)] mb-1">{account.name}</p>
+                  <div className="nb-accounts-tab__card-inner">
+                    <div className="nb-accounts-tab__card-row">
+                      <div className="nb-accounts-tab__card-body">
+                        <p className="nb-accounts-tab__account-name">{account.name}</p>
                         <p
-                          className="text-2xl font-bold mb-2"
+                          className="nb-accounts-tab__account-balance"
                           style={{ color: account.balance >= 0 ? "rgb(22 163 74)" : "rgb(220 38 38)" }}
                         >
                           {formatCurrency(account.balance)}
                         </p>
-                        <p className="text-xs text-[var(--nb-ink-muted)]">
+                        <p className="nb-accounts-tab__account-txcount">
                           {accountTransactions.length}{" "}
                           {accountTransactions.length === 1 ? "transaction" : "transactions"}
                         </p>
                       </div>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <NotebookButton variant="outline" className="h-8 w-8 p-0">
-                            <MoreVertical className="h-4 w-4" />
+                          <NotebookButton variant="outline" className="nb-accounts-tab__menu-btn">
+                            <MoreVertical className="icon-xs" />
                           </NotebookButton>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent
                           align="end"
-                          className="bg-[var(--nb-surface)] border-[var(--nb-border)]"
+                          className="nb-accounts-tab__menu-content"
                         >
                           <DropdownMenuItem
                             onClick={() => {
@@ -162,9 +162,9 @@ export function NotebookAccountsTab({
                               setAccountForm({ name: account.name, balance: account.balance });
                               setAccountDialogOpen(true);
                             }}
-                            className="text-[var(--nb-ink)]"
+                            className="nb-accounts-tab__edit-item"
                           >
-                            <Edit className="h-4 w-4 mr-2" />
+                            <Edit className="icon-xs" />
                             Edit
                           </DropdownMenuItem>
                           <DropdownMenuItem
@@ -172,9 +172,9 @@ export function NotebookAccountsTab({
                               setDeleteTarget({ type: "account", id: account.id, name: account.name });
                               setDeleteDialogOpen(true);
                             }}
-                            className="text-red-600"
+                            className="nb-accounts-tab__delete-item"
                           >
-                            <Trash2 className="h-4 w-4 mr-2" />
+                            <Trash2 className="icon-xs" />
                             Delete
                           </DropdownMenuItem>
                         </DropdownMenuContent>

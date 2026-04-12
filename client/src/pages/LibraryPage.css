@@ -1,0 +1,23 @@
+.library-page {
+  min-height: 100vh;
+  padding: 1rem;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+@media (min-width: 640px) {
+  .library-page {
+    padding: 2rem;
+  }
+}
+
+.library-page__inner {
+  max-width: 56rem; /* max-w-4xl */
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.library-page__back-btn {
+  gap: 0.5rem;
+  margin-left: -0.5rem;
+}

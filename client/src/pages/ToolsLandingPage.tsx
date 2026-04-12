@@ -1,3 +1,4 @@
+import "./ToolsLandingPage.css";
 import type { ReactNode } from "react";
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
@@ -5,15 +6,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { MagicToolsLayout } from "./components/MagicToolsLayout";
 import { NotebookToolsLayout } from "./components/NotebookToolsLayout";
 import { useFeaturePermissions } from "@/contexts/FeaturePermissionsContext";
 import { apiRequest } from "@/lib/queryClient";
 import type { FeaturePermissionType } from "@shared/schema";
-import { 
-  Package, 
+import {
+  Package,
   Boxes,
   Wallet,
   Calendar,
@@ -48,7 +48,7 @@ const tools: Tool[] = [
     id: "inventory",
     name: "Inventory Manager",
     description: "Manage your assets and track quantities",
-    icon: <Package className="h-8 w-8" />,
+    icon: <Package className="tools-landing__tool-icon-svg" />,
     color: "from-blue-500 to-cyan-500",
     route: "/inventory",
     available: true,
@@ -57,7 +57,7 @@ const tools: Tool[] = [
     id: "budget",
     name: "Budget Manager",
     description: "Track spending with categories, sub-categories, and visual charts",
-    icon: <Wallet className="h-8 w-8" />,
+    icon: <Wallet className="tools-landing__tool-icon-svg" />,
     color: "from-green-500 to-emerald-500",
     route: "/budget",
     available: true,
@@ -66,7 +66,7 @@ const tools: Tool[] = [
     id: "calendar",
     name: "Calendar",
     description: "Schedule events, manage appointments, and track important dates",
-    icon: <Calendar className="h-8 w-8" />,
+    icon: <Calendar className="tools-landing__tool-icon-svg" />,
     color: "from-purple-500 to-pink-500",
     route: "/calendar",
     available: true,
@@ -75,7 +75,7 @@ const tools: Tool[] = [
     id: "todo",
     name: "To-Do List",
     description: "Organize tasks, set priorities, and track your progress",
-    icon: <CheckSquare className="h-8 w-8" />,
+    icon: <CheckSquare className="tools-landing__tool-icon-svg" />,
     color: "from-orange-500 to-red-500",
     route: "/todo",
     available: true,
@@ -84,7 +84,7 @@ const tools: Tool[] = [
     id: "wordle",
     name: "Wordle",
     description: "Guess the hidden word in 6 tries",
-    icon: <Type className="h-8 w-8" />,
+    icon: <Type className="tools-landing__tool-icon-svg" />,
     color: "from-green-500 to-emerald-500",
     route: "/wordle",
     available: true,
@@ -93,7 +93,7 @@ const tools: Tool[] = [
     id: "sudoku",
     name: "Sudoku",
     description: "Fill the 9x9 grid with numbers 1-9",
-    icon: <Grid3x3 className="h-8 w-8" />,
+    icon: <Grid3x3 className="tools-landing__tool-icon-svg" />,
     color: "from-orange-500 to-red-500",
     route: "/sudoku",
     available: true,
@@ -102,7 +102,7 @@ const tools: Tool[] = [
     id: "crossword",
     name: "Crossword",
     description: "Solve crossword puzzles with clues",
-    icon: <Type className="h-8 w-8" />,
+    icon: <Type className="tools-landing__tool-icon-svg" />,
     color: "from-blue-500 to-cyan-500",
     route: "/crossword",
     available: true,
@@ -111,7 +111,7 @@ const tools: Tool[] = [
     id: "wordsearch",
     name: "Word Search",
     description: "Find hidden words in the grid",
-    icon: <Search className="h-8 w-8" />,
+    icon: <Search className="tools-landing__tool-icon-svg" />,
     color: "from-purple-500 to-pink-500",
     route: "/wordsearch",
     available: true,
@@ -120,7 +120,7 @@ const tools: Tool[] = [
     id: "mathpuzzle",
     name: "Math Puzzle",
     description: "Solve mathematical equations",
-    icon: <Calculator className="h-8 w-8" />,
+    icon: <Calculator className="tools-landing__tool-icon-svg" />,
     color: "from-yellow-500 to-amber-500",
     route: "/mathpuzzle",
     available: true,
@@ -129,7 +129,7 @@ const tools: Tool[] = [
     id: "memorygame",
     name: "Memory Game",
     description: "Remember and repeat the sequence",
-    icon: <Brain className="h-8 w-8" />,
+    icon: <Brain className="tools-landing__tool-icon-svg" />,
     color: "from-indigo-500 to-purple-500",
     route: "/memorygame",
     available: true,
@@ -138,7 +138,7 @@ const tools: Tool[] = [
     id: "minesweeper",
     name: "Minesweeper",
     description: "Reveal all cells without mines",
-    icon: <Bomb className="h-8 w-8" />,
+    icon: <Bomb className="tools-landing__tool-icon-svg" />,
     color: "from-red-500 to-orange-500",
     route: "/minesweeper",
     available: true,
@@ -147,12 +147,24 @@ const tools: Tool[] = [
     id: "library",
     name: "Library",
     description: "Your library",
-    icon: <BookOpen className="h-8 w-8" />,
+    icon: <BookOpen className="tools-landing__tool-icon-svg" />,
     color: "from-slate-500 to-slate-700",
     route: "/library",
     available: true,
   },
 ];
+
+/** Map tool color strings to actual CSS gradient values */
+const colorGradientMap: Record<string, string> = {
+  "from-blue-500 to-cyan-500": "linear-gradient(to bottom right, #3b82f6, #06b6d4)",
+  "from-green-500 to-emerald-500": "linear-gradient(to bottom right, #22c55e, #10b981)",
+  "from-purple-500 to-pink-500": "linear-gradient(to bottom right, #a855f7, #ec4899)",
+  "from-orange-500 to-red-500": "linear-gradient(to bottom right, #f97316, #ef4444)",
+  "from-yellow-500 to-amber-500": "linear-gradient(to bottom right, #eab308, #f59e0b)",
+  "from-indigo-500 to-purple-500": "linear-gradient(to bottom right, #6366f1, #a855f7)",
+  "from-red-500 to-orange-500": "linear-gradient(to bottom right, #ef4444, #f97316)",
+  "from-slate-500 to-slate-700": "linear-gradient(to bottom right, #64748b, #334155)",
+};
 
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
@@ -262,28 +274,28 @@ export default function ToolsLandingPage() {
 
   // Default UI
   return (
-    <div className="min-h-screen p-4 sm:p-8 font-sans bg-background text-foreground">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="tools-landing">
+      <div className="tools-landing__inner">
         {/* Header */}
-        <header className="text-center space-y-4">
-          <div className="flex items-center justify-center gap-3">
-            <Boxes className="h-10 w-10 text-primary" />
-            <h1 className="text-5xl font-display font-bold text-foreground tracking-tight">
+        <header className="tools-landing__header">
+          <div className="tools-landing__header-row">
+            <Boxes className="tools-landing__header-icon tools-landing__icon-header" />
+            <h1 className="tools-landing__title">
               Tools
             </h1>
           </div>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            {user?.role === "admin" || user?.username === "dev" 
-              ? "Development tools and user features" 
+          <p className="tools-landing__subtitle">
+            {user?.role === "admin" || user?.username === "dev"
+              ? "Development tools and user features"
               : "Available tools and features"}
           </p>
         </header>
 
         {/* Quick Access Section */}
-        <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+        <Card className="tools-landing__qa-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Package className="h-5 w-5 text-primary" />
+            <CardTitle className="tools-landing__qa-title">
+              <Package className="tools-landing__qa-title-icon tools-landing__icon-sm" />
               Quick Access
             </CardTitle>
             <CardDescription>
@@ -292,32 +304,32 @@ export default function ToolsLandingPage() {
           </CardHeader>
           <CardContent>
             {quickAccessTools.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="tools-landing__qa-empty">
                 No tools in Quick Access. Use the star on any available tool below to add it here.
               </p>
             ) : (
-              <div className="flex flex-wrap gap-3">
+              <div className="tools-landing__qa-list">
                 {quickAccessTools.map((tool) => (
-                  <div key={tool.id} className="relative group/qa">
+                  <div key={tool.id} className="tools-landing__qa-item">
                     <Button
                       variant="outline"
                       onClick={() => navigate(tool.route)}
-                      className="flex-1 min-w-[200px] pr-9"
+                      className="tools-landing__qa-btn"
                     >
-                      <span className="[&_svg]:h-4 [&_svg]:w-4 mr-2">{tool.icon}</span>
+                      <span className="tools-landing__qa-btn-icon">{tool.icon}</span>
                       <span>{tool.name}</span>
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 opacity-0 group-hover/qa:opacity-100 hover:bg-destructive/10 hover:text-destructive"
+                      className="tools-landing__qa-remove"
                       title="Remove from Quick Access"
                       onClick={(e) => {
                         e.stopPropagation();
                         removeFromQuickAccess(tool.id);
                       }}
                     >
-                      <X className="h-4 w-4" />
+                      <X className="tools-landing__icon-xs" />
                     </Button>
                   </div>
                 ))}
@@ -327,49 +339,40 @@ export default function ToolsLandingPage() {
         </Card>
 
         {/* Available Tools Section */}
-        <div className="space-y-4">
-          <h2 className="text-2xl font-semibold text-foreground">Available Tools</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="tools-landing__section">
+          <h2 className="tools-landing__section-title">Available Tools</h2>
+          <div className="tools-landing__grid">
             {visibleTools.map((tool) => (
               <Card
                 key={tool.id}
-                className={cn(
-                  "relative overflow-hidden border-2 transition-all duration-300 cursor-pointer",
-                  tool.available 
-                    ? "hover:border-primary/50 hover:shadow-xl hover:shadow-primary/20" 
-                    : "opacity-60 cursor-not-allowed"
-                )}
+                className={`tools-landing__tool-card ${tool.available ? "tools-landing__tool-card--available" : "tools-landing__tool-card--unavailable"}`}
                 onClick={() => handleToolClick(tool)}
               >
-                {/* Gradient Background */}
+                {/* Gradient Background overlay (decorative, shown on hover via JS-free CSS) */}
                 <div
-                  className={`
-                    absolute inset-0 bg-gradient-to-br ${tool.color} opacity-0 transition-opacity duration-300
-                    ${tool.available ? "group-hover:opacity-10" : ""}
-                  `}
+                  className="tools-landing__tool-card-overlay"
+                  style={{ background: colorGradientMap[tool.color] || "transparent" }}
                 />
-                
+
                 <CardHeader>
                   <div
-                    className={`
-                      w-16 h-16 rounded-2xl bg-gradient-to-br ${tool.color} 
-                      flex items-center justify-center text-white shadow-lg
-                    `}
+                    className="tools-landing__tool-icon"
+                    style={{ background: colorGradientMap[tool.color] || "linear-gradient(to bottom right, hsl(var(--primary)), hsl(var(--primary)))" }}
                   >
                     {tool.icon}
                   </div>
                 </CardHeader>
-                
+
                 <CardContent>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <CardTitle className="text-xl font-bold">{tool.name}</CardTitle>
-                      <div className="flex items-center gap-1 shrink-0">
+                  <div className="tools-landing__tool-meta">
+                    <div className="tools-landing__tool-name-row">
+                      <CardTitle className="tools-landing__tool-name">{tool.name}</CardTitle>
+                      <div className="tools-landing__tool-actions">
                         {tool.available && (
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8"
+                            className="tools-landing__star-btn"
                             title={quickAccessIds.includes(tool.id) ? "Remove from Quick Access" : "Add to Quick Access"}
                             onClick={(e) => {
                               e.stopPropagation();
@@ -381,20 +384,20 @@ export default function ToolsLandingPage() {
                             }}
                           >
                             {quickAccessIds.includes(tool.id) ? (
-                              <Star className="h-4 w-4 fill-primary text-primary" />
+                              <Star className="tools-landing__icon-xs" style={{ fill: "hsl(var(--primary))", color: "hsl(var(--primary))" }} />
                             ) : (
-                              <Plus className="h-4 w-4 text-muted-foreground" />
+                              <Plus className="tools-landing__icon-xs" style={{ color: "hsl(var(--muted-foreground))" }} />
                             )}
                           </Button>
                         )}
                         {!tool.available && (
-                          <span className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">
+                          <span className="tools-landing__coming-soon">
                             Coming Soon
                           </span>
                         )}
                       </div>
                     </div>
-                    <CardDescription className="text-base">
+                    <CardDescription style={{ fontSize: "1rem" }}>
                       {tool.description}
                     </CardDescription>
                   </div>

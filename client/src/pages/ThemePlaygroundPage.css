@@ -1,0 +1,85 @@
+.theme-playground {
+  min-height: 100vh;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.theme-playground__inner {
+  max-width: 80rem; /* max-w-7xl */
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* Header card */
+.theme-playground__header {
+  padding: 1.5rem;
+  border-radius: 1rem; /* rounded-2xl */
+  border: 1px solid hsl(var(--border));
+  background-color: hsl(var(--card));
+}
+
+.theme-playground__header-title {
+  font-size: 2.25rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.theme-playground__header-subtitle {
+  color: hsl(var(--muted-foreground));
+}
+
+.theme-playground__controls {
+  margin-top: 1.5rem;
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.theme-playground__control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.theme-playground__select-trigger {
+  width: 12rem; /* w-48 */
+}
+
+.theme-playground__theme-btns {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Preview grid */
+.theme-playground__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .theme-playground__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Inside CardContent */
+.theme-playground__card-badges {
+  margin-top: 1rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.theme-playground__card-buttons {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.theme-playground__stack-lg { display: flex; flex-direction: column; gap: 1rem; }
+.theme-playground__stack-sm { display: flex; flex-direction: column; gap: 0.5rem; }

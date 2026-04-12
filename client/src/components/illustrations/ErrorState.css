@@ -1,0 +1,60 @@
+/* ErrorState.css */
+
+.error-state-full {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem;
+  text-align: center;
+  /* texture-paper is a custom utility class — preserved */
+  border-radius: 1rem;
+  border: 1px solid hsl(var(--destructive) / 0.2);
+}
+
+/* Blob decorations */
+.error-state-full__blob-left {
+  position: absolute;
+  left: -5rem;
+  top: -5rem;
+}
+
+.error-state-full__blob-right {
+  position: absolute;
+  right: -4rem;
+  bottom: -4rem;
+}
+
+/* Icon wrapper */
+.error-state-full__icon {
+  position: relative;
+  margin-bottom: 1.5rem;
+  color: hsl(var(--destructive));
+}
+
+/* Title */
+.error-state-full__title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: hsl(var(--destructive));
+}
+
+/* Description */
+.error-state-full__description {
+  font-size: 0.875rem;
+  color: hsl(var(--muted-foreground));
+  max-width: 28rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Retry button */
+.error-state-full__retry-btn {
+  border-color: hsl(var(--destructive) / 0.2);
+}
+
+.error-state-full__retry-btn:hover {
+  border-color: hsl(var(--destructive) / 0.4);
+  background-color: hsl(var(--destructive) / 0.05);
+}

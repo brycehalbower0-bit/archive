@@ -1,0 +1,297 @@
+/* SettingsPanel.css */
+
+.settings-panel__content {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.settings-panel__section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.settings-panel__section-heading {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: hsl(var(--muted-foreground));
+}
+
+.settings-panel__section-heading--with-icon {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.settings-panel__section-desc {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--muted-foreground));
+}
+
+/* Account row */
+.settings-panel__account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem;
+  background-color: hsl(var(--muted) / 0.3);
+  border-radius: var(--radius);
+}
+
+.settings-panel__account-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.settings-panel__avatar {
+  height: 2.5rem;
+  width: 2.5rem;
+  border-radius: 9999px;
+  background-color: hsl(var(--primary) / 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.settings-panel__avatar-icon {
+  height: 1.25rem;
+  width: 1.25rem;
+  color: hsl(var(--primary));
+}
+
+.settings-panel__username {
+  font-weight: 500;
+}
+
+.settings-panel__logged-in-label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--muted-foreground));
+}
+
+/* Theme buttons */
+.settings-panel__theme-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.settings-panel__theme-btn {
+  flex: 1;
+}
+
+/* Field group */
+.settings-panel__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Toggle row */
+.settings-panel__toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings-panel__toggle-label-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.settings-panel__toggle-sub {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--muted-foreground));
+}
+
+/* Border-top section (notebook options, theme inspector) */
+.settings-panel__subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid hsl(var(--border));
+}
+
+.settings-panel__subsection-heading {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+}
+
+/* Custom colors */
+.settings-panel__color-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.settings-panel__color-input-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.settings-panel__color-swatch {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid hsl(var(--border));
+  flex-shrink: 0;
+}
+
+.settings-panel__color-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.settings-panel__color-apply-btn {
+  flex: 1;
+}
+
+/* Import/export button rows */
+.settings-panel__io-btn-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.settings-panel__io-btn {
+  flex: 1;
+}
+
+/* Budget import merge row */
+.settings-panel__merge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  border: 1px solid hsl(var(--border));
+}
+
+.settings-panel__full-width-btn {
+  width: 100%;
+}
+
+/* Game hint toggle row */
+.settings-panel__game-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem;
+  border-radius: var(--radius);
+  border: 1px solid hsl(var(--border) / 0.5);
+  transition: background-color 150ms;
+}
+
+.settings-panel__game-toggle-row:hover {
+  background-color: hsl(var(--muted) / 0.3);
+}
+
+.settings-panel__game-toggle-label {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  cursor: pointer;
+  flex: 1;
+}
+
+/* Games global hint row */
+.settings-panel__global-hint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  border: 1px solid hsl(var(--border));
+}
+
+/* Help box */
+.settings-panel__help-box {
+  padding: 1rem;
+  background-color: hsl(var(--muted) / 0.3);
+  border-radius: var(--radius);
+  border: 1px solid hsl(var(--border));
+}
+
+.settings-panel__help-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.settings-panel__help-icon-wrap {
+  height: 2.5rem;
+  width: 2.5rem;
+  border-radius: 9999px;
+  background-color: hsl(var(--primary) / 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.settings-panel__help-icon {
+  height: 1.25rem;
+  width: 1.25rem;
+  color: hsl(var(--primary));
+}
+
+.settings-panel__help-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.settings-panel__help-title {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+
+.settings-panel__help-desc {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.settings-panel__help-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: hsl(var(--primary));
+  text-decoration: none;
+  transition: color 150ms;
+}
+
+.settings-panel__help-link:hover {
+  text-decoration: underline;
+}
+
+/* Reset button */
+.settings-panel__reset-wrap {
+  padding-top: 0.5rem;
+}
+
+.settings-panel__reset-btn {
+  width: 100%;
+}
+
+/* Shield icon label */
+.settings-panel__shield-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.settings-panel__color-input-row { display: flex; gap: 0.5rem; }

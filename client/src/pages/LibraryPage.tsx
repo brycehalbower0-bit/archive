@@ -1,20 +1,21 @@
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
+import "./LibraryPage.css";
 
 export default function LibraryPage() {
   const [, navigate] = useLocation();
 
   return (
-    <div className="min-h-screen p-4 sm:p-8 bg-background text-foreground">
-      <div className="max-w-4xl mx-auto">
+    <div className="library-page">
+      <div className="library-page__inner">
         <Button
           variant="ghost"
           size="sm"
-          className="gap-2 -ml-2"
+          className="library-page__back-btn"
           onClick={() => navigate("/")}
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="icon-xs" />
           Back
         </Button>
       </div>

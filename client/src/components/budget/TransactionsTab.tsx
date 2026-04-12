@@ -1,3 +1,4 @@
+import "./TransactionsTab.css";
 import type { TranslationKey } from "@/lib/i18n";
 import { TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -111,15 +112,15 @@ export function TransactionsTab({
   t,
 }: TransactionsTabProps) {
   return (
-    <TabsContent value="transactions" className="space-y-4">
+    <TabsContent value="transactions" className="transactions-tab-content">
       <Card>
-        <CardHeader className="pb-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
+        <CardHeader className="transactions-card-header">
+          <div className="transactions-header-row">
+            <div className="transactions-title-group">
               <CardTitle>Transactions</CardTitle>
               <CardDescription>Track income and expenses</CardDescription>
             </div>
-            <div className="flex gap-2">
+            <div className="transactions-header-actions">
               <Dialog
                 open={transactionDialogOpen}
                 onOpenChange={(open) => {
@@ -155,14 +156,14 @@ export function TransactionsTab({
                         date: new Date().toISOString().split("T")[0],
                       });
                     }}
-                    className="w-full sm:w-auto"
+                    className="transactions-add-btn"
                   >
-                    <Plus className="h-4 w-4 mr-2" />
-                    <span className="hidden sm:inline">{t("budget.addTransaction")}</span>
-                    <span className="sm:hidden">{t("budget.add")}</span>
+                    <Plus className="transactions-add-btn-icon" />
+                    <span className="transactions-add-btn-label-full">{t("budget.addTransaction")}</span>
+                    <span className="transactions-add-btn-label-short">{t("budget.add")}</span>
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+                <DialogContent className="transactions-dialog-content">
                   <DialogHeader>
                     <DialogTitle>
                       {editingTransaction ? t("budget.editTransaction") : t("budget.createTransaction")}
@@ -173,12 +174,12 @@ export function TransactionsTab({
                         : t("budget.recordNewTransaction")}
                     </DialogDescription>
                   </DialogHeader>
-                  <div className="space-y-4 py-4">
+                  <div className="transactions-dialog-fields">
                     {/* Transaction Type Toggle */}
                     {!editingTransaction && (
-                      <div className="space-y-2">
+                      <div className="transactions-field-group">
                         <Label>Transaction Type</Label>
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="transactions-type-grid">
                           <Button
                             type="button"
                             variant={transactionType === "expense" ? "default" : "outline"}
@@ -197,9 +198,9 @@ export function TransactionsTab({
                                 }
                               }
                             }}
-                            className="flex items-center gap-2"
+                            className="transactions-type-btn"
                           >
-                            <ArrowDownRight className="h-4 w-4 text-destructive" />
+                            <ArrowDownRight className="transactions-type-icon--expense" />
                             Expense
                           </Button>
                           <Button
@@ -213,16 +214,16 @@ export function TransactionsTab({
                                 subCategoryId: null,
                               });
                             }}
-                            className="flex items-center gap-2"
+                            className="transactions-type-btn"
                           >
-                            <ArrowUpRight className="h-4 w-4 text-green-600" />
+                            <ArrowUpRight className="transactions-type-icon--income" />
                             Income
                           </Button>
                         </div>
                       </div>
                     )}
 
-                    <div className="space-y-2">
+                    <div className="transactions-field-group">
                       <Label htmlFor="transaction-account">Account *</Label>
                       <Select
                         value={transactionForm.accountId > 0 ? transactionForm.accountId.toString() : "none"}
@@ -247,14 +248,14 @@ export function TransactionsTab({
                         </SelectContent>
                       </Select>
                       {accounts.length === 0 && (
-                        <p className="text-xs text-muted-foreground">{t("budget.createAccountFirst")}</p>
+                        <p className="transactions-hint-text">{t("budget.createAccountFirst")}</p>
                       )}
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="transactions-field-group">
                       <Label htmlFor="transaction-amount">Amount *</Label>
-                      <div className="relative">
-                        <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <div className="transactions-amount-wrapper">
+                        <DollarSign className="transactions-amount-icon" />
                         <Input
                           id="transaction-amount"
                           type="number"
@@ -268,17 +269,17 @@ export function TransactionsTab({
                             })
                           }
                           placeholder={t("budget.amountPlaceholder")}
-                          className="pl-9"
+                          className="transactions-amount-input"
                         />
                       </div>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="transactions-hint-text">
                         {transactionType === "expense"
                           ? "This will be recorded as an expense (negative)"
                           : "This will be recorded as income (positive)"}
                       </p>
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="transactions-field-group">
                       <Label htmlFor="transaction-description">Description *</Label>
                       <Input
                         id="transaction-description"
@@ -290,7 +291,7 @@ export function TransactionsTab({
                       />
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="transactions-field-group">
                       <Label htmlFor="transaction-category">Category</Label>
                       <Select
                         value={transactionForm.categoryId?.toString() || "none"}
@@ -319,7 +320,7 @@ export function TransactionsTab({
                     </div>
 
                     {transactionForm.categoryId && (
-                      <div className="space-y-2">
+                      <div className="transactions-field-group">
                         <Label htmlFor="transaction-subcategory">Sub-Category</Label>
                         <Select
                           value={transactionForm.subCategoryId?.toString() || "none"}
@@ -345,7 +346,7 @@ export function TransactionsTab({
                       </div>
                     )}
 
-                    <div className="space-y-2">
+                    <div className="transactions-field-group">
                       <Label htmlFor="transaction-date">Date *</Label>
                       <Input
                         id="transaction-date"
@@ -357,14 +358,14 @@ export function TransactionsTab({
 
                     {/* Tags - Only for income transactions */}
                     {transactionType === "income" && (
-                      <div className="space-y-2">
+                      <div className="transactions-field-group">
                         <Label htmlFor="transaction-tags">Tags</Label>
-                        <div className="flex flex-wrap gap-2 mb-2">
+                        <div className="transactions-tags-wrap">
                           {transactionForm.tags.map((tag) => (
                             <Badge
                               key={tag}
                               variant="secondary"
-                              className="cursor-pointer hover:bg-destructive/20 hover:border-destructive/50 hover:text-destructive transition-colors"
+                              className="transactions-tag-badge"
                               onClick={() => {
                                 setTransactionForm({
                                   ...transactionForm,
@@ -373,11 +374,11 @@ export function TransactionsTab({
                               }}
                             >
                               {tag}
-                              <X className="ml-1 h-3 w-3" />
+                              <X className="transactions-tag-x" />
                             </Badge>
                           ))}
                         </div>
-                        <div className="flex gap-2">
+                        <div className="transactions-tags-input-row">
                           <Input
                             id="transaction-tags"
                             placeholder="Type tag and press Enter, or select from existing"
@@ -400,10 +401,10 @@ export function TransactionsTab({
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="outline" size="sm">
-                                  <Plus className="h-4 w-4" />
+                                  <Plus className="transactions-add-btn-icon" />
                                 </Button>
                               </DropdownMenuTrigger>
-                              <DropdownMenuContent align="start" className="max-h-48 overflow-y-auto">
+                              <DropdownMenuContent align="start" className="transactions-tags-dropdown-content">
                                 {allIncomeTags
                                   .filter((t) => !transactionForm.tags.includes(t))
                                   .map((tag) => (
@@ -428,7 +429,7 @@ export function TransactionsTab({
 
                     <Button
                       onClick={editingTransaction ? handleUpdateTransaction : handleCreateTransaction}
-                      className="w-full"
+                      className="transactions-submit-btn"
                       disabled={
                         !transactionForm.description ||
                         !transactionForm.accountId ||
@@ -447,22 +448,22 @@ export function TransactionsTab({
         </CardHeader>
         <CardContent>
           {/* Filters */}
-          <div className="space-y-3 mb-4">
-            <div className="flex flex-col sm:flex-row gap-2">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <div className="transactions-filters">
+            <div className="transactions-filter-row">
+              <div className="transactions-search-wrapper">
+                <Search className="transactions-search-icon" />
                 <Input
                   placeholder={t("budget.searchTransactions")}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9"
+                  className="transactions-search-input"
                 />
               </div>
               <Select
                 value={filterAccountId?.toString() || "all"}
                 onValueChange={(v) => setFilterAccountId(v === "all" ? null : parseInt(v))}
               >
-                <SelectTrigger className="w-full sm:w-[180px]">
+                <SelectTrigger className="transactions-filter-select--account">
                   <SelectValue placeholder={t("budget.allAccounts")} />
                 </SelectTrigger>
                 <SelectContent>
@@ -478,7 +479,7 @@ export function TransactionsTab({
                 value={filterCategoryId?.toString() || "all"}
                 onValueChange={(v) => setFilterCategoryId(v === "all" ? null : parseInt(v))}
               >
-                <SelectTrigger className="w-full sm:w-[180px]">
+                <SelectTrigger className="transactions-filter-select--category">
                   <SelectValue placeholder={t("budget.filter.allCategories")} />
                 </SelectTrigger>
                 <SelectContent>
@@ -494,7 +495,7 @@ export function TransactionsTab({
                 value={dateRange}
                 onValueChange={(v: "week" | "month" | "year" | "all") => setDateRange(v)}
               >
-                <SelectTrigger className="w-full sm:w-[140px]">
+                <SelectTrigger className="transactions-filter-select--date">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -505,8 +506,8 @@ export function TransactionsTab({
                 </SelectContent>
               </Select>
               {(searchQuery || filterAccountId || filterCategoryId || dateRange !== "month") && (
-                <Button variant="outline" size="sm" onClick={resetFilters} className="w-full sm:w-auto">
-                  <X className="h-4 w-4 mr-2" />
+                <Button variant="outline" size="sm" onClick={resetFilters} className="transactions-clear-btn">
+                  <X className="transactions-clear-icon" />
                   Clear
                 </Button>
               )}
@@ -515,16 +516,16 @@ export function TransactionsTab({
 
           {/* Transactions List/Table */}
           {filteredTransactions.length === 0 ? (
-            <div className="text-center py-12 space-y-2">
-              <Wallet className="h-12 w-12 mx-auto text-muted-foreground/50" />
-              <p className="text-muted-foreground">
+            <div className="transactions-empty">
+              <Wallet className="transactions-empty-icon" />
+              <p className="transactions-empty-text">
                 {transactions.length === 0
                   ? t("budget.noTransactionsYet")
                   : "No transactions match your filters."}
               </p>
             </div>
           ) : isMobile ? (
-            <div className="space-y-3">
+            <div className="transactions-mobile-list">
               {filteredTransactions.map((transaction) => {
                 const account = accounts.find((a) => a.id === transaction.accountId);
                 const category = categories.find((c) => c.id === transaction.categoryId);
@@ -534,19 +535,19 @@ export function TransactionsTab({
                 const isIncome = transaction.amount > 0;
 
                 return (
-                  <Card key={transaction.id} className="overflow-hidden">
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-2">
+                  <Card key={transaction.id} className="transactions-mobile-card">
+                    <CardContent className="transactions-mobile-card-inner">
+                      <div className="transactions-mobile-card-row">
+                        <div className="transactions-mobile-card-body">
+                          <div className="transactions-mobile-card-title-row">
                             {isIncome ? (
-                              <ArrowUpRight className="h-4 w-4 text-green-600 flex-shrink-0" />
+                              <ArrowUpRight className="transactions-icon--income" />
                             ) : (
-                              <ArrowDownRight className="h-4 w-4 text-red-600 flex-shrink-0" />
+                              <ArrowDownRight className="transactions-icon--expense" />
                             )}
-                            <p className="font-semibold truncate">{transaction.description}</p>
+                            <p className="transactions-mobile-desc">{transaction.description}</p>
                           </div>
-                          <div className="space-y-1 text-sm text-muted-foreground">
+                          <div className="transactions-mobile-meta">
                             <p>{account?.name || "Unknown Account"}</p>
                             <p>
                               {new Date(transaction.date).toLocaleDateString("en-US", {
@@ -556,21 +557,21 @@ export function TransactionsTab({
                               })}
                             </p>
                             {category && (
-                              <div className="flex gap-1 flex-wrap">
-                                <Badge variant="outline" className="text-xs">
+                              <div className="transactions-badge-group">
+                                <Badge variant="outline" className="transactions-badge-xs">
                                   {category.name}
                                 </Badge>
                                 {subCategory && (
-                                  <Badge variant="secondary" className="text-xs">
+                                  <Badge variant="secondary" className="transactions-badge-xs">
                                     {subCategory.name}
                                   </Badge>
                                 )}
                               </div>
                             )}
                             {isIncome && transaction.tags && transaction.tags.length > 0 && (
-                              <div className="flex gap-1 flex-wrap mt-1">
+                              <div className="transactions-tags-group">
                                 {transaction.tags.map((tag) => (
-                                  <Badge key={tag} variant="secondary" className="text-xs">
+                                  <Badge key={tag} variant="secondary" className="transactions-badge-xs">
                                     {tag}
                                   </Badge>
                                 ))}
@@ -578,15 +579,15 @@ export function TransactionsTab({
                             )}
                           </div>
                         </div>
-                        <div className="flex flex-col items-end gap-2">
-                          <p className={`text-lg font-bold ${isIncome ? "text-green-600" : "text-red-600"}`}>
+                        <div className="transactions-mobile-amount-col">
+                          <p className={isIncome ? "transactions-amount--income" : "transactions-amount--expense"}>
                             {isIncome ? "+" : "-"}
                             {formatCurrency(Math.abs(transaction.amount))}
                           </p>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="sm">
-                                <MoreVertical className="h-4 w-4" />
+                                <MoreVertical className="transactions-add-btn-icon" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
@@ -607,7 +608,7 @@ export function TransactionsTab({
                                   setTransactionDialogOpen(true);
                                 }}
                               >
-                                <Edit className="h-4 w-4 mr-2" />
+                                <Edit className="transactions-add-btn-icon" />
                                 Edit
                               </DropdownMenuItem>
                               <DropdownMenuItem
@@ -619,9 +620,9 @@ export function TransactionsTab({
                                   });
                                   setDeleteDialogOpen(true);
                                 }}
-                                className="text-red-600"
+                                className="transactions-dropdown-delete"
                               >
-                                <Trash2 className="h-4 w-4 mr-2" />
+                                <Trash2 className="transactions-add-btn-icon" />
                                 Delete
                               </DropdownMenuItem>
                             </DropdownMenuContent>
@@ -634,7 +635,7 @@ export function TransactionsTab({
               })}
             </div>
           ) : (
-            <div className="rounded-md border">
+            <div className="transactions-table-wrapper">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -642,8 +643,8 @@ export function TransactionsTab({
                     <TableHead>Account</TableHead>
                     <TableHead>Description</TableHead>
                     <TableHead>Category</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="transactions-table-head-right">Amount</TableHead>
+                    <TableHead className="transactions-table-head-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -657,7 +658,7 @@ export function TransactionsTab({
 
                     return (
                       <TableRow key={transaction.id}>
-                        <TableCell className="font-medium">
+                        <TableCell className="transactions-table-cell-date">
                           {new Date(transaction.date).toLocaleDateString("en-US", {
                             month: "short",
                             day: "numeric",
@@ -666,21 +667,21 @@ export function TransactionsTab({
                         <TableCell>{account?.name || "Unknown"}</TableCell>
                         <TableCell>{transaction.description}</TableCell>
                         <TableCell>
-                          <div className="space-y-1">
+                          <div className="transactions-category-cell">
                             {category ? (
-                              <div className="flex gap-1">
+                              <div className="transactions-category-badges">
                                 <Badge variant="outline">{category.name}</Badge>
                                 {subCategory && (
                                   <Badge variant="secondary">{subCategory.name}</Badge>
                                 )}
                               </div>
                             ) : (
-                              <span className="text-muted-foreground text-sm">Uncategorized</span>
+                              <span className="transactions-table-uncategorized">Uncategorized</span>
                             )}
                             {isIncome && transaction.tags && transaction.tags.length > 0 && (
-                              <div className="flex gap-1 flex-wrap">
+                              <div className="transactions-badge-group">
                                 {transaction.tags.map((tag) => (
-                                  <Badge key={tag} variant="secondary" className="text-xs">
+                                  <Badge key={tag} variant="secondary" className="transactions-badge-xs">
                                     {tag}
                                   </Badge>
                                 ))}
@@ -688,20 +689,18 @@ export function TransactionsTab({
                             )}
                           </div>
                         </TableCell>
-                        <TableCell
-                          className={`text-right font-semibold ${isIncome ? "text-green-600" : "text-red-600"}`}
-                        >
-                          <div className="flex items-center justify-end gap-1">
+                        <TableCell className={isIncome ? "transactions-table-amount-cell--income" : "transactions-table-amount-cell--expense"}>
+                          <div className="transactions-table-amount-inner">
                             {isIncome ? (
-                              <ArrowUpRight className="h-3 w-3" />
+                              <ArrowUpRight className="transactions-table-amount-icon" />
                             ) : (
-                              <ArrowDownRight className="h-3 w-3" />
+                              <ArrowDownRight className="transactions-table-amount-icon" />
                             )}
                             {formatCurrency(Math.abs(transaction.amount))}
                           </div>
                         </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-1">
+                        <TableCell className="transactions-table-actions-cell">
+                          <div className="transactions-table-actions-inner">
                             <Button
                               variant="ghost"
                               size="sm"
@@ -721,7 +720,7 @@ export function TransactionsTab({
                                 setTransactionDialogOpen(true);
                               }}
                             >
-                              <Edit className="h-4 w-4" />
+                              <Edit className="transactions-add-btn-icon" />
                             </Button>
                             <Button
                               variant="ghost"
@@ -735,7 +734,7 @@ export function TransactionsTab({
                                 setDeleteDialogOpen(true);
                               }}
                             >
-                              <Trash2 className="h-4 w-4 text-red-600" />
+                              <Trash2 className="transactions-table-delete-icon" />
                             </Button>
                           </div>
                         </TableCell>
@@ -748,7 +747,7 @@ export function TransactionsTab({
           )}
 
           {filteredTransactions.length > 0 && (
-            <div className="mt-4 text-sm text-muted-foreground text-center">
+            <div className="transactions-footer-count">
               Showing {filteredTransactions.length} of {transactions.length} transactions
             </div>
           )}

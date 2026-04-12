@@ -9,7 +9,7 @@ interface NotebookPanelProps {
 
 export function NotebookPanel({ className, elevation = 2, children }: NotebookPanelProps) {
   return (
-    <div className={cn("nb-paper nb-paper-wavy", `nb-elev-${elevation}`, "p-8", className)}>
+    <div className={cn("nb-paper nb-paper-wavy", `nb-elev-${elevation}`, "nb-panel", className)}>
       {children}
     </div>
   );

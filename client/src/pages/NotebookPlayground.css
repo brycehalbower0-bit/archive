@@ -1,0 +1,183 @@
+.notebook-playground {
+  min-height: 100vh;
+  padding: 2rem;
+}
+
+.notebook-playground__inner {
+  max-width: 72rem; /* max-w-6xl */
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3rem; /* space-y-12 */
+}
+
+/* Header */
+.notebook-playground__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.notebook-playground__header-title {
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: var(--nb-ink);
+  margin-bottom: 0.5rem;
+}
+
+.notebook-playground__header-subtitle {
+  color: var(--nb-ink-muted);
+}
+
+/* Section headings */
+.notebook-playground__section-title-2xl {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--nb-ink);
+  margin-bottom: 1rem;
+}
+
+.notebook-playground__section-title-3xl {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: var(--nb-ink);
+}
+
+.notebook-playground__section-description {
+  color: var(--nb-ink-muted);
+}
+
+/* Settings panel inner */
+.notebook-playground__settings-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem; /* space-y-4 */
+}
+
+.notebook-playground__settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.notebook-playground__settings-label-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem; /* space-y-0.5 */
+}
+
+.notebook-playground__settings-hint {
+  font-size: 0.75rem;
+  color: var(--nb-ink-muted);
+}
+
+.notebook-playground__settings-select-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem; /* space-y-2 */
+}
+
+/* Panel inner spacing */
+.notebook-playground__panel-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem; /* space-y-4 */
+}
+
+/* Cards grid */
+.notebook-playground__cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .notebook-playground__cards-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.notebook-playground__card-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--nb-ink);
+  margin-bottom: 0.5rem;
+}
+
+.notebook-playground__card-text {
+  color: var(--nb-ink-muted);
+}
+
+/* Buttons section */
+.notebook-playground__section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem; /* space-y-6 */
+}
+
+.notebook-playground__button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+/* Inputs section */
+.notebook-playground__inputs-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem; /* space-y-4 */
+  max-width: 28rem;
+}
+
+/* Tool entries grid */
+.notebook-playground__tools-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .notebook-playground__tools-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .notebook-playground__tools-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Theme info card */
+.notebook-playground__theme-card-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--nb-ink);
+  margin-bottom: 1rem;
+}
+
+.notebook-playground__theme-info-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--nb-ink-muted);
+}
+
+.notebook-playground__theme-info-strong {
+  color: var(--nb-ink);
+}
+
+.notebook-playground__theme-info-note {
+  font-size: 0.875rem;
+  margin-top: 1rem;
+}
+
+/* Icon stamps row */
+.notebook-playground__icon-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.playground-section-pad { padding: 1.5rem; }

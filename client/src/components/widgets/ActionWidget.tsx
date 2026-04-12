@@ -1,6 +1,7 @@
 import type { WidgetProps } from '@/lib/widgets/types';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
+import './ActionWidget.css';
 
 interface ActionWidgetProps {
   label?: string;
@@ -24,15 +25,15 @@ export function ActionWidget({ instance }: WidgetProps) {
   };
 
   return (
-    <div className="space-y-3">
-      <div>
-        <div className="text-sm font-semibold">{label}</div>
+    <div className="action-widget">
+      <div className="action-widget__header">
+        <div className="action-widget__label">{label}</div>
         {description && (
-          <div className="text-xs text-muted-foreground mt-1">{description}</div>
+          <div className="action-widget__description">{description}</div>
         )}
       </div>
       {action && (
-        <Button onClick={handleClick} variant="outline" className="w-full">
+        <Button onClick={handleClick} variant="outline" className="action-widget__btn">
           {action.label || 'Execute'}
         </Button>
       )}

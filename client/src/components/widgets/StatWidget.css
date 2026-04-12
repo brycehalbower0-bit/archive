@@ -1,0 +1,41 @@
+/* StatWidget.css */
+
+.stat-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.stat-widget__label {
+  font-size: 0.875rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.stat-widget__value {
+  font-size: 1.875rem;
+  font-weight: 700;
+}
+
+.stat-widget__change {
+  font-size: 0.875rem;
+}
+
+.stat-widget__change--up {
+  color: #16a34a;
+}
+
+.stat-widget__change--down {
+  color: #dc2626;
+}
+
+.stat-widget__change--neutral {
+  color: hsl(var(--muted-foreground));
+}
+
+.dark .stat-widget__change--up {
+  color: #4ade80;
+}
+
+.dark .stat-widget__change--down {
+  color: #f87171;
+}

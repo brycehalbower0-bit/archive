@@ -1,0 +1,49 @@
+/* MathPuzzleGame.css */
+
+.math-puzzle-game {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.math-puzzle-game__equations {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.math-puzzle-game__card {
+  padding: 1.5rem;
+}
+
+.math-puzzle-equation-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.math-puzzle-equation-left {
+  flex: 1;
+}
+
+.math-puzzle-equation-text {
+  font-size: 1.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-weight: 700;
+}
+
+.math-puzzle-equation-correct {
+  font-size: 0.875rem;
+  color: #22c55e;
+  margin-top: 0.5rem;
+}
+
+.math-puzzle-answer-group {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.math-puzzle-answer-input {
+  width: 6rem;
+}

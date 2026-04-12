@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User, Mail, HelpCircle, Shield, Languages, Gamepad2, Book, Palette, Film, ExternalLink } from "lucide-react";
+import "./SettingsPanel.css";
 import { getUIStyleDisplayName, getAllUIStyles } from "@/lib/ui-styles/factory";
 import { useLocation } from "wouter";
 import { Switch } from "@/components/ui/switch";
@@ -661,30 +662,30 @@ export function SettingsPanel() {
     <Sheet>
       <SheetTrigger asChild>
         <Button variant="ghost" size="icon" data-testid="button-settings">
-          <Settings className="h-5 w-5" />
+          <Settings style={{ height: "1.25rem", width: "1.25rem" }} />
         </Button>
       </SheetTrigger>
-      <SheetContent className="w-[340px] sm:w-[400px] overflow-y-auto">
+      <SheetContent style={{ width: "340px", overflowY: "auto" }}>
         <SheetHeader>
-          <SheetTitle className="text-xl font-display">{t("settings.title")}</SheetTitle>
+          <SheetTitle style={{ fontSize: "1.25rem", fontFamily: "var(--font-display)" }}>{t("settings.title")}</SheetTitle>
           <SheetDescription>
             {t("settings.description")}
           </SheetDescription>
         </SheetHeader>
 
-        <div className="mt-6 space-y-6">
-          <div className="space-y-4">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="settings-panel__content">
+          <div className="settings-panel__section">
+            <h3 className="settings-panel__section-heading">
               {t("settings.account")}
             </h3>
-            <div className="flex items-center justify-between gap-4 p-3 bg-muted/30 rounded-lg">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <User className="h-5 w-5 text-primary" />
+            <div className="settings-panel__account-row">
+              <div className="settings-panel__account-info">
+                <div className="settings-panel__avatar">
+                  <User className="settings-panel__avatar-icon" />
                 </div>
                 <div>
-                  <p className="font-medium" data-testid="text-username">{user?.username || "Unknown"}</p>
-                  <p className="text-xs text-muted-foreground">{t("settings.loggedIn")}</p>
+                  <p className="settings-panel__username" data-testid="text-username">{user?.username || "Unknown"}</p>
+                  <p className="settings-panel__logged-in-label">{t("settings.loggedIn")}</p>
                 </div>
               </div>
               <Button
@@ -694,7 +695,7 @@ export function SettingsPanel() {
                 disabled={isLoggingOut}
                 data-testid="button-logout"
               >
-                <LogOut className="h-4 w-4 mr-2" />
+                <LogOut style={{ height: "1rem", width: "1rem", marginRight: "0.5rem" }} />
                 {isLoggingOut ? t("settings.signingOut") : t("settings.signOut")}
               </Button>
             </div>
@@ -702,22 +703,22 @@ export function SettingsPanel() {
 
           <Separator />
 
-          <div className="space-y-4">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="settings-panel__section">
+            <h3 className="settings-panel__section-heading">
               {t("settings.appearance")}
             </h3>
 
-            <div className="space-y-2">
+            <div className="settings-panel__field">
               <Label htmlFor="theme-select">{t("settings.theme")}</Label>
-              <div className="flex gap-2">
+              <div className="settings-panel__theme-buttons">
                 <Button
                   variant={themeMode === "light" ? "default" : "outline"}
                   size="sm"
                   onClick={() => setThemeMode("light")}
                   data-testid="button-theme-light"
-                  className="flex-1"
+                  className="settings-panel__theme-btn"
                 >
-                  <Sun className="h-4 w-4 mr-2" />
+                  <Sun style={{ height: "1rem", width: "1rem", marginRight: "0.5rem" }} />
                   {t("settings.theme.light")}
                 </Button>
                 <Button
@@ -725,9 +726,9 @@ export function SettingsPanel() {
                   size="sm"
                   onClick={() => setThemeMode("dark")}
                   data-testid="button-theme-dark"
-                  className="flex-1"
+                  className="settings-panel__theme-btn"
                 >
-                  <Moon className="h-4 w-4 mr-2" />
+                  <Moon style={{ height: "1rem", width: "1rem", marginRight: "0.5rem" }} />
                   {t("settings.theme.dark")}
                 </Button>
                 <Button
@@ -735,15 +736,15 @@ export function SettingsPanel() {
                   size="sm"
                   onClick={() => setThemeMode("system")}
                   data-testid="button-theme-system"
-                  className="flex-1"
+                  className="settings-panel__theme-btn"
                 >
-                  <Monitor className="h-4 w-4 mr-2" />
+                  <Monitor style={{ height: "1rem", width: "1rem", marginRight: "0.5rem" }} />
                   {t("settings.theme.system")}
                 </Button>
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="settings-panel__field">
               <Label htmlFor="ui-style">{t("settings.uiStyle") || "UI Style"}</Label>
               <Select
                 value={uiStyle}
@@ -764,20 +765,20 @@ export function SettingsPanel() {
 
             {/* Notebook Theme Settings - Only visible when notebook theme is active and user has permission */}
             {uiStyle === "notebook" && hasPermission("feature:notebookPreferences") && (
-              <div className="space-y-4 pt-4 border-t">
-                <div className="space-y-2">
-                  <Label className="text-base font-semibold">Notebook Theme Options</Label>
-                  <p className="text-sm text-muted-foreground">
+              <div className="settings-panel__subsection">
+                <div className="settings-panel__field">
+                  <Label className="settings-panel__subsection-heading">Notebook Theme Options</Label>
+                  <p className="settings-panel__section-desc">
                     Customize the notebook paper appearance
                   </p>
                 </div>
 
-                <div className="space-y-4">
+                <div className="settings-panel__section">
                   {/* Paper Grain Toggle */}
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
+                  <div className="settings-panel__toggle-row">
+                    <div className="settings-panel__toggle-label-group">
                       <Label htmlFor="notebook-grain">Paper Grain</Label>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="settings-panel__toggle-sub">
                         Add subtle paper texture
                       </p>
                     </div>
@@ -794,7 +795,7 @@ export function SettingsPanel() {
                   </div>
 
                   {/* Lines Type Selector */}
-                  <div className="space-y-2">
+                  <div className="settings-panel__field">
                     <Label htmlFor="notebook-lines">Paper Lines</Label>
                     <Select
                       value={notebookPreferences.lines}
@@ -817,10 +818,10 @@ export function SettingsPanel() {
                   </div>
 
                   {/* Margin Line Toggle */}
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
+                  <div className="settings-panel__toggle-row">
+                    <div className="settings-panel__toggle-label-group">
                       <Label htmlFor="notebook-margin">Margin Line</Label>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="settings-panel__toggle-sub">
                         Show vertical margin line
                       </p>
                     </div>
@@ -837,10 +838,10 @@ export function SettingsPanel() {
                   </div>
 
                   {/* Sticky Notes Toggle */}
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
+                  <div className="settings-panel__toggle-row">
+                    <div className="settings-panel__toggle-label-group">
                       <Label htmlFor="notebook-sticky-notes">Sticky Notes</Label>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="settings-panel__toggle-sub">
                         Make tool cards look like sticky notes
                       </p>
                     </div>
@@ -860,11 +861,11 @@ export function SettingsPanel() {
             )}
 
             {hasPermission("feature:transitions") && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
+              <div className="settings-panel__field">
+                <div className="settings-panel__toggle-row">
+                  <div className="settings-panel__toggle-label-group">
                     <Label htmlFor="transitions-enabled">Page Transitions</Label>
-                    <p className="text-xs text-muted-foreground">Enable smooth page transitions</p>
+                    <p className="settings-panel__toggle-sub">Enable smooth page transitions</p>
                   </div>
                   <Switch
                     id="transitions-enabled"
@@ -877,14 +878,14 @@ export function SettingsPanel() {
 
             {/* Theme Inspector Toggle - Admin Only, gated by permission */}
             {(user?.role === "admin" || user?.username === "dev") && hasPermission("feature:themeInspector") && (
-              <div className="space-y-2 pt-4 border-t">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label htmlFor="theme-inspector-enabled" className="flex items-center gap-2">
-                      <Shield className="h-4 w-4" />
+              <div className="settings-panel__subsection">
+                <div className="settings-panel__toggle-row">
+                  <div className="settings-panel__toggle-label-group">
+                    <Label htmlFor="theme-inspector-enabled" className="settings-panel__shield-label">
+                      <Shield style={{ height: "1rem", width: "1rem" }} />
                       Theme Inspector
                     </Label>
-                    <p className="text-xs text-muted-foreground">Debug theme settings and styles (admin only)</p>
+                    <p className="settings-panel__toggle-sub">Debug theme settings and styles (admin only)</p>
                   </div>
                   <Switch
                     id="theme-inspector-enabled"
@@ -901,7 +902,7 @@ export function SettingsPanel() {
             )}
 
 
-            <div className="space-y-2">
+            <div className="settings-panel__field">
               <Label htmlFor="ui-scale">{t("settings.uiSize")}</Label>
               <Select
                 value={uiScale}
@@ -918,15 +919,15 @@ export function SettingsPanel() {
               </Select>
             </div>
 
-            <div className="space-y-2">
+            <div className="settings-panel__field">
               <Label htmlFor="language-select">{t("settings.language")}</Label>
               <Select
                 value={language}
                 onValueChange={(value) => setLanguage(value as "en" | "de" | "es")}
               >
                 <SelectTrigger id="language-select">
-                  <div className="flex items-center gap-2">
-                    <Languages className="h-4 w-4" />
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    <Languages style={{ height: "1rem", width: "1rem" }} />
                     <SelectValue placeholder={t("settings.language")} />
                   </div>
                 </SelectTrigger>
@@ -942,18 +943,18 @@ export function SettingsPanel() {
           <Separator />
 
           {hasPermission("feature:customColors") && (
-          <div className="space-y-4">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="settings-panel__section">
+            <h3 className="settings-panel__section-heading">
               {t("settings.customColors")}
             </h3>
-            <p className="text-xs text-muted-foreground">
+            <p className="settings-panel__section-desc">
               {t("settings.customColors.description")}
             </p>
 
-            <div className="space-y-3">
-              <div className="space-y-2">
+            <div className="settings-panel__section">
+              <div className="settings-panel__color-field">
                 <Label htmlFor="primary-color">{t("settings.customColors.primary")}</Label>
-                <div className="flex gap-2">
+                <div className="settings-panel__color-input-row">
                   <Input
                     id="primary-color"
                     placeholder="220 90% 56%"
@@ -966,16 +967,16 @@ export function SettingsPanel() {
                   />
                   {localColors.primary && isValidHSL(localColors.primary) && (
                     <div
-                      className="w-10 h-10 rounded-md border"
+                      className="settings-panel__color-swatch"
                       style={{ backgroundColor: `hsl(${localColors.primary})` }}
                     />
                   )}
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="settings-panel__color-field">
                 <Label htmlFor="accent-color">{t("settings.customColors.accent")}</Label>
-                <div className="flex gap-2">
+                <div className="settings-panel__color-input-row">
                   <Input
                     id="accent-color"
                     placeholder="160 60% 45%"
@@ -988,16 +989,16 @@ export function SettingsPanel() {
                   />
                   {localColors.accent && isValidHSL(localColors.accent) && (
                     <div
-                      className="w-10 h-10 rounded-md border"
+                      className="settings-panel__color-swatch"
                       style={{ backgroundColor: `hsl(${localColors.accent})` }}
                     />
                   )}
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="settings-panel__color-field">
                 <Label htmlFor="background-color">{t("settings.customColors.background")}</Label>
-                <div className="flex gap-2">
+                <div className="settings-panel__color-input-row">
                   <Input
                     id="background-color"
                     placeholder="0 0% 100%"
@@ -1010,7 +1011,7 @@ export function SettingsPanel() {
                   />
                   {localColors.background && isValidHSL(localColors.background) && (
                     <div
-                      className="w-10 h-10 rounded-md border"
+                      className="settings-panel__color-swatch"
                       style={{ backgroundColor: `hsl(${localColors.background})` }}
                     />
                   )}
@@ -1018,10 +1019,10 @@ export function SettingsPanel() {
               </div>
             </div>
 
-            <div className="flex gap-2">
+            <div className="settings-panel__color-actions">
               <Button
                 onClick={handleApplyColors}
-                className="flex-1"
+                className="settings-panel__color-apply-btn"
                 data-testid="button-apply-colors"
               >
                 {t("settings.customColors.apply")}
@@ -1040,27 +1041,27 @@ export function SettingsPanel() {
           <Separator />
 
           {/* Games Settings - Only show on game pages */}
-          {(pageContext === 'wordle' || pageContext === 'crossword' || pageContext === 'wordsearch' || 
-            pageContext === 'sudoku' || pageContext === 'mathpuzzle' || pageContext === 'memorygame' || 
+          {(pageContext === 'wordle' || pageContext === 'crossword' || pageContext === 'wordsearch' ||
+            pageContext === 'sudoku' || pageContext === 'mathpuzzle' || pageContext === 'memorygame' ||
             pageContext === 'minesweeper') && (
             <>
-              <div className="space-y-4">
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                  <Gamepad2 className="h-4 w-4" />
+              <div className="settings-panel__section">
+                <h3 className="settings-panel__section-heading settings-panel__section-heading--with-icon">
+                  <Gamepad2 style={{ height: "1rem", width: "1rem" }} />
                   {gameTypes.find(g => g.id === pageContext)?.name || 'Game'} Settings
                 </h3>
-                <p className="text-xs text-muted-foreground">
+                <p className="settings-panel__section-desc">
                   Configure hint settings for {gameTypes.find(g => g.id === pageContext)?.name || 'this game'}.
                 </p>
-                
-                <div className="space-y-4">
+
+                <div className="settings-panel__section">
                   {/* Global Hint Toggle */}
-                  <div className="flex items-center justify-between p-3 rounded-lg border">
-                    <div className="space-y-0.5">
-                      <Label className="text-sm font-medium cursor-pointer">
+                  <div className="settings-panel__global-hint-row">
+                    <div className="settings-panel__toggle-label-group">
+                      <Label style={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}>
                         Enable Hints Globally
                       </Label>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="settings-panel__toggle-sub">
                         Enable hints for all games by default
                       </p>
                     </div>
@@ -1071,15 +1072,15 @@ export function SettingsPanel() {
                   </div>
 
                   {/* Current Game Hint Setting */}
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium">
+                  <div className="settings-panel__field">
+                    <Label style={{ fontSize: "0.875rem", fontWeight: 500 }}>
                       {gameTypes.find(g => g.id === pageContext)?.name || 'Game'} Hints
                     </Label>
-                    <p className="text-xs text-muted-foreground mb-3">
+                    <p className="settings-panel__section-desc" style={{ marginBottom: "0.75rem" }}>
                       Override global setting for this game
                     </p>
-                    <div className="flex items-center justify-between p-2 rounded-lg border border-border/50 hover:bg-muted/30 transition-colors">
-                      <Label htmlFor={`hint-${pageContext}`} className="text-sm cursor-pointer flex-1">
+                    <div className="settings-panel__game-toggle-row">
+                      <Label htmlFor={`hint-${pageContext}`} className="settings-panel__game-toggle-label">
                         Enable hints for {gameTypes.find(g => g.id === pageContext)?.name || 'this game'}
                       </Label>
                       <Switch
@@ -1098,58 +1099,58 @@ export function SettingsPanel() {
           {/* Inventory Import/Export - Only show on inventory pages */}
           {pageContext === 'inventory' && (
             <>
-              <div className="space-y-4">
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="settings-panel__section">
+                <h3 className="settings-panel__section-heading">
                   {t("settings.importExport")}
                 </h3>
-                <p className="text-xs text-muted-foreground">
+                <p className="settings-panel__section-desc">
                   Export or import your inventory data
                 </p>
 
-                <div className="space-y-3">
-                  <div className="space-y-2">
+                <div className="settings-panel__section">
+                  <div className="settings-panel__field">
                     <Label>{t("settings.importExport.export")}</Label>
-                    <div className="flex gap-2">
+                    <div className="settings-panel__io-btn-row">
                       <Button
                         variant="outline"
                         onClick={exportToJSON}
-                        className="flex-1"
+                        className="settings-panel__io-btn"
                         data-testid="button-export-json"
                       >
-                        <FileJson className="h-4 w-4 mr-2" />
+                        <FileJson style={{ height: "1rem", width: "1rem", marginRight: "0.5rem" }} />
                         JSON
                       </Button>
                       <Button
                         variant="outline"
                         onClick={exportToCSV}
-                        className="flex-1"
+                        className="settings-panel__io-btn"
                         data-testid="button-export-csv"
                       >
-                        <FileSpreadsheet className="h-4 w-4 mr-2" />
+                        <FileSpreadsheet style={{ height: "1rem", width: "1rem", marginRight: "0.5rem" }} />
                         CSV
                       </Button>
                     </div>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="settings-panel__field">
                     <Label>{t("settings.importExport.import")}</Label>
-                    <div className="flex gap-2">
+                    <div className="settings-panel__io-btn-row">
                       <Button
                         variant="outline"
                         onClick={() => handleImportClick("json")}
-                        className="flex-1"
+                        className="settings-panel__io-btn"
                         data-testid="button-import-json"
                       >
-                        <Upload className="h-4 w-4 mr-2" />
+                        <Upload style={{ height: "1rem", width: "1rem", marginRight: "0.5rem" }} />
                         JSON
                       </Button>
                       <Button
                         variant="outline"
                         onClick={() => handleImportClick("csv")}
-                        className="flex-1"
+                        className="settings-panel__io-btn"
                         data-testid="button-import-csv"
                       >
-                        <Upload className="h-4 w-4 mr-2" />
+                        <Upload style={{ height: "1rem", width: "1rem", marginRight: "0.5rem" }} />
                         CSV
                       </Button>
                     </div>
@@ -1158,7 +1159,7 @@ export function SettingsPanel() {
                       type="file"
                       accept={importFormat === "json" ? ".json" : ".csv"}
                       onChange={handleFileChange}
-                      className="hidden"
+                      style={{ display: "none" }}
                       data-testid="input-import-file"
                     />
                   </div>
@@ -1171,64 +1172,64 @@ export function SettingsPanel() {
           {/* Budget Import/Export - Only show on budget page */}
           {pageContext === 'budget' && (
             <>
-              <div className="space-y-4">
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="settings-panel__section">
+                <h3 className="settings-panel__section-heading">
                   Budget Import/Export
                 </h3>
-                <p className="text-xs text-muted-foreground">
+                <p className="settings-panel__section-desc">
                   Export or import your budget data
                 </p>
 
-                <div className="space-y-3">
-                  <div className="space-y-2">
+                <div className="settings-panel__section">
+                  <div className="settings-panel__field">
                     <Label>Export</Label>
-                    <div className="flex gap-2">
+                    <div className="settings-panel__io-btn-row">
                       <Button
                         variant="outline"
                         onClick={handleBudgetExportJSON}
-                        className="flex-1"
+                        className="settings-panel__io-btn"
                       >
-                        <FileJson className="h-4 w-4 mr-2" />
+                        <FileJson style={{ height: "1rem", width: "1rem", marginRight: "0.5rem" }} />
                         JSON
                       </Button>
                       <Button
                         variant="outline"
                         onClick={handleBudgetExportCSV}
-                        className="flex-1"
+                        className="settings-panel__io-btn"
                       >
-                        <FileSpreadsheet className="h-4 w-4 mr-2" />
+                        <FileSpreadsheet style={{ height: "1rem", width: "1rem", marginRight: "0.5rem" }} />
                         CSV
                       </Button>
                     </div>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="settings-panel__field">
                     <Label>Import</Label>
-                    <div className="space-y-3">
-                      <div className="flex gap-2">
+                    <div className="settings-panel__section">
+                      <div className="settings-panel__io-btn-row">
                         <Button
                           variant={budgetImportFormat === "json" ? "default" : "outline"}
                           onClick={() => setBudgetImportFormat("json")}
-                          className="flex-1"
+                          className="settings-panel__io-btn"
                         >
-                          <FileJson className="h-4 w-4 mr-2" />
+                          <FileJson style={{ height: "1rem", width: "1rem", marginRight: "0.5rem" }} />
                           JSON
                         </Button>
                         <Button
                           variant={budgetImportFormat === "csv" ? "default" : "outline"}
                           onClick={() => setBudgetImportFormat("csv")}
-                          className="flex-1"
+                          className="settings-panel__io-btn"
                         >
-                          <FileSpreadsheet className="h-4 w-4 mr-2" />
+                          <FileSpreadsheet style={{ height: "1rem", width: "1rem", marginRight: "0.5rem" }} />
                           CSV
                         </Button>
                       </div>
-                      <div className="flex items-center justify-between space-x-2 p-3 rounded-lg border">
-                        <div className="space-y-0.5">
-                          <Label htmlFor="budget-import-merge" className="text-sm font-medium cursor-pointer">
+                      <div className="settings-panel__merge-row">
+                        <div className="settings-panel__toggle-label-group">
+                          <Label htmlFor="budget-import-merge" style={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}>
                             Merge with existing data
                           </Label>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="settings-panel__toggle-sub">
                             {budgetImportMerge ? "New data will be added to existing" : "Existing data will be replaced"}
                           </p>
                         </div>
@@ -1241,9 +1242,9 @@ export function SettingsPanel() {
                       <Button
                         variant="outline"
                         onClick={() => budgetFileInputRef.current?.click()}
-                        className="w-full"
+                        className="settings-panel__full-width-btn"
                       >
-                        <Upload className="h-4 w-4 mr-2" />
+                        <Upload style={{ height: "1rem", width: "1rem", marginRight: "0.5rem" }} />
                         Choose File
                       </Button>
                       <input
@@ -1251,7 +1252,7 @@ export function SettingsPanel() {
                         type="file"
                         accept={budgetImportFormat === "json" ? ".json" : ".csv"}
                         onChange={handleBudgetFileChange}
-                        className="hidden"
+                        style={{ display: "none" }}
                       />
                     </div>
                   </div>
@@ -1265,27 +1266,27 @@ export function SettingsPanel() {
 
           {user?.role === "admin" && (
             <>
-              <div className="space-y-4">
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="settings-panel__section">
+                <h3 className="settings-panel__section-heading">
                   {t("settings.administration")}
                 </h3>
                 <Button
                   variant="outline"
                   onClick={() => setLocation("/admin")}
-                  className="w-full"
+                  className="settings-panel__full-width-btn"
                 >
-                  <Shield className="h-4 w-4 mr-2" />
+                  <Shield style={{ height: "1rem", width: "1rem", marginRight: "0.5rem" }} />
                   {t("settings.administration.panel")}
                 </Button>
                 {hasPermission("tool:funnies") && (
                   <Button
                     variant="outline"
                     onClick={() => window.open("/funnies", "_blank")}
-                    className="w-full"
+                    className="settings-panel__full-width-btn"
                   >
-                    <Film className="h-4 w-4 mr-2" />
+                    <Film style={{ height: "1rem", width: "1rem", marginRight: "0.5rem" }} />
                     Funnie's Movie List
-                    <ExternalLink className="ml-2 h-3 w-3" />
+                    <ExternalLink style={{ marginLeft: "0.5rem", height: "0.75rem", width: "0.75rem" }} />
                   </Button>
                 )}
               </div>
@@ -1293,25 +1294,25 @@ export function SettingsPanel() {
             </>
           )}
 
-          <div className="space-y-4">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="settings-panel__section">
+            <h3 className="settings-panel__section-heading">
               {t("settings.help")}
             </h3>
-            <div className="p-4 bg-muted/30 rounded-lg border border-border">
-              <div className="flex items-start gap-3">
-                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <HelpCircle className="h-5 w-5 text-primary" />
+            <div className="settings-panel__help-box">
+              <div className="settings-panel__help-inner">
+                <div className="settings-panel__help-icon-wrap">
+                  <HelpCircle className="settings-panel__help-icon" />
                 </div>
-                <div className="flex-1 space-y-2">
-                  <p className="text-sm font-medium">{t("settings.help.title")}</p>
-                  <p className="text-xs text-muted-foreground">
+                <div className="settings-panel__help-text">
+                  <p className="settings-panel__help-title">{t("settings.help.title")}</p>
+                  <p className="settings-panel__help-desc">
                     {t("settings.help.description")}
                   </p>
                   <a
                     href="mailto:themisfit6311@gmail.com"
-                    className="inline-flex items-center gap-2 text-sm text-primary hover:underline transition-colors"
+                    className="settings-panel__help-link"
                   >
-                    <Mail className="h-4 w-4" />
+                    <Mail style={{ height: "1rem", width: "1rem" }} />
                     themisfit6311@gmail.com
                   </a>
                 </div>
@@ -1321,14 +1322,14 @@ export function SettingsPanel() {
 
           <Separator />
 
-          <div className="pt-2">
+          <div className="settings-panel__reset-wrap">
             <Button
               variant="outline"
               onClick={resetToDefaults}
-              className="w-full"
+              className="settings-panel__reset-btn"
               data-testid="button-reset-all"
             >
-              <RotateCcw className="h-4 w-4 mr-2" />
+              <RotateCcw className="icon-xs" />
               {t("settings.resetAll")}
             </Button>
           </div>

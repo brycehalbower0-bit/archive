@@ -19,6 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { GameType, Difficulty } from "@shared/schema";
 import { StaggerContainer, StaggerItem } from "@/components/animations/StaggerContainer";
 import { WordleIcon, CrosswordIcon, WordSearchIcon, SudokuIcon, MathPuzzleIcon, MemoryGameIcon, MinesweeperIcon } from "@/components/icons/GameIcons";
+import "./GamesPage.css";
 
 interface GameInfo {
   gameType: GameType;
@@ -49,6 +50,17 @@ const games: GameInfo[] = [
   { gameType: 'memorygame', name: 'Memory Game', description: 'Remember and repeat the sequence', icon: '🧠', color: 'from-indigo-500 to-purple-500', available: true },
   { gameType: 'minesweeper', name: 'Minesweeper', description: 'Reveal all cells without mines', icon: '💣', color: 'from-red-500 to-orange-500', available: true },
 ];
+
+// Gradient styles for each game (used inline since they reference dynamic color values)
+const gameGradients: Record<string, string> = {
+  'from-green-500 to-emerald-500': 'linear-gradient(to bottom right, #22c55e, #10b981)',
+  'from-blue-500 to-cyan-500': 'linear-gradient(to bottom right, #3b82f6, #06b6d4)',
+  'from-purple-500 to-pink-500': 'linear-gradient(to bottom right, #a855f7, #ec4899)',
+  'from-orange-500 to-red-500': 'linear-gradient(to bottom right, #f97316, #ef4444)',
+  'from-yellow-500 to-amber-500': 'linear-gradient(to bottom right, #eab308, #f59e0b)',
+  'from-indigo-500 to-purple-500': 'linear-gradient(to bottom right, #6366f1, #a855f7)',
+  'from-red-500 to-orange-500': 'linear-gradient(to bottom right, #ef4444, #f97316)',
+};
 
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
@@ -115,7 +127,7 @@ export default function GamesPage() {
       });
       return;
     }
-    
+
     if (mode === 'practice') {
       const difficulty = practiceConfig[gameType];
       navigate(`/games/${gameType}?mode=practice&difficulty=${difficulty}`);
@@ -130,24 +142,24 @@ export default function GamesPage() {
   const maxStreak = stats?.reduce((max: number, s: any) => Math.max(max, s.maxStreak), 0) || 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-slate-50 to-slate-100 dark:from-background dark:to-slate-900/50 p-4 sm:p-8 font-sans texture-noise">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="games-page texture-noise">
+      <div className="games-page__inner">
         {/* Header */}
-        <header className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+        <header className="games-page__header">
+          <div className="games-page__header-left">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => navigate("/")}
-              className="h-9 w-9"
+              className="games-page__back-btn"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="games-page__icon-md" />
             </Button>
             <div>
-              <h1 className="text-4xl font-display font-bold text-foreground tracking-tight">
+              <h1 className="games-page__title">
                 Daily Games
               </h1>
-              <p className="text-muted-foreground mt-1 text-lg">
+              <p className="games-page__subtitle">
                 Challenge yourself with daily puzzles and games
               </p>
             </div>
@@ -155,57 +167,57 @@ export default function GamesPage() {
           <Button
             variant="outline"
             onClick={() => navigate("/games/stats")}
-            className="flex items-center gap-2"
+            className="games-page__stats-btn"
           >
-            <BarChart3 className="h-4 w-4" />
+            <BarChart3 className="games-page__icon-sm" />
             View Full Stats
           </Button>
         </header>
 
         {/* Stats Overview */}
-        <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <StaggerContainer className="games-page__stats-grid">
           <StaggerItem>
-            <Card 
+            <Card
               enableHover
-              className="cursor-pointer hover:border-primary/50 transition-colors texture-paper"
+              className="games-page__stat-card texture-paper"
               onClick={() => navigate("/games/stats")}
             >
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Games</CardTitle>
-                <Play className="h-4 w-4 text-muted-foreground" />
+              <CardHeader className="games-page__stat-card-header">
+                <CardTitle className="games-page__stat-card-title">Total Games</CardTitle>
+                <Play className="games-page__stat-icon icon-xs" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{statsLoading ? '...' : totalGames}</div>
+                <div className="games-page__stat-value">{statsLoading ? '...' : totalGames}</div>
               </CardContent>
             </Card>
           </StaggerItem>
           <StaggerItem>
-            <Card 
+            <Card
               enableHover
-              className="cursor-pointer hover:border-primary/50 transition-colors texture-paper"
+              className="games-page__stat-card texture-paper"
               onClick={() => navigate("/games/stats")}
             >
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Games Won</CardTitle>
-                <Trophy className="h-4 w-4 text-muted-foreground" />
+              <CardHeader className="games-page__stat-card-header">
+                <CardTitle className="games-page__stat-card-title">Games Won</CardTitle>
+                <Trophy className="games-page__stat-icon icon-xs" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{statsLoading ? '...' : totalWins}</div>
+                <div className="games-page__stat-value">{statsLoading ? '...' : totalWins}</div>
               </CardContent>
             </Card>
           </StaggerItem>
           <StaggerItem>
-            <Card 
+            <Card
               enableHover
-              className="cursor-pointer hover:border-primary/50 transition-colors texture-paper"
+              className="games-page__stat-card texture-paper"
               onClick={() => navigate("/games/stats")}
             >
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Max Streak</CardTitle>
-                <Flame className="h-4 w-4 text-muted-foreground" />
+              <CardHeader className="games-page__stat-card-header">
+                <CardTitle className="games-page__stat-card-title">Max Streak</CardTitle>
+                <Flame className="games-page__stat-icon icon-xs" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{statsLoading ? '...' : maxStreak}</div>
+                <div className="games-page__stat-value">{statsLoading ? '...' : maxStreak}</div>
               </CardContent>
             </Card>
           </StaggerItem>
@@ -213,10 +225,10 @@ export default function GamesPage() {
 
         {/* Daily Gauntlet Card */}
         {!gauntletLoading && currentGauntlet && (
-          <Card enableHover className="bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20 texture-paper">
+          <Card enableHover className="games-page__gauntlet-card texture-paper">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Target className="h-5 w-5 text-primary" />
+              <CardTitle className="games-page__gauntlet-title">
+                <Target className="games-page__primary-icon icon-sm" />
                 Daily Gauntlet
               </CardTitle>
               <CardDescription>
@@ -225,27 +237,27 @@ export default function GamesPage() {
             </CardHeader>
             <CardContent>
               {currentGauntlet.completed ? (
-                <div className="text-center py-8">
-                  <Trophy className="h-12 w-12 mx-auto mb-4 text-primary" />
-                  <p className="text-lg font-semibold">Congratulations! You completed today's gauntlet!</p>
+                <div className="games-page__gauntlet-complete">
+                  <Trophy className="games-page__gauntlet-trophy" />
+                  <p className="games-page__gauntlet-msg">Congratulations! You completed today's gauntlet!</p>
                 </div>
               ) : (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Progress</span>
-                    <span className="text-sm font-semibold">
+                <div className="games-page__gauntlet-progress">
+                  <div className="games-page__gauntlet-progress-row">
+                    <span className="games-page__gauntlet-label">Progress</span>
+                    <span className="games-page__gauntlet-count">
                       {currentGauntlet.gamesCompleted} / 4 games completed
                     </span>
                   </div>
-                  <div className="w-full bg-muted rounded-full h-2">
+                  <div className="games-page__progress-track">
                     <div
-                      className="bg-primary h-2 rounded-full transition-all"
+                      className="games-page__progress-fill"
                       style={{ width: `${(currentGauntlet.gamesCompleted / 4) * 100}%` }}
                     />
                   </div>
                   <Button
                     onClick={() => navigate("/games/gauntlet")}
-                    className="w-full"
+                    className="games-page__gauntlet-btn"
                     disabled={currentGauntlet.completed}
                   >
                     {currentGauntlet.gamesCompleted === 0 ? 'Start Gauntlet' : 'Continue Gauntlet'}
@@ -257,17 +269,17 @@ export default function GamesPage() {
         )}
 
         {/* Tabs for Games and Stats */}
-        <Tabs defaultValue="games" className="space-y-6">
+        <Tabs defaultValue="games" className="games-page__tabs">
           <TabsList>
             <TabsTrigger value="games">Games</TabsTrigger>
             <TabsTrigger value="stats">Statistics</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="games" className="space-y-6">
+          <TabsContent value="games" className="games-page__games-section">
             {/* Game Selection Grid */}
-            <div className="space-y-4">
-              <h2 className="text-2xl font-semibold text-foreground">Available Games</h2>
-              <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="games-page__games-section">
+              <h2 className="games-page__section-title">Available Games</h2>
+              <StaggerContainer className="games-page__game-grid">
                 {games.map((game) => {
                   const gameStats = stats?.find((s: any) => s.gameType === game.gameType);
                   const IconComponent = gameIconComponents[game.gameType];
@@ -275,118 +287,124 @@ export default function GamesPage() {
                     <StaggerItem key={game.gameType}>
                       <Card
                         enableHover
-                        className={`relative overflow-hidden border-2 transition-all duration-300 texture-paper ${
-                          game.available 
-                            ? 'cursor-pointer hover:border-primary/50 hover:shadow-xl' 
-                            : 'opacity-75 cursor-not-allowed'
+                        className={`games-page__game-card texture-paper ${
+                          game.available
+                            ? 'games-page__game-card--available'
+                            : 'games-page__game-card--unavailable'
                         }`}
                         onClick={() => game.available && handlePlayGame(game.gameType, 'daily')}
                       >
-                        <div className={`absolute inset-0 bg-gradient-to-br ${game.color} opacity-0 transition-opacity duration-300 group-hover:opacity-10`} />
+                        <div
+                          className="games-page__game-card-overlay"
+                          style={{ background: gameGradients[game.color] }}
+                        />
                         {!game.available && (
-                          <div className="absolute top-2 right-2 z-10">
-                            <Badge variant="secondary" className="bg-amber-500 text-white">
+                          <div style={{ position: 'absolute', top: '0.5rem', right: '0.5rem', zIndex: 10 }}>
+                            <Badge variant="secondary" className="games-page__coming-soon-badge">
                               Coming Soon
                             </Badge>
                           </div>
                         )}
                         <CardHeader>
-                          <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${game.color} flex items-center justify-center text-white shadow-lg mb-4 ${!game.available ? 'opacity-60' : ''}`}>
-                            {IconComponent && <IconComponent size={32} className="text-white" />}
+                          <div
+                            className={`games-page__game-icon-wrap ${!game.available ? 'games-page__game-icon-wrap--faded' : ''}`}
+                            style={{ background: gameGradients[game.color] }}
+                          >
+                            {IconComponent && <IconComponent size={32} className="games-page__game-icon" />}
                           </div>
                         </CardHeader>
-                      <CardContent>
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <CardTitle className="text-xl font-bold">{game.name}</CardTitle>
-                            {game.available && gameStats && gameStats.currentStreak > 0 && (
-                              <Badge variant="secondary" className="flex items-center gap-1">
-                                <Flame className="h-3 w-3" />
-                                {gameStats.currentStreak}
-                              </Badge>
+                        <CardContent>
+                          <div className="games-page__game-info">
+                            <div className="games-page__game-title-row">
+                              <CardTitle className="games-page__game-name">{game.name}</CardTitle>
+                              {game.available && gameStats && gameStats.currentStreak > 0 && (
+                                <Badge variant="secondary" className="games-page__streak-badge">
+                                  <Flame className="games-page__icon-xs" />
+                                  {gameStats.currentStreak}
+                                </Badge>
+                              )}
+                            </div>
+                            <CardDescription className="games-page__game-desc">
+                              {game.description}
+                            </CardDescription>
+                            {game.available ? (
+                              <div className="games-page__game-actions">
+                                <Button
+                                  variant="default"
+                                  size="sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handlePlayGame(game.gameType, 'daily');
+                                  }}
+                                >
+                                  <Play className="games-page__btn-icon" />
+                                  Daily
+                                </Button>
+                                <Dialog open={configDialogOpen === game.gameType} onOpenChange={(open) => setConfigDialogOpen(open ? game.gameType : null)}>
+                                  <DialogTrigger asChild>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setConfigDialogOpen(game.gameType);
+                                      }}
+                                    >
+                                      <Settings className="games-page__btn-icon" />
+                                      Practice
+                                    </Button>
+                                  </DialogTrigger>
+                                  <DialogContent>
+                                    <DialogHeader>
+                                      <DialogTitle>Practice Mode Settings</DialogTitle>
+                                      <DialogDescription>
+                                        Configure difficulty for {game.name} practice mode
+                                      </DialogDescription>
+                                    </DialogHeader>
+                                    <div className="games-page__dialog-body">
+                                      <div className="games-page__dialog-field">
+                                        <Label>Difficulty</Label>
+                                        <Select
+                                          value={practiceConfig[game.gameType]}
+                                          onValueChange={(value) => savePracticeConfig(game.gameType, value as Difficulty)}
+                                        >
+                                          <SelectTrigger>
+                                            <SelectValue />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            <SelectItem value="easy">Easy</SelectItem>
+                                            <SelectItem value="medium">Medium</SelectItem>
+                                            <SelectItem value="hard">Hard</SelectItem>
+                                            <SelectItem value="expert">Expert</SelectItem>
+                                          </SelectContent>
+                                        </Select>
+                                      </div>
+                                      <Button
+                                        onClick={() => handlePlayGame(game.gameType, 'practice')}
+                                        className="games-page__dialog-play-btn"
+                                      >
+                                        <Play className="games-page__btn-icon" />
+                                        Start Practice Game
+                                      </Button>
+                                    </div>
+                                  </DialogContent>
+                                </Dialog>
+                              </div>
+                            ) : (
+                              <div className="games-page__coming-soon-btn">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled
+                                  className="games-page__coming-soon-full-btn"
+                                >
+                                  Coming Soon
+                                </Button>
+                              </div>
                             )}
                           </div>
-                          <CardDescription className="text-base">
-                            {game.description}
-                          </CardDescription>
-                          {game.available ? (
-                            <div className="flex gap-2 pt-2">
-                              <Button
-                                variant="default"
-                                size="sm"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handlePlayGame(game.gameType, 'daily');
-                                }}
-                              >
-                                <Play className="mr-2 h-4 w-4" />
-                                Daily
-                              </Button>
-                              <Dialog open={configDialogOpen === game.gameType} onOpenChange={(open) => setConfigDialogOpen(open ? game.gameType : null)}>
-                                <DialogTrigger asChild>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setConfigDialogOpen(game.gameType);
-                                    }}
-                                  >
-                                    <Settings className="mr-2 h-4 w-4" />
-                                    Practice
-                                  </Button>
-                                </DialogTrigger>
-                                <DialogContent>
-                                  <DialogHeader>
-                                    <DialogTitle>Practice Mode Settings</DialogTitle>
-                                    <DialogDescription>
-                                      Configure difficulty for {game.name} practice mode
-                                    </DialogDescription>
-                                  </DialogHeader>
-                                  <div className="space-y-4 py-4">
-                                    <div className="space-y-2">
-                                      <Label>Difficulty</Label>
-                                      <Select
-                                        value={practiceConfig[game.gameType]}
-                                        onValueChange={(value) => savePracticeConfig(game.gameType, value as Difficulty)}
-                                      >
-                                        <SelectTrigger>
-                                          <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          <SelectItem value="easy">Easy</SelectItem>
-                                          <SelectItem value="medium">Medium</SelectItem>
-                                          <SelectItem value="hard">Hard</SelectItem>
-                                          <SelectItem value="expert">Expert</SelectItem>
-                                        </SelectContent>
-                                      </Select>
-                                    </div>
-                                    <Button
-                                      onClick={() => handlePlayGame(game.gameType, 'practice')}
-                                      className="w-full"
-                                    >
-                                      <Play className="mr-2 h-4 w-4" />
-                                      Start Practice Game
-                                    </Button>
-                                  </div>
-                                </DialogContent>
-                              </Dialog>
-                            </div>
-                          ) : (
-                            <div className="pt-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled
-                                className="w-full"
-                              >
-                                Coming Soon
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
+                        </CardContent>
+                      </Card>
                     </StaggerItem>
                   );
                 })}
@@ -395,15 +413,15 @@ export default function GamesPage() {
           </TabsContent>
 
           <TabsContent value="stats">
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <p className="text-muted-foreground">View detailed statistics for each game</p>
+            <div className="games-page__stats-tab">
+              <div className="games-page__stats-tab-header">
+                <p className="games-page__stats-tab-desc">View detailed statistics for each game</p>
                 <Button
                   variant="outline"
                   onClick={() => navigate("/games/stats")}
-                  className="flex items-center gap-2"
+                  className="games-page__full-stats-btn"
                 >
-                  <BarChart3 className="h-4 w-4" />
+                  <BarChart3 className="games-page__icon-sm" />
                   Full Stats Page
                 </Button>
               </div>

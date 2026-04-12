@@ -8,7 +8,7 @@ interface NotebookPageProps {
 
 export function NotebookPage({ className, children }: NotebookPageProps) {
   return (
-    <div className={cn("min-h-screen bg-[var(--nb-bg)]", className)}>
+    <div className={cn("nb-page", className)}>
       {children}
     </div>
   );
