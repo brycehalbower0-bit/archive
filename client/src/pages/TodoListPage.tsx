@@ -1,4 +1,3 @@
-import "./TodoListPage.css";
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
@@ -27,14 +26,14 @@ import { NotebookTodoLayout } from "./components/NotebookTodoLayout";
 export default function TodoListPage() {
   const { user } = useAuth();
   const { t, uiStyle } = usePreferences();
-
+  
   // Notebook theme layout
   if (uiStyle === "notebook") {
     return <NotebookTodoLayout />;
   }
   const { toast } = useToast();
   const [, navigate] = useLocation();
-
+  
   const [todos, setTodos] = useState<Todo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'active' | 'completed'>('all');
@@ -174,12 +173,12 @@ export default function TodoListPage() {
 
   if (!user) {
     return (
-      <div className="todo-page__auth-required">
+      <div className="container mx-auto p-4 sm:p-6">
         <Card>
-          <CardContent className="todo-page__auth-content">
-            <CheckSquare className="todo-page__auth-icon" />
-            <h2 style={{ fontSize: "1.25rem", fontWeight: 600, marginBottom: "0.5rem" }}>Authentication Required</h2>
-            <p style={{ color: "hsl(var(--muted-foreground))", textAlign: "center" }}>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <CheckSquare className="h-12 w-12 text-muted-foreground mb-4" />
+            <h2 className="text-xl font-semibold mb-2">Authentication Required</h2>
+            <p className="text-muted-foreground text-center">
               Please log in to access the To-Do List.
             </p>
           </CardContent>
@@ -189,25 +188,25 @@ export default function TodoListPage() {
   }
 
   return (
-    <div className="todo-page">
+    <div className="container mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6 max-w-7xl">
       {/* Header */}
-      <div className="todo-page__header">
-        <div className="todo-page__header-left">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
           <Button
             variant="ghost"
             size="icon"
             onClick={() => navigate("/")}
             aria-label="Back to landing page"
-            className="todo-page__back-btn"
+            className="text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="todo-page__icon-md" />
+            <ArrowLeft className="h-5 w-5" />
           </Button>
-          <div className="todo-page__icon-badge">
-            <CheckSquare className="todo-page__icon-badge-icon" />
+          <div className="p-2 rounded-lg bg-primary/10">
+            <CheckSquare className="h-6 w-6 sm:h-7 sm:w-7 text-primary" />
           </div>
           <div>
-            <h1 className="todo-page__title">To-Do List</h1>
-            <p className="todo-page__subtitle">
+            <h1 className="text-2xl sm:text-3xl font-bold">To-Do List</h1>
+            <p className="text-sm text-muted-foreground hidden sm:block">
               Organize tasks, set priorities, and track your progress
             </p>
           </div>
@@ -215,31 +214,31 @@ export default function TodoListPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="todo-page__summary-grid">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <Card>
-          <CardHeader style={{ paddingBottom: "0.5rem" }}>
-            <CardTitle style={{ fontSize: "0.875rem", fontWeight: 500 }}>Total Tasks</CardTitle>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Total Tasks</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="todo-page__stat-value">{todos.length}</div>
+            <div className="text-2xl font-bold">{todos.length}</div>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader style={{ paddingBottom: "0.5rem" }}>
-            <CardTitle style={{ fontSize: "0.875rem", fontWeight: 500 }}>Active</CardTitle>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Active</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="todo-page__stat-value--active">
+            <div className="text-2xl font-bold text-blue-600">
               {todos.filter(t => !t.completed).length}
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader style={{ paddingBottom: "0.5rem" }}>
-            <CardTitle style={{ fontSize: "0.875rem", fontWeight: 500 }}>Completed</CardTitle>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Completed</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="todo-page__stat-value--completed">
+            <div className="text-2xl font-bold text-green-600">
               {todos.filter(t => t.completed).length}
             </div>
           </CardContent>
@@ -253,7 +252,7 @@ export default function TodoListPage() {
           <CardDescription>Create a new task to track</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="todo-page__add-row">
+          <div className="flex gap-2">
             <Input
               placeholder="Enter task title..."
               value={newTodoTitle}
@@ -263,10 +262,10 @@ export default function TodoListPage() {
                   handleAddTodo();
                 }
               }}
-              className="todo-page__add-input"
+              className="flex-1"
             />
             <Button onClick={handleAddTodo} disabled={!newTodoTitle.trim()}>
-              <Plus className="todo-page__icon-with-gap" />
+              <Plus className="h-4 w-4 mr-2" />
               Add Task
             </Button>
           </div>
@@ -276,15 +275,15 @@ export default function TodoListPage() {
       {/* Filters */}
       <Card>
         <CardHeader>
-          <CardTitle style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <Filter className="todo-page__icon-md" />
+          <CardTitle className="flex items-center gap-2">
+            <Filter className="h-5 w-5" />
             Filters
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="todo-page__filters-row">
-            <div className="todo-page__filter-group">
-              <label className="todo-page__filter-label">Status</label>
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1">
+              <label className="text-sm font-medium mb-2 block">Status</label>
               <Select value={filter} onValueChange={(v: 'all' | 'active' | 'completed') => setFilter(v)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -296,8 +295,8 @@ export default function TodoListPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="todo-page__filter-group">
-              <label className="todo-page__filter-label">Priority</label>
+            <div className="flex-1">
+              <label className="text-sm font-medium mb-2 block">Priority</label>
               <Select value={priorityFilter} onValueChange={(v: 'all' | 'high' | 'medium' | 'low') => setPriorityFilter(v)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -319,74 +318,74 @@ export default function TodoListPage() {
         <CardHeader>
           <CardTitle>Tasks</CardTitle>
           <CardDescription>
-            {filteredTodos.length === 0
-              ? "No tasks found. Add a new task to get started!"
+            {filteredTodos.length === 0 
+              ? "No tasks found. Add a new task to get started!" 
               : `Showing ${filteredTodos.length} task${filteredTodos.length !== 1 ? 's' : ''}`}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="todo-page__loading">
-              <Loader2 className="todo-page__loading-icon animate-spin" />
+            <div className="text-center py-12">
+              <Loader2 className="h-8 w-8 mx-auto animate-spin text-muted-foreground" />
             </div>
           ) : filteredTodos.length === 0 ? (
-            <div className="todo-page__empty">
-              <CheckSquare className="todo-page__empty-icon todo-page__icon-xl" />
-              <p className="todo-page__empty-text">
+            <div className="text-center py-12 space-y-2">
+              <CheckSquare className="h-12 w-12 mx-auto text-muted-foreground/50" />
+              <p className="text-muted-foreground">
                 {filter === 'all' ? "No tasks yet. Add your first task above!" : "No tasks match your filters."}
               </p>
             </div>
           ) : (
-            <div className="todo-page__task-list">
+            <div className="space-y-3">
               {filteredTodos.map((todo) => (
-                <Card key={todo.id} className={todo.completed ? "todo-page__task-card--completed" : ""}>
-                  <CardContent className="todo-page__task-content">
-                    <div className="todo-page__task-row">
+                <Card key={todo.id} className={todo.completed ? "opacity-60" : ""}>
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-3">
                       <Checkbox
                         checked={todo.completed}
                         onCheckedChange={() => handleToggleTodo(todo)}
-                        className="todo-page__task-checkbox"
+                        className="mt-1"
                       />
-                      <div className="todo-page__task-body">
-                        <div className="todo-page__task-title-row">
-                          <h3 className={todo.completed ? "todo-page__task-title--done" : "todo-page__task-title"}>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h3 className={`font-semibold ${todo.completed ? 'line-through text-muted-foreground' : ''}`}>
                             {todo.title}
                           </h3>
-                          <Badge
+                          <Badge 
                             variant={
-                              todo.priority === 'high' ? 'destructive' :
-                              todo.priority === 'medium' ? 'default' :
+                              todo.priority === 'high' ? 'destructive' : 
+                              todo.priority === 'medium' ? 'default' : 
                               'secondary'
                             }
-                            className="todo-page__task-badge"
+                            className="text-xs"
                           >
                             {todo.priority}
                           </Badge>
                         </div>
                         {todo.description && (
-                          <p className="todo-page__task-description">{todo.description}</p>
+                          <p className="text-sm text-muted-foreground">{todo.description}</p>
                         )}
                         {todo.dueDate && (
-                          <p className="todo-page__task-due">
+                          <p className="text-xs text-muted-foreground mt-1">
                             Due: {new Date(todo.dueDate).toLocaleDateString()}
                           </p>
                         )}
                       </div>
-                      <div className="todo-page__task-actions">
+                      <div className="flex gap-2">
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => handleEditTodo(todo)}
                         >
-                          <Edit className="todo-page__icon-sm" />
+                          <Edit className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => handleDeleteTodo(todo.id)}
-                          className="todo-page__task-delete"
+                          className="text-red-600 hover:text-red-700"
                         >
-                          <Trash2 className="todo-page__icon-sm" />
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>
@@ -411,8 +410,8 @@ export default function TodoListPage() {
             <DialogTitle>Edit Task</DialogTitle>
             <DialogDescription>Update task details</DialogDescription>
           </DialogHeader>
-          <div className="todo-page__dialog-fields">
-            <div className="todo-page__dialog-field">
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
               <Label htmlFor="edit-title">Title *</Label>
               <Input
                 id="edit-title"
@@ -421,7 +420,7 @@ export default function TodoListPage() {
                 placeholder="Task title"
               />
             </div>
-            <div className="todo-page__dialog-field">
+            <div className="space-y-2">
               <Label htmlFor="edit-description">Description</Label>
               <Textarea
                 id="edit-description"
@@ -431,7 +430,7 @@ export default function TodoListPage() {
                 rows={3}
               />
             </div>
-            <div className="todo-page__dialog-field">
+            <div className="space-y-2">
               <Label htmlFor="edit-priority">Priority</Label>
               <Select
                 value={todoForm.priority}
@@ -447,7 +446,7 @@ export default function TodoListPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="todo-page__dialog-field">
+            <div className="space-y-2">
               <Label htmlFor="edit-dueDate">Due Date</Label>
               <Input
                 id="edit-dueDate"
@@ -456,7 +455,7 @@ export default function TodoListPage() {
                 onChange={(e) => setTodoForm({ ...todoForm, dueDate: e.target.value })}
               />
             </div>
-            <div className="todo-page__dialog-checkbox-row">
+            <div className="flex items-center space-x-2">
               <Checkbox
                 id="edit-completed"
                 checked={todoForm.completed}
@@ -464,7 +463,7 @@ export default function TodoListPage() {
               />
               <Label htmlFor="edit-completed">Completed</Label>
             </div>
-            <Button onClick={handleUpdateTodo} className="todo-page__dialog-submit" disabled={!todoForm.title.trim()}>
+            <Button onClick={handleUpdateTodo} className="w-full" disabled={!todoForm.title.trim()}>
               Update Task
             </Button>
           </div>

@@ -11,7 +11,6 @@ import {
 } from "@/ui/magic-amber";
 import { Sun, Moon, Package, Wallet, Calendar, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import "./MagicAmberPlayground.css";
 
 export default function MagicAmberPlayground() {
   const { themeMode, setThemeMode } = usePreferences();
@@ -29,25 +28,25 @@ export default function MagicAmberPlayground() {
   };
 
   return (
-    <div className="magic-playground">
-      <div className="magic-playground__inner">
+    <div className="min-h-screen p-8 bg-background">
+      <div className="max-w-6xl mx-auto space-y-12">
         {/* Header */}
-        <div className="magic-playground__header">
+        <div className="flex items-center justify-between">
           <div>
-            <h1 className="magic-playground__header-title">Magic Amber Playground</h1>
-            <p className="magic-playground__header-subtitle">
+            <h1 className="text-4xl font-bold text-foreground mb-2">Magic Amber Playground</h1>
+            <p className="text-muted-foreground">
               Interactive showcase of Magic Amber Crystal UI components
             </p>
           </div>
           <Button onClick={toggleTheme} variant="outline">
             {themeMode === "dark" ? (
               <>
-                <Sun className="icon-xs" />
+                <Sun className="mr-2 h-4 w-4" />
                 Switch to Light
               </>
             ) : (
               <>
-                <Moon className="icon-xs" />
+                <Moon className="mr-2 h-4 w-4" />
                 Switch to Dark
               </>
             )}
@@ -56,34 +55,34 @@ export default function MagicAmberPlayground() {
 
         {/* Magic Panel */}
         <MagicPanel elevation={2}>
-          <div className="magic-playground__panel-inner">
-            <h2 className="magic-playground__panel-title">Magic Panel</h2>
-            <p className="magic-playground__panel-description">
+          <div className="space-y-4">
+            <h2 className="text-2xl font-bold text-[var(--magic-text)]">Magic Panel</h2>
+            <p className="text-[var(--magic-text-muted)]">
               This is a hero panel with elevated styling (elev-2)
             </p>
           </div>
         </MagicPanel>
 
         {/* Magic Cards */}
-        <div className="magic-playground__cards-grid">
-          <MagicCard elevation={0} className="playground-section-pad">
-            <h3 className="magic-playground__card-title">Elevation 0</h3>
-            <p className="magic-playground__card-text">Subtle shadow</p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <MagicCard elevation={0} className="p-6">
+            <h3 className="text-xl font-bold text-[var(--magic-text)] mb-2">Elevation 0</h3>
+            <p className="text-[var(--magic-text-muted)]">Subtle shadow</p>
           </MagicCard>
-          <MagicCard elevation={1} className="playground-section-pad">
-            <h3 className="magic-playground__card-title">Elevation 1</h3>
-            <p className="magic-playground__card-text">Medium shadow</p>
+          <MagicCard elevation={1} className="p-6">
+            <h3 className="text-xl font-bold text-[var(--magic-text)] mb-2">Elevation 1</h3>
+            <p className="text-[var(--magic-text-muted)]">Medium shadow</p>
           </MagicCard>
-          <MagicCard elevation={2} className="playground-section-pad">
-            <h3 className="magic-playground__card-title">Elevation 2</h3>
-            <p className="magic-playground__card-text">Strong shadow</p>
+          <MagicCard elevation={2} className="p-6">
+            <h3 className="text-xl font-bold text-[var(--magic-text)] mb-2">Elevation 2</h3>
+            <p className="text-[var(--magic-text-muted)]">Strong shadow</p>
           </MagicCard>
         </div>
 
         {/* Buttons */}
-        <div className="magic-playground__section">
-          <h2 className="magic-playground__section-title">Buttons</h2>
-          <div className="magic-playground__button-row">
+        <div className="space-y-6">
+          <h2 className="text-3xl font-bold text-foreground">Buttons</h2>
+          <div className="flex flex-wrap gap-4">
             <MagicButton variant="default">Default</MagicButton>
             <MagicButton variant="outline">Outline</MagicButton>
             <MagicButton variant="ghost">Ghost</MagicButton>
@@ -93,9 +92,9 @@ export default function MagicAmberPlayground() {
         </div>
 
         {/* Inputs */}
-        <div className="magic-playground__section">
-          <h2 className="magic-playground__section-title">Inputs</h2>
-          <div className="magic-playground__inputs-stack">
+        <div className="space-y-6">
+          <h2 className="text-3xl font-bold text-foreground">Inputs</h2>
+          <div className="space-y-4 max-w-md">
             <MagicInput
               placeholder="Enter text..."
               value={inputValue}
@@ -107,9 +106,9 @@ export default function MagicAmberPlayground() {
         </div>
 
         {/* Badges */}
-        <div className="magic-playground__section">
-          <h2 className="magic-playground__section-title">Badges</h2>
-          <div className="magic-playground__badge-row">
+        <div className="space-y-6">
+          <h2 className="text-3xl font-bold text-foreground">Badges</h2>
+          <div className="flex flex-wrap gap-4">
             <MagicBadge variant="default">Default</MagicBadge>
             <MagicBadge variant="accent">Accent</MagicBadge>
             <MagicBadge variant="outline">Outline</MagicBadge>
@@ -117,37 +116,37 @@ export default function MagicAmberPlayground() {
         </div>
 
         {/* Icon Frames */}
-        <div className="magic-playground__section">
-          <h2 className="magic-playground__section-title">Icon Frames</h2>
-          <div className="magic-playground__icon-row">
+        <div className="space-y-6">
+          <h2 className="text-3xl font-bold text-foreground">Icon Frames</h2>
+          <div className="flex flex-wrap gap-6">
             <MagicIconFrame size="sm">
-              <Package className="icon-md magic-icon" />
+              <Package className="h-6 w-6 text-[var(--magic-accent)]" />
             </MagicIconFrame>
             <MagicIconFrame size="md">
-              <Wallet className="icon-lg magic-icon" />
+              <Wallet className="h-8 w-8 text-[var(--magic-accent)]" />
             </MagicIconFrame>
             <MagicIconFrame size="lg">
-              <Calendar className="icon-xl magic-icon" />
+              <Calendar className="h-10 w-10 text-[var(--magic-accent)]" />
             </MagicIconFrame>
             <MagicIconFrame size="lg">
-              <Sparkles className="icon-xl magic-icon" />
+              <Sparkles className="h-10 w-10 text-[var(--magic-accent)]" />
             </MagicIconFrame>
           </div>
         </div>
 
         {/* Tool Tiles */}
-        <div className="magic-playground__section">
-          <h2 className="magic-playground__section-title">Tool Tiles</h2>
-          <div className="magic-playground__tools-grid">
+        <div className="space-y-6">
+          <h2 className="text-3xl font-bold text-foreground">Tool Tiles</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <MagicToolTile
-              icon={<Package className="icon-lg" />}
+              icon={<Package className="h-8 w-8" />}
               title="Sample Tool"
               subtitle="This is a demonstration of the Magic Tool Tile component"
               available={true}
               onOpen={() => alert("Tool opened!")}
             />
             <MagicToolTile
-              icon={<Wallet className="icon-lg" />}
+              icon={<Wallet className="h-8 w-8" />}
               title="Coming Soon Tool"
               subtitle="This tool is not yet available"
               available={false}
@@ -157,12 +156,12 @@ export default function MagicAmberPlayground() {
         </div>
 
         {/* Current Theme Info */}
-        <MagicCard elevation={1} className="playground-section-pad">
-          <h3 className="magic-playground__theme-card-title">Theme Info</h3>
-          <div className="magic-playground__theme-info-stack">
-            <p>Current Theme Mode: <strong className="magic-playground__theme-info-strong">{themeMode}</strong></p>
-            <p>Magic Amber Theme: <strong className="magic-playground__theme-info-strong">Active</strong></p>
-            <p className="magic-playground__theme-info-note">
+        <MagicCard elevation={1} className="p-6">
+          <h3 className="text-xl font-bold text-[var(--magic-text)] mb-4">Theme Info</h3>
+          <div className="space-y-2 text-[var(--magic-text-muted)]">
+            <p>Current Theme Mode: <strong className="text-[var(--magic-text)]">{themeMode}</strong></p>
+            <p>Magic Amber Theme: <strong className="text-[var(--magic-text)]">Active</strong></p>
+            <p className="text-sm mt-4">
               All components in this playground are styled using the Magic Amber Crystal UI system.
               Toggle between dark and light modes to see how the theme adapts.
             </p>

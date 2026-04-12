@@ -17,7 +17,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import type { GameType, Difficulty } from "@shared/schema";
-import "./WordSearchPage.css";
 
 interface GameSettings {
   practiceDifficulty: Difficulty;
@@ -119,43 +118,43 @@ export default function WordSearchPage() {
   };
 
   return (
-    <div className="game-page">
-      <div className="game-page__inner">
-        <div className="game-page__header">
+    <div className="min-h-screen bg-background p-4 sm:p-8">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
-            <ArrowLeft className="icon-xs" />
+            <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="game-page__title">{gameName}</h1>
-            <p className="game-page__subtitle">
+            <h1 className="text-4xl font-bold">{gameName}</h1>
+            <p className="text-muted-foreground">
               Find hidden words in the grid. Words can be horizontal, vertical, or diagonal.
             </p>
           </div>
         </div>
 
         {gameStats && (
-          <div className="game-page__stats-grid">
-            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}><CardHeader className="card-header-tight"><CardTitle className="game-page__stat-label">Games Played</CardTitle></CardHeader><CardContent><div className="game-page__stat-value">{gameStats.totalGames}</div></CardContent></Card>
-            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}><CardHeader className="card-header-tight"><CardTitle className="game-page__stat-label"><Flame className="icon-xs" />Current Streak</CardTitle></CardHeader><CardContent><div className="game-page__stat-value">{gameStats.currentStreak}</div></CardContent></Card>
-            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}><CardHeader className="card-header-tight"><CardTitle className="game-page__stat-label"><Trophy className="icon-xs" />Max Streak</CardTitle></CardHeader><CardContent><div className="game-page__stat-value">{gameStats.maxStreak}</div></CardContent></Card>
-            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}><CardHeader className="card-header-tight"><CardTitle className="game-page__stat-label">Win Rate</CardTitle></CardHeader><CardContent><div className="game-page__stat-value">{gameStats.totalGames > 0 ? Math.round((gameStats.gamesWon / gameStats.totalGames) * 100) : 0}%</div></CardContent></Card>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Games Played</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.totalGames}</div></CardContent></Card>
+            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1"><Flame className="h-4 w-4" />Current Streak</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.currentStreak}</div></CardContent></Card>
+            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1"><Trophy className="h-4 w-4" />Max Streak</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.maxStreak}</div></CardContent></Card>
+            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Win Rate</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.totalGames > 0 ? Math.round((gameStats.gamesWon / gameStats.totalGames) * 100) : 0}%</div></CardContent></Card>
           </div>
         )}
 
         <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
           <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
-            <CollapsibleTrigger className="game-page__settings-trigger">
-              <CardHeader className="game-page__settings-header">
-                <CardTitle className="game-page__settings-title">
-                  <Settings className="icon-sm" />
+            <CollapsibleTrigger className="w-full">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="flex items-center gap-2">
+                  <Settings className="h-5 w-5" />
                   Game Settings
                 </CardTitle>
-                {settingsOpen ? <ChevronUp className="icon-xs" /> : <ChevronDown className="icon-xs" />}
+                {settingsOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               </CardHeader>
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <CardContent className="game-page__settings-body">
-                <div className="game-page__setting-row">
+              <CardContent className="space-y-4 pt-0">
+                <div className="space-y-2">
                   <Label htmlFor="practice-difficulty">Practice Difficulty</Label>
                   <Select
                     value={settings.practiceDifficulty}
@@ -172,8 +171,8 @@ export default function WordSearchPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="game-page__setting-toggle">
-                  <div className="game-page__setting-toggle-info">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
                     <Label htmlFor="hints-enabled">Hints Enabled</Label>
                     <CardDescription>Allow using hints during gameplay</CardDescription>
                   </div>
@@ -183,8 +182,8 @@ export default function WordSearchPage() {
                     onCheckedChange={(checked) => updateSetting('hintsEnabled', checked)}
                   />
                 </div>
-                <div className="game-page__setting-toggle">
-                  <div className="game-page__setting-toggle-info">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
                     <Label htmlFor="auto-save">Auto-Save</Label>
                     <CardDescription>Automatically save game progress</CardDescription>
                   </div>
@@ -200,14 +199,14 @@ export default function WordSearchPage() {
         </Collapsible>
 
         {!session && (
-          <div className="game-page__start-grid">
+          <div className="grid md:grid-cols-2 gap-6">
             <Card className={cn(uiStyle === "notebook" && "nb-pasted nb-photo-corner")}>
-              <CardHeader><CardTitle className="game-page__start-card-title"><Target className="icon-sm" />Daily Puzzle</CardTitle><CardDescription>Play today's unique puzzle.</CardDescription></CardHeader>
-              <CardContent><Button className="game-page__start-button" size="lg" onClick={() => handleStartGame('daily')} disabled={startGame.isPending}><Play className="icon-xs" />Play Daily</Button></CardContent>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Target className="h-5 w-5" />Daily Puzzle</CardTitle><CardDescription>Play today's unique puzzle.</CardDescription></CardHeader>
+              <CardContent><Button className="w-full" size="lg" onClick={() => handleStartGame('daily')} disabled={startGame.isPending}><Play className="h-4 w-4 mr-2" />Play Daily</Button></CardContent>
             </Card>
             <Card className={cn(uiStyle === "notebook" && "nb-pasted nb-photo-corner")}>
-              <CardHeader><CardTitle className="game-page__start-card-title"><Target className="icon-sm" />Practice Mode</CardTitle><CardDescription>Practice with unlimited puzzles.</CardDescription></CardHeader>
-              <CardContent><Button className="game-page__start-button" size="lg" variant="outline" onClick={() => handleStartGame('practice')} disabled={startGame.isPending}><Play className="icon-xs" />Start Practice</Button></CardContent>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Target className="h-5 w-5" />Practice Mode</CardTitle><CardDescription>Practice with unlimited puzzles.</CardDescription></CardHeader>
+              <CardContent><Button className="w-full" size="lg" variant="outline" onClick={() => handleStartGame('practice')} disabled={startGame.isPending}><Play className="h-4 w-4 mr-2" />Start Practice</Button></CardContent>
             </Card>
           </div>
         )}
@@ -215,11 +214,11 @@ export default function WordSearchPage() {
         {session && (
           <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
             <CardHeader>
-              <div className="game-page__play-header">
+              <div className="flex items-center justify-between">
                 <CardTitle>
                   {session.mode === 'daily' ? 'Daily Puzzle' : 'Practice Mode'}
                   {session.difficulty && session.mode === 'practice' && (
-                    <Badge variant="outline" className="game-page__badge--ml">{session.difficulty}</Badge>
+                    <Badge variant="outline" className="ml-2 capitalize">{session.difficulty}</Badge>
                   )}
                 </CardTitle>
                 {!session.completed && (
@@ -229,7 +228,7 @@ export default function WordSearchPage() {
                 )}
               </div>
             </CardHeader>
-            <CardContent className={cn(uiStyle === "notebook" && "game-page__content--notebook-z")}>
+            <CardContent className={cn(uiStyle === "notebook" && "relative z-10")}>
               <WordSearchGame 
                 session={session} 
                 onMove={handleMove}

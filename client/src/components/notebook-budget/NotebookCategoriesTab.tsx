@@ -23,7 +23,6 @@ import {
 import { NotebookPanel, NotebookButton, NotebookInput } from "@/ui/notebook";
 import type { Category, SubCategory, Transaction } from "@shared/schema";
 import type { DeleteTarget } from "@/components/budget/DeleteConfirmDialog";
-import "./NotebookCategoriesTab.css";
 
 interface NotebookCategoriesTabProps {
   categories: Category[];
@@ -77,27 +76,27 @@ export function NotebookCategoriesTab({
   t,
 }: NotebookCategoriesTabProps) {
   return (
-    <TabsContent value="categories" className="nb-cat-tabs-content">
-      <div className="nb-cat-grid">
+    <TabsContent value="categories" className="space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Categories panel */}
         <NotebookPanel elevation={1}>
-          <div className="nb-cat-panel-header">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
-              <h2 className="nb-cat-panel-title">Categories</h2>
-              <p className="nb-cat-panel-subtitle">Organize your income and expenses</p>
+              <h2 className="text-xl font-bold text-[var(--nb-ink)]">Categories</h2>
+              <p className="text-sm text-[var(--nb-ink-muted)]">Organize your income and expenses</p>
             </div>
-            <div className="nb-cat-panel-actions">
+            <div className="flex items-center gap-2 flex-wrap">
               {/* View filter */}
-              <div className="nb-cat-view-filter">
+              <div className="flex rounded-md border border-[var(--nb-border)] overflow-hidden text-xs">
                 {(["all", "expense", "income"] as const).map((v) => (
                   <button
                     key={v}
                     onClick={() => setCategoryViewType(v)}
-                    className={
+                    className={`px-2 py-1 capitalize transition-colors ${
                       categoryViewType === v
-                        ? "nb-cat-view-filter__btn nb-cat-view-filter__btn--active"
-                        : "nb-cat-view-filter__btn nb-cat-view-filter__btn--inactive"
-                    }
+                        ? "bg-[var(--nb-accent)] text-[var(--nb-ink)] font-semibold"
+                        : "bg-[var(--nb-surface)] text-[var(--nb-ink-muted)] hover:bg-[var(--nb-accent)]/40"
+                    }`}
                   >
                     {v}
                   </button>
@@ -108,7 +107,7 @@ export function NotebookCategoriesTab({
                   <NotebookButton
                     onClick={() => setCategoryForm({ name: "", type: "expense" })}
                   >
-                    <Plus className="icon-xs" />
+                    <Plus className="h-4 w-4 mr-1" />
                     Add
                   </NotebookButton>
                 </DialogTrigger>
@@ -117,31 +116,31 @@ export function NotebookCategoriesTab({
                     <DialogTitle>{t("budget.createCategory")}</DialogTitle>
                     <DialogDescription>Add a new category for income or expenses</DialogDescription>
                   </DialogHeader>
-                  <div className="nb-cat-dialog-form">
-                    <div className="nb-cat-dialog-field">
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
                       <Label>Category Type *</Label>
-                      <div className="nb-cat-type-btns">
+                      <div className="flex gap-2">
                         <NotebookButton
                           type="button"
                           variant={categoryForm.type === "expense" ? "default" : "outline"}
-                          className="nb-cat-type-btn"
+                          className="flex-1"
                           onClick={() => setCategoryForm({ ...categoryForm, type: "expense" })}
                         >
-                          <ArrowDownRight className="icon-xs" />
+                          <ArrowDownRight className="h-4 w-4 mr-2" />
                           Expense
                         </NotebookButton>
                         <NotebookButton
                           type="button"
                           variant={categoryForm.type === "income" ? "default" : "outline"}
-                          className="nb-cat-type-btn"
+                          className="flex-1"
                           onClick={() => setCategoryForm({ ...categoryForm, type: "income" })}
                         >
-                          <ArrowUpRight className="icon-xs" />
+                          <ArrowUpRight className="h-4 w-4 mr-2" />
                           Income
                         </NotebookButton>
                       </div>
                     </div>
-                    <div className="nb-cat-dialog-field">
+                    <div className="space-y-2">
                       <Label htmlFor="nb-category-name">Category Name *</Label>
                       <NotebookInput
                         id="nb-category-name"
@@ -152,11 +151,11 @@ export function NotebookCategoriesTab({
                           if (e.key === "Enter" && categoryForm.name.trim()) handleCreateCategory();
                         }}
                       />
-                      <p className="nb-cat-dialog-hint">{t("budget.pressEnterToCreate")}</p>
+                      <p className="text-xs text-[var(--nb-ink-muted)]">{t("budget.pressEnterToCreate")}</p>
                     </div>
                     <NotebookButton
                       onClick={handleCreateCategory}
-                      className="nb-cat-dialog-submit"
+                      className="w-full"
                       disabled={!categoryForm.name.trim()}
                     >
                       {t("budget.createCategory")}
@@ -168,14 +167,14 @@ export function NotebookCategoriesTab({
           </div>
 
           {displayedCategories.length === 0 ? (
-            <div className="nb-cat-empty">
-              <Filter className="nb-cat-empty__icon icon-xl" />
-              <p className="nb-cat-empty__text">
+            <div className="text-center py-8 space-y-2">
+              <Filter className="h-10 w-10 mx-auto text-[var(--nb-ink-muted)]/50" />
+              <p className="text-sm text-[var(--nb-ink-muted)]">
                 {categoryViewType === "all" ? "No categories yet" : `No ${categoryViewType} categories yet`}
               </p>
             </div>
           ) : (
-            <div className="nb-cat-list">
+            <div className="space-y-2">
               {displayedCategories.map((category) => {
                 const categorySubs = getCategorySubCategories(category.id);
                 const categoryTransactions = transactions.filter((tx) => tx.categoryId === category.id);
@@ -185,49 +184,49 @@ export function NotebookCategoriesTab({
                 return (
                   <div
                     key={category.id}
-                    className="nb-cat-item"
+                    className="border border-[var(--nb-border)] rounded-md bg-[var(--nb-surface)]"
                   >
                     <div
-                      className="nb-cat-item__header"
+                      className="flex items-center justify-between p-3 cursor-pointer hover:bg-[var(--nb-accent)]/20 transition-colors rounded-md"
                       onClick={() => setExpandedCategory(isExpanded ? null : category.id)}
                     >
-                      <div className="nb-cat-item__info">
-                        <div className="nb-cat-item__badges">
-                          <span className="nb-cat-item__name">{category.name}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-medium text-[var(--nb-ink)]">{category.name}</span>
                           <Badge
                             variant={category.type === "income" ? "default" : "secondary"}
-                            className="nb-cat-item__badge"
+                            className="text-xs"
                           >
                             {category.type === "income" ? "Income" : "Expense"}
                           </Badge>
-                          <Badge variant="outline" className="nb-cat-item__badge">
+                          <Badge variant="outline" className="text-xs">
                             {categorySubs.length} sub{categorySubs.length !== 1 ? "s" : ""}
                           </Badge>
                           {categoryTotal > 0 && (
-                            <Badge variant="outline" className="nb-cat-item__badge">
+                            <Badge variant="outline" className="text-xs">
                               {formatCurrency(categoryTotal)}
                             </Badge>
                           )}
                         </div>
-                        <p className="nb-cat-item__txn-count">
+                        <p className="text-xs text-[var(--nb-ink-muted)] mt-1">
                           {categoryTransactions.length}{" "}
                           {categoryTransactions.length === 1 ? "transaction" : "transactions"}
                         </p>
                       </div>
-                      <div className="nb-cat-item__controls">
+                      <div className="flex items-center gap-1">
                         {categorySubs.length > 0 && (
-                          <span className="nb-cat-item__chevron">
+                          <span className="text-[var(--nb-ink-muted)]">
                             {isExpanded ? (
-                              <ChevronDown className="icon-xs" />
+                              <ChevronDown className="h-4 w-4" />
                             ) : (
-                              <ChevronRight className="icon-xs" />
+                              <ChevronRight className="h-4 w-4" />
                             )}
                           </span>
                         )}
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                            <NotebookButton variant="ghost" className="nb-cat-item__menu-btn">
-                              <MoreVertical className="icon-xs" />
+                            <NotebookButton variant="ghost" className="h-7 w-7 p-0">
+                              <MoreVertical className="h-4 w-4" />
                             </NotebookButton>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
@@ -237,7 +236,7 @@ export function NotebookCategoriesTab({
                                 setSubCategoryDialogOpen(true);
                               }}
                             >
-                              <Plus className="icon-xs" />
+                              <Plus className="h-4 w-4 mr-2" />
                               Add Sub-Category
                             </DropdownMenuItem>
                             <DropdownMenuItem
@@ -245,9 +244,9 @@ export function NotebookCategoriesTab({
                                 setDeleteTarget({ type: "category", id: category.id, name: category.name });
                                 setDeleteDialogOpen(true);
                               }}
-                              className="nb-cat-item__delete-option"
+                              className="text-red-600"
                             >
-                              <Trash2 className="icon-xs" />
+                              <Trash2 className="h-4 w-4 mr-2" />
                               Delete
                             </DropdownMenuItem>
                           </DropdownMenuContent>
@@ -256,34 +255,34 @@ export function NotebookCategoriesTab({
                     </div>
 
                     {isExpanded && categorySubs.length > 0 && (
-                      <div className="nb-cat-subs">
+                      <div className="border-t border-[var(--nb-border)] bg-[var(--nb-accent)]/10 p-2 space-y-1 rounded-b-md">
                         {categorySubs.map((sub) => {
                           const subTransactions = transactions.filter((tx) => tx.subCategoryId === sub.id);
                           const subTotal = subTransactions.reduce((sum, tx) => sum + Math.abs(tx.amount), 0);
                           return (
                             <div
                               key={sub.id}
-                              className="nb-cat-sub-item"
+                              className="flex items-center justify-between p-2 bg-[var(--nb-surface)] rounded text-sm border border-[var(--nb-border)]"
                             >
-                              <div className="nb-cat-sub-item__left">
-                                <ChevronRight className="nb-cat-sub-item__chevron icon-2xs" />
-                                <span className="nb-cat-sub-item__name">{sub.name}</span>
+                              <div className="flex items-center gap-2">
+                                <ChevronRight className="h-3 w-3 text-[var(--nb-ink-muted)]" />
+                                <span className="text-[var(--nb-ink)]">{sub.name}</span>
                                 {subTotal > 0 && (
-                                  <Badge variant="outline" className="badge-xs">
+                                  <Badge variant="outline" className="text-xs">
                                     {formatCurrency(subTotal)}
                                   </Badge>
                                 )}
                               </div>
                               <NotebookButton
                                 variant="ghost"
-                                className="nb-cat-sub-item__delete-btn"
+                                className="h-6 w-6 p-0 text-red-600"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setDeleteTarget({ type: "subcategory", id: sub.id, name: sub.name });
                                   setDeleteDialogOpen(true);
                                 }}
                               >
-                                <Trash2 className="icon-2xs" />
+                                <Trash2 className="h-3 w-3" />
                               </NotebookButton>
                             </div>
                           );
@@ -299,10 +298,10 @@ export function NotebookCategoriesTab({
 
         {/* Sub-categories panel */}
         <NotebookPanel elevation={1}>
-          <div className="nb-cat-subcol-header">
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="nb-cat-panel-title">Sub-Categories</h2>
-              <p className="nb-cat-panel-subtitle">Further organize expenses</p>
+              <h2 className="text-xl font-bold text-[var(--nb-ink)]">Sub-Categories</h2>
+              <p className="text-sm text-[var(--nb-ink-muted)]">Further organize expenses</p>
             </div>
             <Dialog open={subCategoryDialogOpen} onOpenChange={setSubCategoryDialogOpen}>
               <DialogTrigger asChild>
@@ -310,7 +309,7 @@ export function NotebookCategoriesTab({
                   onClick={() => setSubCategoryForm({ categoryId: categories[0]?.id || 0, name: "" })}
                   disabled={categories.length === 0}
                 >
-                  <Plus className="icon-xs" />
+                  <Plus className="h-4 w-4 mr-1" />
                   Add
                 </NotebookButton>
               </DialogTrigger>
@@ -319,8 +318,8 @@ export function NotebookCategoriesTab({
                   <DialogTitle>{t("budget.createSubCategory")}</DialogTitle>
                   <DialogDescription>Add a sub-category under a category</DialogDescription>
                 </DialogHeader>
-                <div className="nb-cat-dialog-form">
-                  <div className="nb-cat-dialog-field">
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
                     <Label htmlFor="nb-subcategory-category">Parent Category *</Label>
                     <Select
                       value={subCategoryForm.categoryId.toString()}
@@ -340,7 +339,7 @@ export function NotebookCategoriesTab({
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="nb-cat-dialog-field">
+                  <div className="space-y-2">
                     <Label htmlFor="nb-subcategory-name">Sub-Category Name *</Label>
                     <NotebookInput
                       id="nb-subcategory-name"
@@ -353,11 +352,11 @@ export function NotebookCategoriesTab({
                         }
                       }}
                     />
-                    <p className="nb-cat-dialog-hint">Press Enter to create quickly</p>
+                    <p className="text-xs text-[var(--nb-ink-muted)]">Press Enter to create quickly</p>
                   </div>
                   <NotebookButton
                     onClick={handleCreateSubCategory}
-                    className="nb-cat-dialog-submit"
+                    className="w-full"
                     disabled={!subCategoryForm.name.trim() || !subCategoryForm.categoryId}
                   >
                     {t("budget.createSubCategory")}
@@ -368,15 +367,15 @@ export function NotebookCategoriesTab({
           </div>
 
           {subCategories.length === 0 ? (
-            <div className="nb-cat-empty">
-              <Filter className="nb-cat-empty__icon icon-xl" />
-              <p className="nb-cat-empty__text">No sub-categories yet</p>
+            <div className="text-center py-8 space-y-2">
+              <Filter className="h-10 w-10 mx-auto text-[var(--nb-ink-muted)]/50" />
+              <p className="text-sm text-[var(--nb-ink-muted)]">No sub-categories yet</p>
               {categories.length === 0 && (
-                <p className="nb-cat-empty__hint">{t("budget.createCategoryFirst")}</p>
+                <p className="text-xs text-[var(--nb-ink-muted)]">{t("budget.createCategoryFirst")}</p>
               )}
             </div>
           ) : (
-            <div className="nb-cat-list">
+            <div className="space-y-2">
               {subCategories.map((subCategory) => {
                 const category = categories.find((c) => c.id === subCategory.categoryId);
                 const subTransactions = transactions.filter((tx) => tx.subCategoryId === subCategory.id);
@@ -384,18 +383,18 @@ export function NotebookCategoriesTab({
                 return (
                   <div
                     key={subCategory.id}
-                    className="nb-subcat-item"
+                    className="flex items-center justify-between p-3 border border-[var(--nb-border)] rounded-md bg-[var(--nb-surface)] hover:bg-[var(--nb-accent)]/20 transition-colors"
                   >
-                    <div className="nb-subcat-item__info">
-                      <p className="nb-subcat-item__name">{subCategory.name}</p>
-                      <div className="nb-subcat-item__meta">
-                        <Badge variant="outline" className="badge-xs">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-[var(--nb-ink)]">{subCategory.name}</p>
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
+                        <Badge variant="outline" className="text-xs">
                           {category?.name || "Unknown"}
                         </Badge>
                         {subTotal > 0 && (
-                          <span className="nb-subcat-item__total">{formatCurrency(subTotal)}</span>
+                          <span className="text-xs text-[var(--nb-ink-muted)]">{formatCurrency(subTotal)}</span>
                         )}
-                        <span className="nb-subcat-item__txn-count">
+                        <span className="text-xs text-[var(--nb-ink-muted)]">
                           {subTransactions.length}{" "}
                           {subTransactions.length === 1 ? "transaction" : "transactions"}
                         </span>
@@ -403,13 +402,13 @@ export function NotebookCategoriesTab({
                     </div>
                     <NotebookButton
                       variant="ghost"
-                      className="nb-subcat-item__delete-btn"
+                      className="h-8 w-8 p-0 text-red-600"
                       onClick={() => {
                         setDeleteTarget({ type: "subcategory", id: subCategory.id, name: subCategory.name });
                         setDeleteDialogOpen(true);
                       }}
                     >
-                      <Trash2 className="icon-xs" />
+                      <Trash2 className="h-4 w-4" />
                     </NotebookButton>
                   </div>
                 );

@@ -11,7 +11,6 @@ import { ErrorIcon } from "@/components/icons/FeatureIcons";
 import { smoothSpring, gentleBounce } from "@/lib/motion-presets";
 import { prefersReducedMotion } from "@/lib/animations";
 import { Button } from "@/components/ui/button";
-import "./ErrorState.css";
 
 interface ErrorStateProps {
   title?: string;
@@ -35,7 +34,11 @@ export function ErrorState({
 
   return (
     <motion.div
-      className={cn("error-state-full texture-paper", className)}
+      className={cn(
+        "relative flex flex-col items-center justify-center p-12 text-center",
+        "texture-paper rounded-2xl border border-destructive/20",
+        className
+      )}
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={shouldReduceMotion ? { duration: 0.01 } : smoothSpring}
@@ -46,18 +49,18 @@ export function ErrorState({
         height={300}
         color="hsl(var(--destructive))"
         opacity={0.03}
-        className="error-state-full__blob-left"
+        className="absolute -left-20 -top-20"
       />
       <BlobBackground
         width={250}
         height={250}
         color="hsl(var(--muted-foreground))"
         opacity={0.02}
-        className="error-state-full__blob-right"
+        className="absolute -right-16 -bottom-16"
       />
 
       <motion.div
-        className="error-state-full__icon"
+        className="relative mb-6 text-destructive"
         animate={{
           scale: shouldReduceMotion ? 1 : [1, 1.1, 1],
         }}
@@ -71,7 +74,7 @@ export function ErrorState({
       </motion.div>
 
       <motion.h3
-        className="error-state-full__title font-display"
+        className="text-xl font-semibold mb-2 font-display text-destructive"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={shouldReduceMotion ? { duration: 0.01 } : { delay: 0.1, ...smoothSpring }}
@@ -81,7 +84,7 @@ export function ErrorState({
 
       {description && (
         <motion.p
-          className="error-state-full__description"
+          className="text-sm text-muted-foreground max-w-md mb-6"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={shouldReduceMotion ? { duration: 0.01 } : { delay: 0.2, ...smoothSpring }}
@@ -99,7 +102,7 @@ export function ErrorState({
           <Button
             variant="outline"
             onClick={onRetry}
-            className="error-state-full__retry-btn"
+            className="border-destructive/20 hover:border-destructive/40 hover:bg-destructive/5"
           >
             {retryLabel}
           </Button>

@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 import { BlobBackground } from "@/components/ui/organic-shapes";
 import { smoothSpring, gentleBounce } from "@/lib/motion-presets";
 import { prefersReducedMotion } from "@/lib/animations";
-import "./EmptyState.css";
 
 interface EmptyStateProps {
   title: string;
@@ -26,7 +25,11 @@ export function EmptyState({ title, description, className, icon }: EmptyStatePr
 
   return (
     <motion.div
-      className={cn("empty-state texture-paper", className)}
+      className={cn(
+        "relative flex flex-col items-center justify-center p-12 text-center",
+        "texture-paper rounded-2xl border border-card-border/50",
+        className
+      )}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={shouldReduceMotion ? { duration: 0.01 } : smoothSpring}
@@ -37,18 +40,18 @@ export function EmptyState({ title, description, className, icon }: EmptyStatePr
         height={300}
         color="hsl(var(--primary))"
         opacity={0.03}
-        className="empty-state__blob-left"
+        className="absolute -left-20 -top-20"
       />
       <BlobBackground
         width={250}
         height={250}
         color="hsl(var(--muted-foreground))"
         opacity={0.02}
-        className="empty-state__blob-right"
+        className="absolute -right-16 -bottom-16"
       />
 
       <motion.div
-        className="empty-state__icon-wrapper"
+        className="relative mb-6"
         animate={{
           y: shouldReduceMotion ? 0 : [0, -4, 0],
           rotate: shouldReduceMotion ? 0 : [0, 1, -1, 0],
@@ -60,14 +63,14 @@ export function EmptyState({ title, description, className, icon }: EmptyStatePr
         }}
       >
         {icon ? (
-          <div className="empty-state__icon-muted">{icon}</div>
+          <div className="text-muted-foreground/40">{icon}</div>
         ) : (
           <svg
             width="200"
             height="200"
             viewBox="0 0 200 200"
             fill="none"
-            className="empty-state__svg"
+            className="opacity-40"
           >
             {/* Hand-drawn style box */}
             <path
@@ -91,7 +94,7 @@ export function EmptyState({ title, description, className, icon }: EmptyStatePr
       </motion.div>
 
       <motion.h3
-        className="empty-state__title font-display"
+        className="text-lg font-semibold mb-2 font-display"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.1, duration: 0.3 }}
@@ -100,7 +103,7 @@ export function EmptyState({ title, description, className, icon }: EmptyStatePr
       </motion.h3>
       {description && (
         <motion.p
-          className="empty-state__description"
+          className="text-sm text-muted-foreground max-w-md"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.2, duration: 0.3 }}
@@ -117,12 +120,12 @@ export function EmptyState({ title, description, className, icon }: EmptyStatePr
  */
 export function LoadingState({ className }: { className?: string }) {
   return (
-    <div className={cn("loading-state", className)}>
+    <div className={cn("flex flex-col items-center justify-center p-12", className)}>
       <svg
         width="80"
         height="80"
         viewBox="0 0 80 80"
-        className="loading-state__spinner"
+        className="animate-spin"
       >
         <circle
           cx="40"
@@ -153,23 +156,23 @@ export function LoadingState({ className }: { className?: string }) {
 /**
  * ErrorState - Hand-drawn style error illustration
  */
-export function ErrorState({
-  title = "Something went wrong",
-  description,
-  className
-}: {
-  title?: string;
-  description?: string;
+export function ErrorState({ 
+  title = "Something went wrong", 
+  description, 
+  className 
+}: { 
+  title?: string; 
+  description?: string; 
   className?: string;
 }) {
   return (
-    <div className={cn("error-state", className)}>
+    <div className={cn("flex flex-col items-center justify-center p-12 text-center", className)}>
       <svg
         width="200"
         height="200"
         viewBox="0 0 200 200"
         fill="none"
-        className="error-state__svg"
+        className="mb-6 opacity-60"
       >
         {/* Hand-drawn style warning triangle */}
         <path
@@ -209,8 +212,8 @@ export function ErrorState({
           opacity="0.3"
         />
       </svg>
-      <h3 className="error-state__title">{title}</h3>
-      {description && <p className="error-state__description">{description}</p>}
+      <h3 className="text-lg font-semibold mb-2 text-destructive">{title}</h3>
+      {description && <p className="text-sm text-muted-foreground">{description}</p>}
     </div>
   );
 }

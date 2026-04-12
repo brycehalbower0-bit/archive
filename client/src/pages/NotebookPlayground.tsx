@@ -15,7 +15,6 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import "./NotebookPlayground.css";
 
 export default function NotebookPlayground() {
   const { themeMode, setThemeMode, notebookPreferences, setNotebookPreferences } = usePreferences();
@@ -33,25 +32,25 @@ export default function NotebookPlayground() {
 
   return (
     <NotebookPage>
-      <div className="notebook-playground">
-        <div className="notebook-playground__inner">
+      <div className="min-h-screen p-8">
+        <div className="max-w-6xl mx-auto space-y-12">
           {/* Header */}
-          <div className="notebook-playground__header">
+          <div className="flex items-center justify-between">
             <div>
-              <h1 className="notebook-playground__header-title">Notebook Playground</h1>
-              <p className="notebook-playground__header-subtitle">
+              <h1 className="text-4xl font-bold text-[var(--nb-ink)] mb-2">Notebook Playground</h1>
+              <p className="text-[var(--nb-ink-muted)]">
                 Interactive showcase of Notebook theme components
               </p>
             </div>
             <Button onClick={toggleTheme} variant="outline">
               {themeMode === "dark" ? (
                 <>
-                  <Sun className="icon-xs" />
+                  <Sun className="mr-2 h-4 w-4" />
                   Switch to Light
                 </>
               ) : (
                 <>
-                  <Moon className="icon-xs" />
+                  <Moon className="mr-2 h-4 w-4" />
                   Switch to Dark
                 </>
               )}
@@ -60,12 +59,12 @@ export default function NotebookPlayground() {
 
           {/* Feature Toggles */}
           <NotebookPanel elevation={2}>
-            <h2 className="notebook-playground__section-title-2xl">Notebook Settings</h2>
-            <div className="notebook-playground__settings-rows">
-              <div className="notebook-playground__settings-row">
-                <div className="notebook-playground__settings-label-group">
+            <h2 className="text-2xl font-bold text-[var(--nb-ink)] mb-4">Notebook Settings</h2>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
                   <Label htmlFor="playground-grain">Paper Grain</Label>
-                  <p className="notebook-playground__settings-hint">
+                  <p className="text-xs text-[var(--nb-ink-muted)]">
                     Add subtle paper texture
                   </p>
                 </div>
@@ -81,7 +80,7 @@ export default function NotebookPlayground() {
                 />
               </div>
 
-              <div className="notebook-playground__settings-select-group">
+              <div className="space-y-2">
                 <Label htmlFor="playground-lines">Paper Lines</Label>
                 <Select
                   value={notebookPreferences.lines}
@@ -103,10 +102,10 @@ export default function NotebookPlayground() {
                 </Select>
               </div>
 
-              <div className="notebook-playground__settings-row">
-                <div className="notebook-playground__settings-label-group">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
                   <Label htmlFor="playground-margin">Margin Line</Label>
-                  <p className="notebook-playground__settings-hint">
+                  <p className="text-xs text-[var(--nb-ink-muted)]">
                     Show vertical margin line
                   </p>
                 </div>
@@ -126,34 +125,34 @@ export default function NotebookPlayground() {
 
           {/* Notebook Panel */}
           <NotebookPanel elevation={2}>
-            <div className="notebook-playground__panel-inner">
-              <h2 className="notebook-playground__section-title-2xl" style={{ marginBottom: 0 }}>Notebook Panel</h2>
-              <p className="notebook-playground__section-description">
+            <div className="space-y-4">
+              <h2 className="text-2xl font-bold text-[var(--nb-ink)]">Notebook Panel</h2>
+              <p className="text-[var(--nb-ink-muted)]">
                 This is a hero panel with elevated styling (elev-2)
               </p>
             </div>
           </NotebookPanel>
 
           {/* Notebook Cards */}
-          <div className="notebook-playground__cards-grid">
-            <NotebookCard elevation={0} className="playground-section-pad">
-              <h3 className="notebook-playground__card-title">Elevation 0</h3>
-              <p className="notebook-playground__card-text">Subtle shadow</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <NotebookCard elevation={0} className="p-6">
+              <h3 className="text-xl font-bold text-[var(--nb-ink)] mb-2">Elevation 0</h3>
+              <p className="text-[var(--nb-ink-muted)]">Subtle shadow</p>
             </NotebookCard>
-            <NotebookCard elevation={1} className="playground-section-pad">
-              <h3 className="notebook-playground__card-title">Elevation 1</h3>
-              <p className="notebook-playground__card-text">Medium shadow</p>
+            <NotebookCard elevation={1} className="p-6">
+              <h3 className="text-xl font-bold text-[var(--nb-ink)] mb-2">Elevation 1</h3>
+              <p className="text-[var(--nb-ink-muted)]">Medium shadow</p>
             </NotebookCard>
-            <NotebookCard elevation={2} className="playground-section-pad">
-              <h3 className="notebook-playground__card-title">Elevation 2</h3>
-              <p className="notebook-playground__card-text">Strong shadow</p>
+            <NotebookCard elevation={2} className="p-6">
+              <h3 className="text-xl font-bold text-[var(--nb-ink)] mb-2">Elevation 2</h3>
+              <p className="text-[var(--nb-ink-muted)]">Strong shadow</p>
             </NotebookCard>
           </div>
 
           {/* Buttons */}
-          <div className="notebook-playground__section">
-            <h2 className="notebook-playground__section-title-3xl">Buttons</h2>
-            <div className="notebook-playground__button-row">
+          <div className="space-y-6">
+            <h2 className="text-3xl font-bold text-[var(--nb-ink)]">Buttons</h2>
+            <div className="flex flex-wrap gap-4">
               <NotebookButton variant="default">Default</NotebookButton>
               <NotebookButton variant="outline">Outline</NotebookButton>
               <NotebookButton variant="ink">Ink</NotebookButton>
@@ -163,9 +162,9 @@ export default function NotebookPlayground() {
           </div>
 
           {/* Inputs */}
-          <div className="notebook-playground__section">
-            <h2 className="notebook-playground__section-title-3xl">Inputs</h2>
-            <div className="notebook-playground__inputs-stack">
+          <div className="space-y-6">
+            <h2 className="text-3xl font-bold text-[var(--nb-ink)]">Inputs</h2>
+            <div className="space-y-4 max-w-md">
               <NotebookInput
                 placeholder="Enter text..."
                 value={inputValue}
@@ -177,9 +176,9 @@ export default function NotebookPlayground() {
           </div>
 
           {/* Badges */}
-          <div className="notebook-playground__section">
-            <h2 className="notebook-playground__section-title-3xl">Badges</h2>
-            <div className="notebook-playground__button-row">
+          <div className="space-y-6">
+            <h2 className="text-3xl font-bold text-[var(--nb-ink)]">Badges</h2>
+            <div className="flex flex-wrap gap-4">
               <NotebookBadge variant="default">Default</NotebookBadge>
               <NotebookBadge variant="accent">Accent</NotebookBadge>
               <NotebookBadge variant="outline">Outline</NotebookBadge>
@@ -187,37 +186,37 @@ export default function NotebookPlayground() {
           </div>
 
           {/* Icon Stamps */}
-          <div className="notebook-playground__section">
-            <h2 className="notebook-playground__section-title-3xl">Icon Stamps</h2>
-            <div className="notebook-playground__icon-row">
+          <div className="space-y-6">
+            <h2 className="text-3xl font-bold text-[var(--nb-ink)]">Icon Stamps</h2>
+            <div className="flex flex-wrap gap-6">
               <NotebookIconStamp size="sm">
-                <Package className="icon-md" />
+                <Package className="h-6 w-6" />
               </NotebookIconStamp>
               <NotebookIconStamp size="md">
-                <Wallet className="icon-lg" />
+                <Wallet className="h-8 w-8" />
               </NotebookIconStamp>
               <NotebookIconStamp size="lg">
-                <Calendar className="icon-xl" />
+                <Calendar className="h-10 w-10" />
               </NotebookIconStamp>
               <NotebookIconStamp size="lg">
-                <Sparkles className="icon-xl" />
+                <Sparkles className="h-10 w-10" />
               </NotebookIconStamp>
             </div>
           </div>
 
           {/* Tool Entries */}
-          <div className="notebook-playground__section">
-            <h2 className="notebook-playground__section-title-3xl">Tool Entries</h2>
-            <div className="notebook-playground__tools-grid">
+          <div className="space-y-6">
+            <h2 className="text-3xl font-bold text-[var(--nb-ink)]">Tool Entries</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <NotebookToolEntry
-                icon={<Package className="icon-lg" />}
+                icon={<Package className="h-8 w-8" />}
                 title="Sample Tool"
                 description="This is a demonstration of the Notebook Tool Entry component"
                 available={true}
                 onOpen={() => alert("Tool opened!")}
               />
               <NotebookToolEntry
-                icon={<Wallet className="icon-lg" />}
+                icon={<Wallet className="h-8 w-8" />}
                 title="Coming Soon Tool"
                 description="This tool is not yet available"
                 available={false}
@@ -227,12 +226,12 @@ export default function NotebookPlayground() {
           </div>
 
           {/* Current Theme Info */}
-          <NotebookCard elevation={1} className="playground-section-pad">
-            <h3 className="notebook-playground__theme-card-title">Theme Info</h3>
-            <div className="notebook-playground__theme-info-stack">
-              <p>Current Theme Mode: <strong className="notebook-playground__theme-info-strong">{themeMode}</strong></p>
-              <p>Notebook Theme: <strong className="notebook-playground__theme-info-strong">Active</strong></p>
-              <p className="notebook-playground__theme-info-note">
+          <NotebookCard elevation={1} className="p-6">
+            <h3 className="text-xl font-bold text-[var(--nb-ink)] mb-4">Theme Info</h3>
+            <div className="space-y-2 text-[var(--nb-ink-muted)]">
+              <p>Current Theme Mode: <strong className="text-[var(--nb-ink)]">{themeMode}</strong></p>
+              <p>Notebook Theme: <strong className="text-[var(--nb-ink)]">Active</strong></p>
+              <p className="text-sm mt-4">
                 All components in this playground are styled using the Notebook theme system.
                 Toggle between dark and light modes to see how the theme adapts.
               </p>

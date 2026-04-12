@@ -10,18 +10,18 @@ interface MagicHeaderProps {
 
 export function MagicHeader({ icon, title, subtitle, className }: MagicHeaderProps) {
   return (
-    <header className={cn("magic-header", className)}>
-      <div className="magic-header__title-row">
+    <header className={cn("mb-8", className)}>
+      <div className="flex items-center justify-center gap-4 mb-4">
         {icon && (
-          <div className="magic-header__icon">
+          <div className="text-[var(--magic-accent)]">
             {icon}
           </div>
         )}
-        <h1 className="magic-header__title">
+        <h1 className="text-5xl font-bold text-[var(--magic-text)] tracking-tight">
           {title}
         </h1>
       </div>
-      <p className="magic-header__subtitle">
+      <p className="text-xl text-[var(--magic-text-muted)] text-center max-w-2xl mx-auto leading-relaxed">
         {subtitle}
       </p>
     </header>

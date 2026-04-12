@@ -1,4 +1,3 @@
-import "./ItemDetailPage.css";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useRoute, Link } from "wouter";
 import { useState, useRef } from "react";
@@ -136,16 +135,16 @@ export default function ItemDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="item-detail">
-        <div className="item-detail__inner">
-          <Skeleton className="item-detail__back-btn" style={{ height: "2.5rem", width: "8rem" }} />
-          <div className="item-detail__skeleton-grid">
-            <Skeleton style={{ height: "16rem" }} />
-            <div className="item-detail__skeleton-details">
-              <Skeleton style={{ height: "2rem", width: "12rem" }} />
-              <Skeleton style={{ height: "5rem" }} />
-              <Skeleton style={{ height: "1.5rem", width: "8rem" }} />
-              <Skeleton style={{ height: "1.5rem", width: "10rem" }} />
+      <div className="min-h-screen bg-background p-4 md:p-8">
+        <div className="max-w-4xl mx-auto">
+          <Skeleton className="h-10 w-32 mb-6" />
+          <div className="grid gap-6 md:grid-cols-2">
+            <Skeleton className="h-64" />
+            <div className="space-y-4">
+              <Skeleton className="h-8 w-48" />
+              <Skeleton className="h-20" />
+              <Skeleton className="h-6 w-32" />
+              <Skeleton className="h-6 w-40" />
             </div>
           </div>
         </div>
@@ -155,19 +154,19 @@ export default function ItemDetailPage() {
 
   if (error || !item) {
     return (
-      <div className="item-detail">
-        <div className="item-detail__inner">
+      <div className="min-h-screen bg-background p-4 md:p-8">
+        <div className="max-w-4xl mx-auto">
           <Link href="/">
-            <Button variant="ghost" className="item-detail__back-btn" data-testid="button-back">
-              <ArrowLeft className="item-detail__back-icon" />
+            <Button variant="ghost" className="mb-6" data-testid="button-back">
+              <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Inventory
             </Button>
           </Link>
           <Card>
-            <CardContent className="item-detail__not-found-body">
-              <AlertCircle className="item-detail__not-found-icon" />
-              <h2 className="item-detail__not-found-title">Item Not Found</h2>
-              <p className="item-detail__not-found-desc">
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <AlertCircle className="h-12 w-12 text-muted-foreground mb-4" />
+              <h2 className="text-xl font-semibold mb-2">Item Not Found</h2>
+              <p className="text-muted-foreground">
                 The item you're looking for doesn't exist or has been deleted.
               </p>
             </CardContent>
@@ -183,42 +182,42 @@ export default function ItemDetailPage() {
   const displayTags = isEditing ? (editData.tags || []) : item.tags;
 
   return (
-    <div className="item-detail">
-      <div className="item-detail__inner">
+    <div className="min-h-screen bg-background p-4 md:p-8">
+      <div className="max-w-4xl mx-auto">
         <Link href="/">
-          <Button variant="ghost" className="item-detail__back-btn" data-testid="button-back">
-            <ArrowLeft className="item-detail__back-icon" />
+          <Button variant="ghost" className="mb-6" data-testid="button-back">
+            <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Inventory
           </Button>
         </Link>
 
-        <div className={hasImage ? "item-detail__grid item-detail__grid--with-image" : "item-detail__grid"}>
+        <div className={`grid gap-6 ${hasImage ? 'md:grid-cols-2' : ''}`}>
           {hasImage && (
-            <Card className="item-detail__img-card">
-              <CardContent style={{ padding: 0 }}>
+            <Card className="overflow-hidden">
+              <CardContent className="p-0">
                 {isEditing ? (
-                  <div className="item-detail__img-container">
+                  <div className="relative">
                     <img
                       src={editData.imageUrl || ""}
                       alt={editData.name || item.name}
-                      className="item-detail__img"
+                      className="w-full h-64 md:h-80 object-cover"
                       data-testid="img-item"
                     />
                     <Button
                       variant="secondary"
                       size="icon"
-                      className="item-detail__remove-img-btn"
+                      className="absolute top-2 right-2"
                       onClick={() => setEditData({ ...editData, imageUrl: null })}
                       data-testid="button-remove-image"
                     >
-                      <X className="item-detail__btn-icon" />
+                      <X className="h-4 w-4" />
                     </Button>
                   </div>
                 ) : (
                   <img
                     src={item.imageUrl!}
                     alt={item.name}
-                    className="item-detail__img"
+                    className="w-full h-64 md:h-80 object-cover"
                     data-testid="img-item"
                   />
                 )}
@@ -226,26 +225,26 @@ export default function ItemDetailPage() {
             </Card>
           )}
 
-          <div className={`item-detail__details-col${!hasImage ? " item-detail__details-col--centered" : ""}`}>
+          <div className={`space-y-6 ${!hasImage ? 'max-w-2xl mx-auto w-full' : ''}`}>
             <Card>
-              <CardHeader style={{ paddingBottom: "0.75rem" }}>
-                <div className="item-detail__card-header-row">
-                  <div className="item-detail__card-header-left">
-                    <div className="item-detail__id-row">
+              <CardHeader className="pb-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-2 flex-1">
+                    <div className="flex items-center gap-2">
                       {isEditing ? (
-                        <div className="item-detail__id-edit-row">
-                          <Hash className="item-detail__id-icon" />
+                        <div className="flex items-center gap-2">
+                          <Hash className="h-3 w-3 text-muted-foreground" />
                           <Input
                             value={editData.userAssignedId || ""}
                             onChange={(e) => setEditData({ ...editData, userAssignedId: e.target.value })}
-                            className="item-detail__id-input"
+                            className="w-32 h-7 text-sm"
                             placeholder="Item ID"
                             data-testid="input-edit-id"
                           />
                         </div>
                       ) : (
                         <Badge variant="outline" data-testid="badge-item-id">
-                          <Hash className="item-detail__id-icon" style={{ marginRight: "0.25rem" }} />
+                          <Hash className="h-3 w-3 mr-1" />
                           {item.userAssignedId}
                         </Badge>
                       )}
@@ -254,11 +253,11 @@ export default function ItemDetailPage() {
                       <Input
                         value={editData.name || ""}
                         onChange={(e) => setEditData({ ...editData, name: e.target.value })}
-                        className="item-detail__name-input"
+                        className="text-xl font-semibold"
                         data-testid="input-edit-name"
                       />
                     ) : (
-                      <CardTitle style={{ fontSize: "1.25rem" }} data-testid="text-item-name">
+                      <CardTitle className="text-xl" data-testid="text-item-name">
                         {item.name}
                       </CardTitle>
                     )}
@@ -273,7 +272,7 @@ export default function ItemDetailPage() {
                       Edit
                     </Button>
                   ) : (
-                    <div className="item-detail__edit-actions">
+                    <div className="flex gap-2">
                       <Button
                         variant="outline"
                         size="sm"
@@ -289,10 +288,10 @@ export default function ItemDetailPage() {
                         data-testid="button-save"
                       >
                         {updateMutation.isPending ? (
-                          <Loader2 className="item-detail__btn-icon animate-spin" />
+                          <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
                           <>
-                            <Save className="item-detail__btn-icon--with-gap" />
+                            <Save className="h-4 w-4 mr-1" />
                             Save
                           </>
                         )}
@@ -301,9 +300,9 @@ export default function ItemDetailPage() {
                   )}
                 </div>
               </CardHeader>
-              <CardContent style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+              <CardContent className="space-y-4">
                 <div>
-                  <Label className="item-detail__field-label">Description</Label>
+                  <Label className="text-muted-foreground text-sm mb-1 block">Description</Label>
                   {isEditing ? (
                     <Textarea
                       value={editData.description || ""}
@@ -311,16 +310,16 @@ export default function ItemDetailPage() {
                       data-testid="input-edit-description"
                     />
                   ) : (
-                    <p className="item-detail__field-value" data-testid="text-description">
+                    <p className="text-foreground" data-testid="text-description">
                       {item.description || "No description available"}
                     </p>
                   )}
                 </div>
 
-                <div className="item-detail__two-col">
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label className="item-detail__field-label--icon">
-                      <Boxes className="item-detail__meta-icon" />
+                    <Label className="text-muted-foreground text-sm mb-1 block">
+                      <Boxes className="h-3 w-3 inline mr-1" />
                       Quantity
                     </Label>
                     {isEditing ? (
@@ -331,14 +330,14 @@ export default function ItemDetailPage() {
                         data-testid="input-edit-quantity"
                       />
                     ) : (
-                      <p className="item-detail__field-value--semibold" data-testid="text-quantity">
+                      <p className="font-semibold text-lg" data-testid="text-quantity">
                         {item.quantity}
                       </p>
                     )}
                   </div>
                   <div>
-                    <Label className="item-detail__field-label--icon">
-                      <AlertCircle className="item-detail__meta-icon" />
+                    <Label className="text-muted-foreground text-sm mb-1 block">
+                      <AlertCircle className="h-3 w-3 inline mr-1" />
                       Condition
                     </Label>
                     {isEditing ? (
@@ -349,7 +348,7 @@ export default function ItemDetailPage() {
                         data-testid="input-edit-condition"
                       />
                     ) : (
-                      <p className="item-detail__field-value--medium" data-testid="text-condition">
+                      <p className="font-medium" data-testid="text-condition">
                         {item.condition || "Not specified"}
                       </p>
                     )}
@@ -357,8 +356,8 @@ export default function ItemDetailPage() {
                 </div>
 
                 <div>
-                  <Label className="item-detail__field-label--icon">
-                    <MapPin className="item-detail__meta-icon" />
+                  <Label className="text-muted-foreground text-sm mb-1 block">
+                    <MapPin className="h-3 w-3 inline mr-1" />
                     Location
                   </Label>
                   {isEditing ? (
@@ -369,7 +368,7 @@ export default function ItemDetailPage() {
                       data-testid="input-edit-location"
                     />
                   ) : (
-                    <p className="item-detail__field-value--medium" data-testid="text-location">
+                    <p className="font-medium" data-testid="text-location">
                       {item.location || "Not specified"}
                     </p>
                   )}
@@ -377,7 +376,7 @@ export default function ItemDetailPage() {
 
                 {isEditing ? (
                   <div>
-                    <Label className="item-detail__field-label">
+                    <Label className="text-muted-foreground text-sm mb-1 block">
                       Replenishment Link
                     </Label>
                     <Input
@@ -389,17 +388,17 @@ export default function ItemDetailPage() {
                   </div>
                 ) : item.replenishmentLink ? (
                   <div>
-                    <Label className="item-detail__field-label">
+                    <Label className="text-muted-foreground text-sm mb-1 block">
                       Replenishment Link
                     </Label>
                     <a
                       href={item.replenishmentLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="item-detail__replenishment-link"
+                      className="text-primary hover:underline flex items-center gap-1 text-sm font-medium"
                       data-testid="link-replenishment"
                     >
-                      <ExternalLink className="item-detail__meta-icon" />
+                      <ExternalLink className="h-3 w-3" />
                       Reorder Item
                     </a>
                   </div>
@@ -407,24 +406,24 @@ export default function ItemDetailPage() {
 
                 {isEditing && (
                   <div>
-                    <Label className="item-detail__field-label--icon">
-                      <ImageIcon className="item-detail__meta-icon" />
+                    <Label className="text-muted-foreground text-sm mb-1 block">
+                      <ImageIcon className="h-3 w-3 inline mr-1" />
                       Image
                     </Label>
-                    <div className="item-detail__image-fields">
+                    <div className="space-y-2">
                       <Input
                         value={editData.imageUrl || ""}
                         onChange={(e) => setEditData({ ...editData, imageUrl: e.target.value })}
                         placeholder="https://example.com/image.jpg"
                         data-testid="input-edit-image-url"
                       />
-                      <div className="item-detail__image-upload-row">
+                      <div className="flex items-center gap-2">
                         <input
                           type="file"
                           ref={fileInputRef}
                           onChange={handleImageUpload}
                           accept="image/*"
-                          className="item-detail__file-input-hidden"
+                          className="hidden"
                           data-testid="input-file-upload"
                         />
                         <Button
@@ -434,58 +433,58 @@ export default function ItemDetailPage() {
                           onClick={() => fileInputRef.current?.click()}
                           data-testid="button-upload-image"
                         >
-                          <Upload className="item-detail__btn-icon--upload" />
+                          <Upload className="h-4 w-4 mr-1" />
                           Upload Image
                         </Button>
-                        <span className="item-detail__upload-hint">or paste a URL above</span>
+                        <span className="text-xs text-muted-foreground">or paste a URL above</span>
                       </div>
                     </div>
                   </div>
                 )}
 
                 <div>
-                  <Label className="item-detail__field-label--icon">
-                    <Tag className="item-detail__meta-icon" />
+                  <Label className="text-muted-foreground text-sm mb-2 block">
+                    <Tag className="h-3 w-3 inline mr-1" />
                     Tags
                   </Label>
-                  <div className="item-detail__tags-container" data-testid="container-tags">
+                  <div className="flex flex-wrap gap-2" data-testid="container-tags">
                     {displayTags.length > 0 ? (
                       displayTags.map((tag) => (
-                        <Badge
-                          key={tag}
-                          variant="secondary"
-                          className={isEditing ? "item-detail__tag-badge--editable" : ""}
+                        <Badge 
+                          key={tag} 
+                          variant="secondary" 
+                          className={isEditing ? "cursor-pointer group" : ""}
                           onClick={isEditing ? () => removeTag(tag) : undefined}
                           data-testid={`badge-tag-${tag}`}
                         >
                           {tag}
                           {isEditing && (
-                            <X className="item-detail__tag-remove-icon" />
+                            <X className="h-3 w-3 ml-1 opacity-50 group-hover:opacity-100" />
                           )}
                         </Badge>
                       ))
                     ) : (
-                      !isEditing && <span className="item-detail__no-tags">No tags</span>
+                      !isEditing && <span className="text-muted-foreground text-sm">No tags</span>
                     )}
                     {isEditing && (
-                      <div className="item-detail__add-tag-row">
+                      <div className="flex items-center gap-1">
                         <Input
                           value={newTag}
                           onChange={(e) => setNewTag(e.target.value)}
                           onKeyDown={handleTagKeyDown}
                           placeholder="Add tag..."
-                          className="item-detail__new-tag-input"
+                          className="w-24 h-6 text-xs"
                           data-testid="input-new-tag"
                         />
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="item-detail__add-tag-btn"
+                          className="h-6 w-6"
                           onClick={addTag}
                           data-testid="button-add-tag"
                         >
-                          <Plus className="item-detail__btn-icon--with-gap-sm" />
+                          <Plus className="h-3 w-3" />
                         </Button>
                       </div>
                     )}
@@ -495,13 +494,13 @@ export default function ItemDetailPage() {
             </Card>
 
             <Card>
-              <CardContent className="item-detail__meta-card">
-                <div className="item-detail__meta-content">
-                  <div className="item-detail__meta-row">
+              <CardContent className="py-4">
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4 text-sm">
                     {(isEditing || item.acquiredAt) && (
                       <div>
-                        <div className="item-detail__meta-date-row">
-                          <ShoppingCart className="item-detail__meta-icon" />
+                        <div className="flex items-center text-muted-foreground mb-1">
+                          <ShoppingCart className="h-3 w-3 mr-1" />
                           Acquired
                         </div>
                         {isEditing ? (
@@ -509,11 +508,11 @@ export default function ItemDetailPage() {
                             type="date"
                             value={editData.acquiredAt ? editData.acquiredAt.split('T')[0] : ""}
                             onChange={(e) => setEditData({ ...editData, acquiredAt: e.target.value || null })}
-                            className="item-detail__meta-date-input"
+                            className="h-8"
                             data-testid="input-edit-acquired"
                           />
                         ) : (
-                          <p className="item-detail__field-value--medium" data-testid="text-acquired-date">
+                          <p className="font-medium" data-testid="text-acquired-date">
                             {item.acquiredAt ? format(new Date(item.acquiredAt), "MMM d, yyyy") : "Not specified"}
                           </p>
                         )}
@@ -521,8 +520,8 @@ export default function ItemDetailPage() {
                     )}
                     {(isEditing || item.disposedAt) && (
                       <div>
-                        <div className="item-detail__meta-date-row">
-                          <PackageX className="item-detail__meta-icon" />
+                        <div className="flex items-center text-muted-foreground mb-1">
+                          <PackageX className="h-3 w-3 mr-1" />
                           Disposed/Sold
                         </div>
                         {isEditing ? (
@@ -530,34 +529,34 @@ export default function ItemDetailPage() {
                             type="date"
                             value={editData.disposedAt ? editData.disposedAt.split('T')[0] : ""}
                             onChange={(e) => setEditData({ ...editData, disposedAt: e.target.value || null })}
-                            className="item-detail__meta-date-input"
+                            className="h-8"
                             data-testid="input-edit-disposed"
                           />
                         ) : (
-                          <p className="item-detail__field-value--medium" data-testid="text-disposed-date">
+                          <p className="font-medium" data-testid="text-disposed-date">
                             {item.disposedAt ? format(new Date(item.disposedAt), "MMM d, yyyy") : "Not specified"}
                           </p>
                         )}
                       </div>
                     )}
                   </div>
-
-                  <div className="item-detail__meta-divider-row">
+                  
+                  <div className="border-t pt-4 grid grid-cols-2 gap-4 text-sm">
                     <div>
-                      <div className="item-detail__meta-date-row">
-                        <Calendar className="item-detail__meta-icon" />
+                      <div className="flex items-center text-muted-foreground mb-1">
+                        <Calendar className="h-3 w-3 mr-1" />
                         Created
                       </div>
-                      <p className="item-detail__field-value--medium" data-testid="text-created-date">
+                      <p className="font-medium" data-testid="text-created-date">
                         {format(createdDate, "MMM d, yyyy")}
                       </p>
                     </div>
                     <div>
-                      <div className="item-detail__meta-date-row">
-                        <Clock className="item-detail__meta-icon" />
+                      <div className="flex items-center text-muted-foreground mb-1">
+                        <Clock className="h-3 w-3 mr-1" />
                         Last Updated
                       </div>
-                      <p className="item-detail__field-value--medium" data-testid="text-updated-date">
+                      <p className="font-medium" data-testid="text-updated-date">
                         {format(updatedDate, "MMM d, yyyy 'at' h:mm a")}
                       </p>
                     </div>

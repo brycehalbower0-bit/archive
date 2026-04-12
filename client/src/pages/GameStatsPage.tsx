@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Trophy, Flame, Target, TrendingUp, BarChart3, Loader2 } from "lucide-react";
 import StatsDashboard from "@/components/games/StatsDashboard";
-import "./GameStatsPage.css";
 
 export default function GameStatsPage() {
   const [, navigate] = useLocation();
@@ -49,122 +48,122 @@ export default function GameStatsPage() {
   }
 
   return (
-    <div className="game-stats-page">
-      <div className="game-stats-inner">
+    <div className="min-h-screen bg-gradient-to-br from-background via-slate-50 to-slate-100 dark:from-background dark:to-slate-900/50 p-4 sm:p-8 font-sans">
+      <div className="max-w-7xl mx-auto space-y-8">
         {/* Header */}
-        <header className="game-stats-header">
+        <header className="flex items-center gap-4">
           <Button
             variant="ghost"
             size="icon"
             onClick={() => navigate("/games")}
-            className="game-stats-back-btn"
+            className="h-9 w-9"
           >
-            <ArrowLeft className="icon-sm" />
+            <ArrowLeft className="h-5 w-5" />
           </Button>
-          <div className="game-stats-title-group">
-            <h1 className="game-stats-title">
-              <BarChart3 className="game-stats-title-icon" />
+          <div className="flex-1">
+            <h1 className="text-4xl font-display font-bold text-foreground tracking-tight flex items-center gap-3">
+              <BarChart3 className="h-8 w-8 text-primary" />
               Game Statistics
             </h1>
-            <p className="game-stats-subtitle">
+            <p className="text-muted-foreground mt-1 text-lg">
               Detailed performance metrics and achievements
             </p>
           </div>
         </header>
 
         {/* Overall Stats Summary */}
-        <div className="game-stats-summary-grid">
-          <Card className="game-stats-card--blue">
-            <CardHeader className="game-stats-card-header-row">
-              <CardTitle className="game-stats-card-label">Total Games</CardTitle>
-              <Target className="game-stats-icon--blue" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <Card className="bg-gradient-to-br from-blue-500/10 to-blue-600/5 border-blue-500/20">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Games</CardTitle>
+              <Target className="h-4 w-4 text-blue-500" />
             </CardHeader>
             <CardContent>
-              <div className="game-stats-big-number">{statsLoading ? <Loader2 className="game-stats-spinner animate-spin" /> : totalGames}</div>
-              <p className="game-stats-card-footnote">Games played across all modes</p>
+              <div className="text-3xl font-bold">{statsLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : totalGames}</div>
+              <p className="text-xs text-muted-foreground mt-1">Games played across all modes</p>
             </CardContent>
           </Card>
 
-          <Card className="game-stats-card--green">
-            <CardHeader className="game-stats-card-header-row">
-              <CardTitle className="game-stats-card-label">Games Won</CardTitle>
-              <Trophy className="game-stats-icon--green" />
+          <Card className="bg-gradient-to-br from-green-500/10 to-green-600/5 border-green-500/20">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Games Won</CardTitle>
+              <Trophy className="h-4 w-4 text-green-500" />
             </CardHeader>
             <CardContent>
-              <div className="game-stats-big-number">{statsLoading ? <Loader2 className="game-stats-spinner animate-spin" /> : totalWins}</div>
-              <p className="game-stats-card-footnote">
+              <div className="text-3xl font-bold">{statsLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : totalWins}</div>
+              <p className="text-xs text-muted-foreground mt-1">
                 {winRate}% win rate
               </p>
             </CardContent>
           </Card>
 
-          <Card className="game-stats-card--orange">
-            <CardHeader className="game-stats-card-header-row">
-              <CardTitle className="game-stats-card-label">Current Streak</CardTitle>
-              <Flame className="game-stats-icon--orange" />
+          <Card className="bg-gradient-to-br from-orange-500/10 to-orange-600/5 border-orange-500/20">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Current Streak</CardTitle>
+              <Flame className="h-4 w-4 text-orange-500" />
             </CardHeader>
             <CardContent>
-              <div className="game-stats-big-number--streak">
-                {statsLoading ? <Loader2 className="game-stats-spinner animate-spin" /> : (
+              <div className="text-3xl font-bold flex items-center gap-2">
+                {statsLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : (
                   <>
-                    <Flame className="game-stats-flame--orange" />
+                    <Flame className="h-6 w-6 text-orange-500" />
                     {currentStreak}
                   </>
                 )}
               </div>
-              <p className="game-stats-card-footnote">Consecutive wins</p>
+              <p className="text-xs text-muted-foreground mt-1">Consecutive wins</p>
             </CardContent>
           </Card>
 
-          <Card className="game-stats-card--purple">
-            <CardHeader className="game-stats-card-header-row">
-              <CardTitle className="game-stats-card-label">Max Streak</CardTitle>
-              <TrendingUp className="game-stats-icon--purple" />
+          <Card className="bg-gradient-to-br from-purple-500/10 to-purple-600/5 border-purple-500/20">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Max Streak</CardTitle>
+              <TrendingUp className="h-4 w-4 text-purple-500" />
             </CardHeader>
             <CardContent>
-              <div className="game-stats-big-number--streak">
-                {statsLoading ? <Loader2 className="game-stats-spinner animate-spin" /> : (
+              <div className="text-3xl font-bold flex items-center gap-2">
+                {statsLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : (
                   <>
-                    <Flame className="game-stats-flame--purple" />
+                    <Flame className="h-6 w-6 text-purple-500" />
                     {maxStreak}
                   </>
                 )}
               </div>
-              <p className="game-stats-card-footnote">Best consecutive wins</p>
+              <p className="text-xs text-muted-foreground mt-1">Best consecutive wins</p>
             </CardContent>
           </Card>
         </div>
 
         {/* Performance Metrics */}
         {!statsLoading && stats && stats.length > 0 && (
-          <div className="game-stats-metrics-grid">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
                 <CardTitle>Performance Overview</CardTitle>
                 <CardDescription>Key metrics across all games</CardDescription>
               </CardHeader>
-              <CardContent className="game-stats-metrics-list">
-                <div className="game-stats-metric-row">
-                  <span className="game-stats-metric-label">Average Win Rate</span>
-                  <span className="game-stats-metric-value">{winRate}%</span>
+              <CardContent className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">Average Win Rate</span>
+                  <span className="text-lg font-semibold">{winRate}%</span>
                 </div>
-                <div className="game-stats-metric-row">
-                  <span className="game-stats-metric-label">Average Attempts per Win</span>
-                  <span className="game-stats-metric-value">{averageAttempts.toFixed(1)}</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">Average Attempts per Win</span>
+                  <span className="text-lg font-semibold">{averageAttempts.toFixed(1)}</span>
                 </div>
                 {averageTime !== null && (
-                  <div className="game-stats-metric-row">
-                    <span className="game-stats-metric-label">Average Time per Win</span>
-                    <span className="game-stats-metric-value">{formatTime(Math.round(averageTime))}</span>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Average Time per Win</span>
+                    <span className="text-lg font-semibold">{formatTime(Math.round(averageTime))}</span>
                   </div>
                 )}
-                <div className="game-stats-metric-row">
-                  <span className="game-stats-metric-label">Total Time Played</span>
-                  <span className="game-stats-metric-value">{formatTime(totalTime)}</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">Total Time Played</span>
+                  <span className="text-lg font-semibold">{formatTime(totalTime)}</span>
                 </div>
-                <div className="game-stats-metric-row">
-                  <span className="game-stats-metric-label">Total Losses</span>
-                  <span className="game-stats-metric-value">{totalGames - totalWins}</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">Total Losses</span>
+                  <span className="text-lg font-semibold">{totalGames - totalWins}</span>
                 </div>
               </CardContent>
             </Card>
@@ -174,7 +173,7 @@ export default function GameStatsPage() {
                 <CardTitle>Game Distribution</CardTitle>
                 <CardDescription>Games played by type</CardDescription>
               </CardHeader>
-              <CardContent className="game-stats-distribution-list">
+              <CardContent className="space-y-3">
                 {stats.map((stat: any) => {
                   const gameNames: Record<string, string> = {
                     wordle: 'Wordle',
@@ -186,14 +185,14 @@ export default function GameStatsPage() {
                   };
                   const percentage = totalGames > 0 ? Math.round((stat.totalGames / totalGames) * 100) : 0;
                   return (
-                    <div key={stat.gameType} className="game-stats-dist-item">
-                      <div className="game-stats-dist-row">
-                        <span className="game-stats-dist-name">{gameNames[stat.gameType] || stat.gameType}</span>
-                        <span className="game-stats-dist-count">{stat.totalGames} ({percentage}%)</span>
+                    <div key={stat.gameType} className="space-y-1">
+                      <div className="flex justify-between text-sm">
+                        <span>{gameNames[stat.gameType] || stat.gameType}</span>
+                        <span className="font-semibold">{stat.totalGames} ({percentage}%)</span>
                       </div>
-                      <div className="game-stats-progress-track">
+                      <div className="w-full bg-muted rounded-full h-2">
                         <div
-                          className="game-stats-progress-bar"
+                          className="bg-primary h-2 rounded-full transition-all"
                           style={{ width: `${percentage}%` }}
                         />
                       </div>

@@ -29,7 +29,7 @@ export function MagicIconFrame({ size = "md", className, children }: MagicIconFr
         boxShadow: "var(--magic-shadow-0), inset 0 1px 0 rgba(255, 220, 140, 0.2)"
       }}
     >
-      <div className="magic-icon-frame__inner">{children}</div>
+      <div className="relative z-10">{children}</div>
     </div>
   );
 }

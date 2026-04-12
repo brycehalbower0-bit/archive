@@ -51,7 +51,7 @@ export function CustomIcon({
         style={{ scale: iconAnimation.scale }}
         transition={gentleBounce}
         onClick={iconAnimation.animate}
-        className="custom-icon--clickable"
+        className="cursor-pointer"
       >
         {iconContent}
       </motion.div>

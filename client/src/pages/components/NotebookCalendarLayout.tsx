@@ -19,14 +19,13 @@ import {
   NotebookBadge,
   NotebookInput,
 } from "@/ui/notebook";
-import "./NotebookCalendarLayout.css";
 
 export function NotebookCalendarLayout() {
   const { user } = useAuth();
   const { t } = usePreferences();
   const { toast } = useToast();
   const [, navigate] = useLocation();
-
+  
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [events, setEvents] = useState<CalendarEvent[]>([]);
@@ -168,12 +167,12 @@ export function NotebookCalendarLayout() {
   if (!user) {
     return (
       <NotebookPage>
-        <div className="nb-cal-auth-required">
+        <div className="p-6 sm:p-12">
           <NotebookPanel elevation={2}>
-            <div className="nb-cal-auth-center">
-              <CalendarIcon className="nb-cal-auth-icon" />
-              <h2 className="nb-cal-auth-title">Authentication Required</h2>
-              <p className="nb-cal-auth-text">
+            <div className="flex flex-col items-center justify-center py-12">
+              <CalendarIcon className="h-12 w-12 text-[var(--nb-ink-muted)] mb-4" />
+              <h2 className="text-xl font-semibold mb-2 text-[var(--nb-ink)]">Authentication Required</h2>
+              <p className="text-[var(--nb-ink-muted)] text-center">
                 Please log in to access the Calendar.
               </p>
             </div>
@@ -191,43 +190,43 @@ export function NotebookCalendarLayout() {
 
   return (
     <NotebookPage>
-      <div className="nb-cal-wrapper">
-        <div className="nb-cal-inner">
+      <div className="min-h-screen p-6 sm:p-12">
+        <div className="max-w-7xl mx-auto space-y-8">
           {/* Header */}
           <NotebookPanel elevation={2}>
-            <div className="nb-cal-header-row">
-              <div className="nb-cal-header-left">
-                <NotebookButton variant="outline" onClick={() => navigate("/")} className="nb-cal-back-btn">
-                  <ArrowLeft className="nb-cal-icon-md" />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <NotebookButton variant="outline" onClick={() => navigate("/")} className="h-9 w-9 p-0">
+                  <ArrowLeft className="h-5 w-5" />
                 </NotebookButton>
-                <CalendarIcon className="nb-cal-icon-lg" />
-                <div className="nb-cal-title-block">
-                  <h1 className="nb-cal-title">Calendar</h1>
-                  <p className="nb-cal-subtitle">
+                <CalendarIcon className="h-8 w-8 text-[var(--nb-ink)]" />
+                <div>
+                  <h1 className="text-3xl font-bold text-[var(--nb-ink)]">Calendar</h1>
+                  <p className="text-sm text-[var(--nb-ink-muted)]">
                     Schedule events, manage appointments, and track important dates
                   </p>
                 </div>
               </div>
               <NotebookButton onClick={handleCreateEvent}>
-                <Plus className="nb-cal-icon-sm nb-cal-icon-sm--mr" />
+                <Plus className="h-4 w-4 mr-2" />
                 New Event
               </NotebookButton>
             </div>
           </NotebookPanel>
 
-          <div className="nb-cal-grid">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Calendar Grid */}
-            <NotebookPanel elevation={1} className="nb-cal-panel">
-              <div className="nb-cal-month-nav">
-                <h2 className="nb-cal-month-title">
+            <NotebookPanel elevation={1} className="lg:col-span-2">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-2xl font-bold text-[var(--nb-ink)]">
                   {format(currentDate, "MMMM yyyy")}
                 </h2>
-                <div className="nb-cal-nav-buttons">
-                  <NotebookButton variant="outline" onClick={previousMonth} className="nb-cal-nav-btn">
-                    <ChevronLeft className="nb-cal-icon-sm" />
+                <div className="flex gap-2">
+                  <NotebookButton variant="outline" onClick={previousMonth} className="h-9 w-9 p-0">
+                    <ChevronLeft className="h-4 w-4" />
                   </NotebookButton>
-                  <NotebookButton variant="outline" onClick={nextMonth} className="nb-cal-nav-btn">
-                    <ChevronRight className="nb-cal-icon-sm" />
+                  <NotebookButton variant="outline" onClick={nextMonth} className="h-9 w-9 p-0">
+                    <ChevronRight className="h-4 w-4" />
                   </NotebookButton>
                   <NotebookButton variant="outline" onClick={() => setCurrentDate(new Date())}>
                     Today
@@ -235,49 +234,51 @@ export function NotebookCalendarLayout() {
                 </div>
               </div>
 
-              <div className="nb-cal-days-area">
+              <div className="space-y-2">
                 {/* Day Headers */}
-                <div className="nb-cal-day-headers">
+                <div className="grid grid-cols-7 gap-1 mb-2">
                   {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-                    <div key={day} className="nb-cal-day-header">
+                    <div key={day} className="text-center text-sm font-medium text-[var(--nb-ink-muted)] py-2">
                       {day}
                     </div>
                   ))}
                 </div>
-
+                
                 {/* Calendar Days */}
-                <div className="nb-cal-days-grid">
+                <div className="grid grid-cols-7 gap-1">
                   {days.map((day, index) => {
                     const dayEvents = getEventsForDate(day);
                     const isCurrentMonth = isSameMonth(day, currentDate);
                     const isToday = isSameDay(day, new Date());
                     const isSelected = selectedDate && isSameDay(day, selectedDate);
-
+                    
                     return (
                       <button
                         key={index}
                         onClick={() => setSelectedDate(day)}
                         className={cn(
-                          "nb-cal-day nb-paper nb-elev-0",
-                          isCurrentMonth ? "nb-cal-day--current-month" : "nb-cal-day--other-month",
-                          isToday && "nb-cal-day--today",
-                          isSelected && "nb-cal-day--selected",
+                          "aspect-square p-2 rounded-lg border-2 transition-all text-sm relative nb-paper nb-elev-0",
+                          isCurrentMonth ? 'bg-[var(--nb-surface)]' : 'bg-[var(--nb-surface-2)]/50 text-[var(--nb-ink-muted)]',
+                          isToday && 'ring-2 ring-[var(--nb-accent-2)]',
+                          isSelected && 'bg-[var(--nb-accent)] text-[var(--nb-ink)] border-[var(--nb-accent-2)] shadow-lg',
+                          !isSelected && isCurrentMonth && 'hover:bg-[var(--nb-surface-2)] hover:shadow-md hover:-translate-y-0.5',
+                          "flex flex-col items-start justify-start"
                         )}
                       >
-                        <span>
+                        <span className={cn(isSelected && 'text-[var(--nb-ink)]')}>
                           {format(day, 'd')}
                         </span>
                         {dayEvents.length > 0 && (
-                          <div className="nb-cal-day__dots">
+                          <div className="flex flex-wrap gap-0.5 mt-1">
                             {dayEvents.slice(0, 2).map((event) => (
                               <div
                                 key={event.id}
-                                className="nb-cal-day__dot"
+                                className="h-1.5 w-1.5 rounded-full bg-[var(--nb-accent-2)]"
                                 title={event.title}
                               />
                             ))}
                             {dayEvents.length > 2 && (
-                              <span className="nb-cal-day__overflow">+{dayEvents.length - 2}</span>
+                              <span className="text-xs">+{dayEvents.length - 2}</span>
                             )}
                           </div>
                         )}
@@ -289,34 +290,34 @@ export function NotebookCalendarLayout() {
             </NotebookPanel>
 
             {/* Sidebar */}
-            <div className="nb-cal-sidebar">
+            <div className="space-y-4">
               <NotebookPanel elevation={1}>
-                <h3 className="nb-cal-section-title">Selected Date</h3>
-                <p className="nb-cal-section-subtitle">
+                <h3 className="text-xl font-bold text-[var(--nb-ink)] mb-2">Selected Date</h3>
+                <p className="text-sm text-[var(--nb-ink-muted)] mb-4">
                   {selectedDate ? format(selectedDate, "EEEE, MMMM d, yyyy") : "Select a date"}
                 </p>
                 {selectedDate ? (
                   selectedDateEvents.length > 0 ? (
-                    <div className="nb-cal-events-list">
+                    <div className="space-y-3">
                       {selectedDateEvents.map((event) => (
-                        <NotebookCard key={event.id} elevation={0} className="nb-pasted nb-cal-event-card-wrap">
-                          <div className="nb-cal-event-card">
-                            <CalendarDays className="nb-cal-event-icon nb-cal-icon-sm" />
-                            <div className="nb-cal-event-body">
-                              <h4 className="nb-cal-event-title">{event.title}</h4>
+                        <NotebookCard key={event.id} elevation={0} className="nb-pasted p-3">
+                          <div className="flex items-start gap-2">
+                            <CalendarDays className="h-4 w-4 mt-0.5 text-[var(--nb-accent-2)] flex-shrink-0" />
+                            <div className="flex-1 min-w-0">
+                              <h4 className="font-semibold text-sm text-[var(--nb-ink)]">{event.title}</h4>
                               {event.time && (
-                                <p className="nb-cal-event-time">{event.time}</p>
+                                <p className="text-xs text-[var(--nb-ink-muted)]">{event.time}</p>
                               )}
                               {event.description && (
-                                <p className="nb-cal-event-desc">{event.description}</p>
+                                <p className="text-xs text-[var(--nb-ink-muted)] mt-1">{event.description}</p>
                               )}
                             </div>
-                            <div className="nb-cal-event-actions">
-                              <NotebookButton variant="outline" onClick={() => handleEditEvent(event)} className="nb-cal-event-action-btn">
-                                <Edit className="nb-cal-icon-xs" />
+                            <div className="flex gap-1">
+                              <NotebookButton variant="outline" onClick={() => handleEditEvent(event)} className="h-6 w-6 p-0">
+                                <Edit className="h-3 w-3" />
                               </NotebookButton>
-                              <NotebookButton variant="outline" onClick={() => handleDeleteEvent(event.id)} className="nb-cal-event-delete-btn">
-                                <Trash2 className="nb-cal-icon-xs" />
+                              <NotebookButton variant="outline" onClick={() => handleDeleteEvent(event.id)} className="h-6 w-6 p-0 text-red-600">
+                                <Trash2 className="h-3 w-3" />
                               </NotebookButton>
                             </div>
                           </div>
@@ -324,12 +325,12 @@ export function NotebookCalendarLayout() {
                       ))}
                     </div>
                   ) : (
-                    <div className="nb-cal-empty-state">
+                    <div className="text-center py-8 text-[var(--nb-ink-muted)] text-sm">
                       No events scheduled
                     </div>
                   )
                 ) : (
-                  <div className="nb-cal-empty-state">
+                  <div className="text-center py-8 text-[var(--nb-ink-muted)] text-sm">
                     Select a date to view events
                   </div>
                 )}
@@ -337,34 +338,34 @@ export function NotebookCalendarLayout() {
 
               {/* Upcoming Events */}
               <NotebookPanel elevation={1}>
-                <h3 className="nb-cal-section-title">Upcoming Events</h3>
-                <p className="nb-cal-section-subtitle">Next 5 events</p>
+                <h3 className="text-xl font-bold text-[var(--nb-ink)] mb-2">Upcoming Events</h3>
+                <p className="text-sm text-[var(--nb-ink-muted)] mb-4">Next 5 events</p>
                 {eventsWithDates
                   .filter(event => event.dateObj >= new Date())
                   .sort((a, b) => a.dateObj.getTime() - b.dateObj.getTime())
                   .slice(0, 5)
                   .length > 0 ? (
-                  <div className="nb-cal-upcoming-list">
+                  <div className="space-y-2">
                     {eventsWithDates
                       .filter(event => event.dateObj >= new Date())
                       .sort((a, b) => a.dateObj.getTime() - b.dateObj.getTime())
                       .slice(0, 5)
                       .map((event) => (
-                        <div key={event.id} className="nb-cal-upcoming-item nb-paper nb-elev-0">
-                          <NotebookBadge variant="outline" className="nb-cal-date-badge">
+                        <div key={event.id} className="flex items-center gap-2 p-2 rounded-lg border-2 border-[var(--nb-border)] nb-paper nb-elev-0">
+                          <NotebookBadge variant="outline" className="text-xs">
                             {format(event.dateObj, "MMM d")}
                           </NotebookBadge>
-                          <div className="nb-cal-upcoming-info">
-                            <p className="nb-cal-upcoming-title">{event.title}</p>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium truncate text-[var(--nb-ink)]">{event.title}</p>
                             {event.time && (
-                              <p className="nb-cal-upcoming-time">{event.time}</p>
+                              <p className="text-xs text-[var(--nb-ink-muted)]">{event.time}</p>
                             )}
                           </div>
                         </div>
                       ))}
                   </div>
                 ) : (
-                  <div className="nb-cal-upcoming-empty">
+                  <div className="text-center py-4 text-[var(--nb-ink-muted)] text-sm">
                     No upcoming events
                   </div>
                 )}
@@ -387,8 +388,8 @@ export function NotebookCalendarLayout() {
                   {editingEvent ? "Update event details" : "Create a new calendar event"}
                 </DialogDescription>
               </DialogHeader>
-              <div className="nb-cal-dialog-form">
-                <div className="nb-cal-dialog-field">
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
                   <Label htmlFor="event-title" className="text-[var(--nb-ink)]">Title *</Label>
                   <NotebookInput
                     id="event-title"
@@ -397,7 +398,7 @@ export function NotebookCalendarLayout() {
                     placeholder="Event title"
                   />
                 </div>
-                <div className="nb-cal-dialog-field">
+                <div className="space-y-2">
                   <Label htmlFor="event-description" className="text-[var(--nb-ink)]">Description</Label>
                   <Textarea
                     id="event-description"
@@ -408,7 +409,7 @@ export function NotebookCalendarLayout() {
                     className="bg-[var(--nb-surface)] border-2 border-[var(--nb-border)] text-[var(--nb-ink)]"
                   />
                 </div>
-                <div className="nb-cal-dialog-field">
+                <div className="space-y-2">
                   <Label htmlFor="event-date" className="text-[var(--nb-ink)]">Date *</Label>
                   <NotebookInput
                     id="event-date"
@@ -417,7 +418,7 @@ export function NotebookCalendarLayout() {
                     onChange={(e) => setEventForm({ ...eventForm, date: e.target.value })}
                   />
                 </div>
-                <div className="nb-cal-dialog-field">
+                <div className="space-y-2">
                   <Label htmlFor="event-time" className="text-[var(--nb-ink)]">Time</Label>
                   <NotebookInput
                     id="event-time"
@@ -426,7 +427,7 @@ export function NotebookCalendarLayout() {
                     onChange={(e) => setEventForm({ ...eventForm, time: e.target.value })}
                   />
                 </div>
-                <NotebookButton onClick={handleSaveEvent} className="nb-cal-dialog-submit" disabled={!eventForm.title.trim()}>
+                <NotebookButton onClick={handleSaveEvent} className="w-full" disabled={!eventForm.title.trim()}>
                   {editingEvent ? "Update Event" : "Create Event"}
                 </NotebookButton>
               </div>

@@ -1,5 +1,4 @@
 import { Switch, Route } from "wouter";
-import "./App.css";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -46,8 +45,8 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
 
   if (isLoading) {
     return (
-      <div className="app-loading">
-        <Loader2 className="app-loading__spinner" />
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -66,8 +65,8 @@ function GameRoute() {
 
   if (isLoading) {
     return (
-      <div className="app-loading">
-        <Loader2 className="app-loading__spinner" />
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -122,8 +121,8 @@ function HomeRoute() {
   
   if (isLoading) {
     return (
-      <div className="app-loading">
-        <Loader2 className="app-loading__spinner" />
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -162,9 +161,9 @@ function AppContentInner() {
 
   return (
     <>
-      <div className="app-shell">
+      <div className="relative min-h-screen">
         {user && (
-          <div className="app-settings-trigger">
+          <div className="fixed top-4 right-4 z-50">
             <SettingsPanel />
           </div>
         )}

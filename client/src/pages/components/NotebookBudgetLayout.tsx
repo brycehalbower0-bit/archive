@@ -1,4 +1,3 @@
-import "./NotebookBudgetLayout.css";
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
@@ -362,17 +361,17 @@ export function NotebookBudgetLayout() {
   if (isLoading && user) {
     return (
       <NotebookPage>
-        <div className="nb-budget-page nb-budget-page--loading">
-          <div className="nb-budget-page__skeleton-row">
-            <Skeleton className="nb-budget-page__skeleton-icon" />
-            <Skeleton className="nb-budget-page__skeleton-title" />
+        <div className="p-6 sm:p-12 space-y-6">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-8 w-8 rounded" />
+            <Skeleton className="h-8 w-48" />
           </div>
-          <div className="nb-budget-page__skeleton-grid">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => (
               <NotebookCard key={i} elevation={1}>
-                <div className="nb-budget-page__skeleton-card-inner">
-                  <Skeleton className="nb-budget-page__skeleton-label" />
-                  <Skeleton className="nb-budget-page__skeleton-value" />
+                <div className="p-4">
+                  <Skeleton className="h-4 w-24 mb-2" />
+                  <Skeleton className="h-8 w-32" />
                 </div>
               </NotebookCard>
             ))}
@@ -385,12 +384,12 @@ export function NotebookBudgetLayout() {
   if (!user) {
     return (
       <NotebookPage>
-        <div className="nb-budget-page">
+        <div className="p-6 sm:p-12">
           <NotebookPanel elevation={2}>
-            <div className="nb-budget-page__auth-center">
-              <Wallet className="nb-budget-page__auth-icon" />
-              <h2 className="nb-budget-page__auth-heading">{t("messages.authRequired")}</h2>
-              <p className="nb-budget-page__auth-text">{t("messages.authRequired.description")}</p>
+            <div className="flex flex-col items-center justify-center py-12">
+              <Wallet className="h-12 w-12 text-[var(--nb-ink-muted)] mb-4" />
+              <h2 className="text-xl font-semibold mb-2 text-[var(--nb-ink)]">{t("messages.authRequired")}</h2>
+              <p className="text-[var(--nb-ink-muted)] text-center">{t("messages.authRequired.description")}</p>
             </div>
           </NotebookPanel>
         </div>
@@ -400,18 +399,18 @@ export function NotebookBudgetLayout() {
 
   return (
     <NotebookPage>
-      <div className="nb-budget-page">
-        <div className="nb-budget-page__inner">
+      <div className="min-h-screen p-6 sm:p-12">
+        <div className="max-w-7xl mx-auto space-y-8">
           {/* Header */}
           <NotebookPanel elevation={2}>
-            <div className="nb-budget-page__header-row">
-              <NotebookButton variant="outline" onClick={() => navigate("/")} className="nb-budget-page__back-btn">
-                <ArrowLeft className="nb-budget-page__back-icon" />
+            <div className="flex items-center gap-4">
+              <NotebookButton variant="outline" onClick={() => navigate("/")} className="h-9 w-9 p-0">
+                <ArrowLeft className="h-5 w-5" />
               </NotebookButton>
-              <Wallet className="nb-budget-page__wallet-icon" />
+              <Wallet className="h-8 w-8 text-[var(--nb-ink)]" />
               <div>
-                <h1 className="nb-budget-page__title">{t("budget.title")}</h1>
-                <p className="nb-budget-page__subtitle">{t("budget.description")}</p>
+                <h1 className="text-3xl font-bold text-[var(--nb-ink)]">{t("budget.title")}</h1>
+                <p className="text-sm text-[var(--nb-ink-muted)]">{t("budget.description")}</p>
               </div>
             </div>
           </NotebookPanel>
@@ -428,23 +427,23 @@ export function NotebookBudgetLayout() {
             t={t}
           />
 
-          <Tabs defaultValue="transactions" className="nb-budget-page__tabs">
-            <TabsList className="nb-budget-page__tabs-list">
-              <TabsTrigger value="transactions" className="nb-budget-page__tab-trigger">
-                <Calendar className="nb-budget-page__tab-icon" />
-                <span className="nb-budget-page__tab-label">Transactions</span>
+          <Tabs defaultValue="transactions" className="space-y-4">
+            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 bg-[var(--nb-surface)] border-2 border-[var(--nb-border)]">
+              <TabsTrigger value="transactions" className="text-xs sm:text-sm data-[state=active]:bg-[var(--nb-accent)]">
+                <Calendar className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Transactions</span>
               </TabsTrigger>
-              <TabsTrigger value="accounts" className="nb-budget-page__tab-trigger">
-                <Wallet className="nb-budget-page__tab-icon" />
-                <span className="nb-budget-page__tab-label">Accounts</span>
+              <TabsTrigger value="accounts" className="text-xs sm:text-sm data-[state=active]:bg-[var(--nb-accent)]">
+                <Wallet className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Accounts</span>
               </TabsTrigger>
-              <TabsTrigger value="categories" className="nb-budget-page__tab-trigger">
-                <Filter className="nb-budget-page__tab-icon" />
-                <span className="nb-budget-page__tab-label">Categories</span>
+              <TabsTrigger value="categories" className="text-xs sm:text-sm data-[state=active]:bg-[var(--nb-accent)]">
+                <Filter className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Categories</span>
               </TabsTrigger>
-              <TabsTrigger value="charts" className="nb-budget-page__tab-trigger">
-                <PieChart className="nb-budget-page__tab-icon" />
-                <span className="nb-budget-page__tab-label">Charts</span>
+              <TabsTrigger value="charts" className="text-xs sm:text-sm data-[state=active]:bg-[var(--nb-accent)]">
+                <PieChart className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Charts</span>
               </TabsTrigger>
             </TabsList>
 

@@ -5,7 +5,6 @@ import type { GameSession } from "@shared/schema";
 import { CompletionIndicator } from "./CompletionIndicator";
 import { Flag, Bomb } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import "./MinesweeperGame.css";
 
 interface MinesweeperCell {
   isMine: boolean;
@@ -53,12 +52,12 @@ interface MinesweeperGameProps {
 export default function MinesweeperGame({ session, onMove, disabled }: MinesweeperGameProps) {
   const { toast } = useToast();
   const rawState = session.state as any;
-
+  
   // Validate and normalize state with defensive checks
   const rows = typeof rawState?.rows === 'number' && rawState.rows > 0 ? rawState.rows : 9;
   const cols = typeof rawState?.cols === 'number' && rawState.cols > 0 ? rawState.cols : 9;
   const totalMines = typeof rawState?.totalMines === 'number' && rawState.totalMines >= 0 ? rawState.totalMines : 10;
-
+  
   // Validate grid structure
   let grid: MinesweeperCell[][] = [];
   if (Array.isArray(rawState?.grid) && rawState.grid.length > 0) {
@@ -77,7 +76,7 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
       }
     }
   }
-
+  
   // If grid is empty or invalid, create a fallback empty grid (shouldn't happen with server-side validation)
   if (grid.length === 0 || grid.some(row => !Array.isArray(row) || row.length === 0)) {
     console.error('[MINESWEEPER] Invalid or empty grid detected, creating fallback:', {
@@ -87,7 +86,7 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
       sessionId: session.id,
       rawState: rawState
     });
-
+    
     // Create a fallback empty grid
     grid = [];
     for (let i = 0; i < rows; i++) {
@@ -101,7 +100,7 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
       }
     }
   }
-
+  
   // Get settings from localStorage and apply to state (for client-side features)
   const getSettingsFromStorage = () => {
     if (typeof window !== 'undefined') {
@@ -116,9 +115,9 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
     }
     return null;
   };
-
+  
   const storedSettings = getSettingsFromStorage();
-
+  
   const state: MinesweeperState = {
     grid,
     rows,
@@ -145,9 +144,9 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
 
   // Extract additional settings for display
   const flagPenalty = rawState?.flagPenalty ?? storedSettings?.flagPenalty ?? false;
-
+  
   const [rightClickMode, setRightClickMode] = useState(false);
-
+  
   // Build active settings indicator
   const activeSettings: string[] = [];
   if (state.sequentialReveal) {
@@ -177,7 +176,7 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
   if (state.noObviousMoves) {
     activeSettings.push('No Obvious Moves');
   }
-
+  
   // Helper functions for mine count display
   const getRemainingMinesDisplay = () => {
     if (state.mineCountHidden) {
@@ -185,7 +184,7 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
     }
     return Math.max(0, remainingMines);
   };
-
+  
   const getMineCountDisplay = () => {
     if (state.mineCountHidden) {
       return '??';
@@ -195,7 +194,7 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
     }
     return actualMineCount;
   };
-
+  
   // Log state for debugging (only in development)
   useEffect(() => {
     if (process.env.NODE_ENV === 'development') {
@@ -215,10 +214,10 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
   const handleCellRightClick = (e: React.MouseEvent, row: number, col: number) => {
     e.preventDefault();
     if (disabled || session.completed) return;
-
+    
     const cell = state.grid[row]?.[col];
     if (!cell) return;
-
+    
     if (cell.state === 'flagged') {
       onMove({ type: 'unflag', row, col } as MinesweeperMove);
     } else if (cell.state === 'hidden') {
@@ -232,10 +231,10 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
 
   const handleCellClick = (row: number, col: number) => {
     if (disabled || session.completed) return;
-
+    
     const cell = state.grid[row]?.[col];
     if (!cell) return;
-
+    
     if (rightClickMode) {
       // Toggle flag
       if (cell.state === 'flagged') {
@@ -257,7 +256,7 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
           const rowEnd = Math.min(state.rows - 1, row + 1);
           const colStart = Math.max(0, col - 1);
           const colEnd = Math.min(state.cols - 1, col + 1);
-
+          
           let hasAdjacentRevealed = false;
           for (let i = rowStart; i <= rowEnd; i++) {
             for (let j = colStart; j <= colEnd; j++) {
@@ -270,7 +269,7 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
             }
             if (hasAdjacentRevealed) break;
           }
-
+          
           if (!hasAdjacentRevealed) {
             // Show error message to user
             toast({
@@ -291,42 +290,42 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
       return '';
     }
     if (cell.state === 'flagged') {
-      return <Flag className="icon-xs minesweeper__stat-flag-red" />;
+      return <Flag className="h-4 w-4 text-red-500" />;
     }
     if (cell.state === 'exploded') {
-      return <Bomb className="icon-xs" style={{ color: "rgb(220 38 38)" }} />;
+      return <Bomb className="h-4 w-4 text-red-600" />;
     }
     if (cell.isMine) {
-      return <Bomb className="icon-xs" style={{ color: "rgb(220 38 38)" }} />;
+      return <Bomb className="h-4 w-4 text-red-600" />;
     }
     if (cell.adjacentMines === 0) {
       return '';
     }
     // Show "??" for hidden numbers, otherwise show the actual number
     if (cell.isHiddenNumber) {
-      return <span className="minesweeper__stat-label minesweeper__hidden-number">??</span>;
+      return <span className="text-muted-foreground font-bold">??</span>;
     }
     return cell.adjacentMines;
   };
 
-  const getCellNumberClass = (adjacentMines: number): string => {
-    const classMap: Record<number, string> = {
-      1: 'minesweeper__cell-num--1',
-      2: 'minesweeper__cell-num--2',
-      3: 'minesweeper__cell-num--3',
-      4: 'minesweeper__cell-num--4',
-      5: 'minesweeper__cell-num--5',
-      6: 'minesweeper__cell-num--6',
-      7: 'minesweeper__cell-num--7',
-      8: 'minesweeper__cell-num--8',
+  const getCellColor = (adjacentMines: number): string => {
+    const colors: Record<number, string> = {
+      1: 'text-blue-600 dark:text-blue-400',
+      2: 'text-green-600 dark:text-green-400',
+      3: 'text-red-600 dark:text-red-400',
+      4: 'text-purple-600 dark:text-purple-400',
+      5: 'text-yellow-600 dark:text-yellow-400',
+      6: 'text-pink-600 dark:text-pink-400',
+      7: 'text-gray-600 dark:text-gray-400',
+      8: 'text-black dark:text-white',
     };
-    return classMap[adjacentMines] || '';
+    return colors[adjacentMines] || 'text-foreground';
   };
 
   // Calculate remaining mines, respecting limited flags setting
   const actualMineCount = state.actualMineCount ?? state.totalMines;
-  const maxFlags = state.limitedFlags && state.maxFlags
-    ? state.maxFlags
+  const maxFlags = state.limitedFlags && state.maxFlags 
+    ? state.maxFlags 
     : actualMineCount;
   const remainingMines = actualMineCount - state.flagsPlaced;
   const flagsRemaining = maxFlags - state.flagsPlaced;
@@ -335,47 +334,47 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
   const progress = state.cellsRevealed / nonMineCells;
 
   return (
-    <div className="minesweeper">
+    <div className="space-y-6">
       {/* Active Settings Indicator */}
       {activeSettings.length > 0 && (
-        <div className="minesweeper__settings-bar">
-          <span className="minesweeper__settings-label">Active Settings:</span>
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+          <span className="font-semibold">Active Settings:</span>
           {activeSettings.map((setting, idx) => (
-            <Badge key={idx} variant="outline" className="minesweeper__settings-badge">
+            <Badge key={idx} variant="outline" className="text-xs">
               {setting}
             </Badge>
           ))}
         </div>
       )}
-
+      
       {/* Game Stats */}
-      <div className="minesweeper__stats">
-        <div className="minesweeper__stat">
-          <Flag className="icon-xs minesweeper__stat-flag-red" />
-          <span className="minesweeper__stat-value">{getRemainingMinesDisplay()}</span>
-          <span className="minesweeper__stat-label">mines remaining</span>
+      <div className="flex items-center justify-center gap-6 text-sm">
+        <div className="flex items-center gap-2">
+          <Flag className="h-4 w-4 text-red-500" />
+          <span className="font-semibold">{getRemainingMinesDisplay()}</span>
+          <span className="text-muted-foreground">mines remaining</span>
           {state.mineCountRange && !state.mineCountHidden && (
-            <span className="minesweeper__stat-range">(of {getMineCountDisplay()})</span>
+            <span className="text-xs text-muted-foreground">(of {getMineCountDisplay()})</span>
           )}
         </div>
         {state.limitedFlags && (
-          <div className="minesweeper__stat">
-            <Flag className="icon-xs minesweeper__stat-flag-yellow" />
-            <span className="minesweeper__stat-value">{flagsRemaining}</span>
-            <span className="minesweeper__stat-label">flags remaining</span>
+          <div className="flex items-center gap-2">
+            <Flag className="h-4 w-4 text-yellow-500" />
+            <span className="font-semibold">{flagsRemaining}</span>
+            <span className="text-muted-foreground">flags remaining</span>
           </div>
         )}
-        <div className="minesweeper__stat">
-          <span className="minesweeper__stat-value">{state.cellsRevealed}</span>
-          <span className="minesweeper__stat-label">/ {nonMineCells} cells revealed</span>
+        <div className="flex items-center gap-2">
+          <span className="font-semibold">{state.cellsRevealed}</span>
+          <span className="text-muted-foreground">/ {nonMineCells} cells revealed</span>
         </div>
       </div>
 
       {/* Progress Bar */}
       {!session.completed && (
-        <div className="minesweeper__progress-track">
+        <div className="w-full bg-muted rounded-full h-2">
           <div
-            className="minesweeper__progress-fill"
+            className="bg-primary h-2 rounded-full transition-all"
             style={{ width: `${progress * 100}%` }}
           />
         </div>
@@ -383,7 +382,7 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
 
       {/* Mode Toggle */}
       {!session.completed && (
-        <div className="minesweeper__mode-toggle">
+        <div className="flex justify-center gap-2">
           <Button
             variant={!rightClickMode ? "default" : "outline"}
             size="sm"
@@ -397,9 +396,9 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
             size="sm"
             onClick={() => setRightClickMode(true)}
             disabled={disabled}
-            className="minesweeper__flag-btn"
+            className="flex items-center gap-2"
           >
-            <Flag className="icon-xs" />
+            <Flag className="h-4 w-4" />
             Flag
           </Button>
         </div>
@@ -407,14 +406,14 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
 
       {/* Minesweeper Grid */}
       {state.grid.length === 0 ? (
-        <div className="minesweeper__loading">
-          <p className="minesweeper__loading-title">Loading game grid...</p>
-          <p className="minesweeper__loading-hint">If this persists, please refresh the page.</p>
+        <div className="flex flex-col items-center justify-center p-8 text-center">
+          <p className="text-lg font-semibold text-muted-foreground mb-2">Loading game grid...</p>
+          <p className="text-sm text-muted-foreground">If this persists, please refresh the page.</p>
         </div>
       ) : (
-        <div className="minesweeper__grid-wrapper">
-          <div
-            className="minesweeper__grid"
+        <div className="flex justify-center overflow-x-auto">
+          <div 
+            className="grid gap-0 border-4 border-foreground bg-foreground p-1 inline-grid minesweeper-grid"
             style={{
               gridTemplateColumns: `repeat(${state.cols}, 1fr)`,
               lineHeight: '1',
@@ -427,27 +426,41 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
                 const isFlagged = cell.state === 'flagged';
                 const isExploded = cell.state === 'exploded';
                 const isMine = cell.isMine && (isRevealed || session.completed);
-
-                let cellStateClass = 'minesweeper__cell--hidden';
-                if (isExploded) {
-                  cellStateClass = 'minesweeper__cell--exploded';
-                } else if (isMine && !isExploded) {
-                  cellStateClass = 'minesweeper__cell--mine';
-                } else if (isRevealed) {
-                  cellStateClass = 'minesweeper__cell--revealed';
-                } else if (isFlagged) {
-                  cellStateClass = 'minesweeper__cell--flagged';
-                }
-
+                
                 return (
                   <button
                     key={`${rowIndex}-${colIndex}`}
                     onClick={() => handleCellClick(rowIndex, colIndex)}
                     onContextMenu={(e) => handleCellRightClick(e, rowIndex, colIndex)}
                     disabled={disabled || session.completed || isRevealed}
-                    className={`minesweeper__cell minesweeper__cell--sm-text ${cellStateClass}`}
+                    className={`
+                      minesweeper-cell
+                      border border-foreground/20
+                      flex items-center justify-center
+                      font-bold text-sm sm:text-base md:text-lg
+                      transition-colors
+                      ${isRevealed
+                        ? 'bg-muted/50 cursor-default'
+                        : isFlagged
+                        ? 'bg-yellow-500/20 hover:bg-yellow-500/30 cursor-pointer'
+                        : 'bg-background hover:bg-muted/30 cursor-pointer active:bg-muted/50'
+                      }
+                      ${isExploded ? 'bg-red-500/50' : ''}
+                      ${isMine && !isExploded ? 'bg-red-500/30' : ''}
+                    `}
+                    style={{ 
+                      width: '2rem',
+                      height: '2rem',
+                      minWidth: '2rem',
+                      minHeight: '2rem',
+                      maxWidth: '2rem',
+                      maxHeight: '2rem',
+                      aspectRatio: '1 / 1',
+                      lineHeight: '1',
+                      boxSizing: 'border-box',
+                    }}
                   >
-                    <span className={`minesweeper__cell-inner ${isRevealed && !isMine ? getCellNumberClass(cell.adjacentMines) : ''}`}>
+                    <span className={`flex items-center justify-center w-full h-full ${isRevealed && !isMine ? getCellColor(cell.adjacentMines) : ''}`}>
                       {getCellDisplay(cell)}
                     </span>
                   </button>
@@ -460,14 +473,14 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
 
       {/* Instructions */}
       {!session.completed && (
-        <div className="minesweeper__instructions">
-          <p className="minesweeper__instruction-primary">
-            {rightClickMode
+        <div className="text-center space-y-2">
+          <p className="text-sm text-muted-foreground">
+            {rightClickMode 
               ? 'Flag mode: Click cells to place/remove flags'
               : 'Reveal mode: Click cells to reveal them'
             }
           </p>
-          <p className="minesweeper__instruction-tip">
+          <p className="text-xs text-muted-foreground">
             Tip: Right-click (or use Flag mode) to mark suspected mines. Reveal all non-mine cells to win!
           </p>
         </div>
@@ -478,8 +491,8 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
         <CompletionIndicator
           won={session.won || false}
           message={
-            session.won
-              ? "Congratulations! You cleared the minefield!"
+            session.won 
+              ? "Congratulations! You cleared the minefield!" 
               : "Game Over! You hit a mine."
           }
           showAnimation={true}
@@ -488,7 +501,7 @@ export default function MinesweeperGame({ session, onMove, disabled }: Minesweep
 
       {/* Reveal all mines on game over */}
       {session.completed && !session.won && (
-        <div className="minesweeper__mines-revealed">
+        <div className="text-center text-sm text-muted-foreground">
           All mines have been revealed
         </div>
       )}

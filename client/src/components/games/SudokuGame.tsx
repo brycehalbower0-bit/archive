@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import type { GameSession } from "@shared/schema";
 import { CompletionIndicator } from "./CompletionIndicator";
-import "./SudokuGame.css";
 
 interface SudokuState {
   grid: (number | null)[][];
@@ -27,16 +26,16 @@ interface SudokuGameProps {
 
 export default function SudokuGame({ session, onMove, disabled }: SudokuGameProps) {
   const rawState = session.state as any;
-
+  
   // Ensure proper initialization and synchronization
-  const initialGrid = Array.isArray(rawState.initialGrid)
+  const initialGrid = Array.isArray(rawState.initialGrid) 
     ? rawState.initialGrid.map((row: (number | null)[]) => Array.isArray(row) ? [...row] : Array(9).fill(null))
     : Array(9).fill(null).map(() => Array(9).fill(null));
-
+  
   const userGrid = Array.isArray(rawState.userGrid)
     ? rawState.userGrid.map((row: (number | null)[]) => Array.isArray(row) ? [...row] : Array(9).fill(null))
     : initialGrid.map((row: (number | null)[]) => [...row]);
-
+  
   // Ensure userGrid is properly initialized from initialGrid if needed
   for (let i = 0; i < 9; i++) {
     for (let j = 0; j < 9; j++) {
@@ -45,7 +44,7 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
       }
     }
   }
-
+  
   const state: SudokuState = {
     grid: Array.isArray(rawState.grid) ? rawState.grid : initialGrid.map((row: number[]) => [...row]),
     givenNumbers: rawState.givenNumbers || 36,
@@ -60,20 +59,20 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
 
     const handleKeyPress = (e: KeyboardEvent) => {
       const key = e.key;
-
+      
       // Number keys 1-9
       if (key >= '1' && key <= '9') {
         e.preventDefault();
         const num = parseInt(key);
         handleNumberInput(num);
       }
-
+      
       // Delete or Backspace to clear
       if (key === 'Delete' || key === 'Backspace') {
         e.preventDefault();
         handleNumberInput(null);
       }
-
+      
       // Arrow keys to move selection (move to next empty cell, not just non-initial)
       if (key === 'ArrowUp') {
         e.preventDefault();
@@ -83,6 +82,7 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
             return;
           }
         }
+        // Wrap around to bottom if no empty cell found above
         for (let newRow = 8; newRow > selectedCell.row; newRow--) {
           if (state.initialGrid[newRow]?.[selectedCell.col] === null) {
             setSelectedCell({ row: newRow, col: selectedCell.col });
@@ -98,6 +98,7 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
             return;
           }
         }
+        // Wrap around to top if no empty cell found below
         for (let newRow = 0; newRow < selectedCell.row; newRow++) {
           if (state.initialGrid[newRow]?.[selectedCell.col] === null) {
             setSelectedCell({ row: newRow, col: selectedCell.col });
@@ -113,6 +114,7 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
             return;
           }
         }
+        // Wrap around to right if no empty cell found to the left
         for (let newCol = 8; newCol > selectedCell.col; newCol--) {
           if (state.initialGrid[selectedCell.row]?.[newCol] === null) {
             setSelectedCell({ row: selectedCell.row, col: newCol });
@@ -128,6 +130,7 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
             return;
           }
         }
+        // Wrap around to left if no empty cell found to the right
         for (let newCol = 0; newCol < selectedCell.col; newCol++) {
           if (state.initialGrid[selectedCell.row]?.[newCol] === null) {
             setSelectedCell({ row: selectedCell.row, col: newCol });
@@ -149,32 +152,35 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
 
   const handleNumberInput = (value: number | null) => {
     if (!selectedCell || disabled || session.completed) return;
-
+    
     onMove({
       row: selectedCell.row,
       col: selectedCell.col,
       value,
     } as SudokuMove);
+    
+    // Keep cell selected after input for faster entry
+    // setSelectedCell(null);
   };
 
   // Check if a value is valid (no conflicts with row, column, or box)
   const isValidValue = (row: number, col: number, value: number | null): boolean => {
     if (value === null) return true;
-
+    
     // Check row
     for (let j = 0; j < 9; j++) {
       if (j !== col && state.userGrid[row][j] === value) {
         return false;
       }
     }
-
+    
     // Check column
     for (let i = 0; i < 9; i++) {
       if (i !== row && state.userGrid[i][col] === value) {
         return false;
       }
     }
-
+    
     // Check 3x3 box
     const boxRow = Math.floor(row / 3) * 3;
     const boxCol = Math.floor(col / 3) * 3;
@@ -185,47 +191,54 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
         }
       }
     }
-
+    
     return true;
   };
 
   return (
-    <div className="sudoku-game">
+    <div className="space-y-6">
       {/* Sudoku Grid */}
-      <div className="sudoku-grid-wrapper">
-        <div className="sudoku-grid">
+      <div className="flex justify-center">
+        <div className="grid grid-cols-9 gap-0 border-4 border-foreground bg-foreground p-1">
           {Array.from({ length: 81 }).map((_, index) => {
             const row = Math.floor(index / 9);
             const col = index % 9;
             const value = state.userGrid[row]?.[col] ?? null;
             const isInitial = state.initialGrid[row]?.[col] !== null && state.initialGrid[row]?.[col] !== undefined;
             const isSelected = selectedCell?.row === row && selectedCell?.col === col;
+            const boxRow = Math.floor(row / 3);
+            const boxCol = Math.floor(col / 3);
             const isBoxTopBorder = row % 3 === 0;
             const isBoxLeftBorder = col % 3 === 0;
             const isValid = value === null || isValidValue(row, col, value);
+            // Don't compare to solution - only check if value violates Sudoku rules
             const isIncorrect = value !== null && !isInitial && !isValid;
-
-            let cellClass = 'sudoku-cell';
-            if (isInitial) {
-              cellClass += ' sudoku-cell--initial';
-            } else {
-              cellClass += ' sudoku-cell--editable';
-            }
-            if (isSelected) cellClass += ' sudoku-cell--selected';
-            if (isBoxTopBorder) cellClass += ' sudoku-cell--box-top';
-            if (isBoxLeftBorder) cellClass += ' sudoku-cell--box-left';
-            if (isIncorrect && !isInitial) cellClass += ' sudoku-cell--incorrect';
-            else if (!isInitial && isValid && value !== null) cellClass += ' sudoku-cell--user-value';
-            else if (!isInitial && value === null) cellClass += ' sudoku-cell--empty-placeholder';
 
             return (
               <button
                 key={`${row}-${col}`}
                 onClick={() => handleCellClick(row, col)}
                 disabled={disabled || isInitial || session.completed}
-                className={cellClass}
+                className={`
+                  w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16
+                  border border-foreground/20
+                  flex items-center justify-center
+                  font-bold text-lg sm:text-xl md:text-2xl
+                  transition-colors
+                  ${isInitial 
+                    ? 'bg-muted/50 text-foreground font-semibold cursor-not-allowed' 
+                    : 'bg-background hover:bg-muted/30 cursor-pointer'
+                  }
+                  ${isSelected ? 'ring-2 ring-primary ring-offset-2 z-10 bg-primary/10' : ''}
+                  ${isBoxTopBorder ? 'border-t-2 border-t-foreground' : ''}
+                  ${isBoxLeftBorder ? 'border-l-2 border-l-foreground' : ''}
+                  ${isIncorrect && !isInitial ? 'bg-red-500/20 text-red-600 dark:text-red-400 ring-1 ring-red-500/50' : ''}
+                  ${!isInitial && isValid && value !== null ? 'text-blue-600 dark:text-blue-400' : ''}
+                  ${!isInitial && value === null ? 'text-muted-foreground/50' : ''}
+                `}
+                style={{ minWidth: '3rem', minHeight: '3rem' }}
               >
-                <span className="sudoku-cell__inner">
+                <span className="flex items-center justify-center w-full h-full">
                   {value !== null ? value : ''}
                 </span>
               </button>
@@ -236,26 +249,26 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
 
       {/* Number Pad and Instructions */}
       {!session.completed && (
-        <div className="sudoku-controls">
+        <div className="space-y-4">
           {selectedCell && (
             <>
-              <p className="sudoku-controls__status">
+              <p className="text-center text-sm text-muted-foreground">
                 Selected: Row {selectedCell.row + 1}, Column {selectedCell.col + 1}
                 {state.userGrid[selectedCell.row]?.[selectedCell.col] !== null && (
-                  <span style={{ marginLeft: '0.5rem' }}>
+                  <span className="ml-2">
                     {isValidValue(selectedCell.row, selectedCell.col, state.userGrid[selectedCell.row]?.[selectedCell.col] ?? null)
-                      ? '✓ Valid'
+                      ? '✓ Valid' 
                       : '✗ Invalid (conflict detected)'}
                   </span>
                 )}
               </p>
-              <div className="sudoku-controls__numpad">
+              <div className="flex flex-wrap justify-center gap-2 max-w-md mx-auto">
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => {
                   const isValid = isValidValue(selectedCell.row, selectedCell.col, num);
-                  const isUsedInRow = Array.from({ length: 9 }).some((_, j) =>
+                  const isUsedInRow = Array.from({ length: 9 }).some((_, j) => 
                     j !== selectedCell.col && state.userGrid[selectedCell.row]?.[j] === num
                   );
-                  const isUsedInCol = Array.from({ length: 9 }).some((_, i) =>
+                  const isUsedInCol = Array.from({ length: 9 }).some((_, i) => 
                     i !== selectedCell.row && state.userGrid[i]?.[selectedCell.col] === num
                   );
                   const boxRow = Math.floor(selectedCell.row / 3) * 3;
@@ -264,12 +277,12 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
                     Array.from({ length: 3 }).some((_, j) => {
                       const r = boxRow + i;
                       const c = boxCol + j;
-                      return (r !== selectedCell.row || c !== selectedCell.col) &&
+                      return (r !== selectedCell.row || c !== selectedCell.col) && 
                              state.userGrid[r]?.[c] === num;
                     })
                   );
                   const isConflict = isUsedInRow || isUsedInCol || isUsedInBox;
-
+                  
                   return (
                     <Button
                       key={num}
@@ -277,9 +290,11 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
                       size="lg"
                       onClick={() => handleNumberInput(num)}
                       disabled={disabled}
-                      className={`sudoku-numpad-btn${isConflict ? ' sudoku-numpad-btn--conflict' : ''}`}
+                      className={`w-12 h-12 text-lg font-bold ${
+                        isConflict ? 'opacity-50' : ''
+                      }`}
                       title={
-                        isConflict
+                        isConflict 
                           ? `Cannot use ${num} - already used in ${isUsedInRow ? 'row' : ''}${isUsedInRow && isUsedInCol ? ', ' : ''}${isUsedInCol ? 'column' : ''}${(isUsedInRow || isUsedInCol) && isUsedInBox ? ', ' : ''}${isUsedInBox ? 'box' : ''}`
                           : `Place ${num}`
                       }
@@ -293,7 +308,7 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
                   size="lg"
                   onClick={() => handleNumberInput(null)}
                   disabled={disabled}
-                  className="sudoku-numpad-btn"
+                  className="w-12 h-12"
                 >
                   ✕
                 </Button>
@@ -301,17 +316,17 @@ export default function SudokuGame({ session, onMove, disabled }: SudokuGameProp
             </>
           )}
           {!selectedCell && (
-            <div className="sudoku-controls__instructions">
-              <p className="sudoku-controls__instruction-main">
+            <div className="text-center space-y-1">
+              <p className="text-sm text-muted-foreground">
                 Click on a cell to select it, then choose a number from 1-9
               </p>
-              <p className="sudoku-controls__instruction-sub">
+              <p className="text-xs text-muted-foreground">
                 Red numbers indicate conflicts with row, column, or box
               </p>
             </div>
           )}
           {/* Keyboard shortcuts hint */}
-          <p className="sudoku-controls__hint">
+          <p className="text-center text-xs text-muted-foreground">
             Tip: Use keyboard numbers 1-9 to input values | Arrow keys to navigate | Delete/Backspace to clear
           </p>
         </div>

@@ -9,5 +9,3 @@ data/
 .env
 .env.local
 .env.*.local
-.claude/worktrees/
-Archival/

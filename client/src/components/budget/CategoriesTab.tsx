@@ -1,4 +1,3 @@
-import "./CategoriesTab.css";
 import type { TranslationKey } from "@/lib/i18n";
 import { TabsContent, Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -79,12 +78,12 @@ export function CategoriesTab({
   t,
 }: CategoriesTabProps) {
   return (
-    <TabsContent value="categories" className="categories-tab">
-      <div className="categories-tab__grid">
+    <TabsContent value="categories" className="space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Categories Card */}
         <Card>
           <CardHeader>
-            <div className="categories-tab__header-row">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <CardTitle>Categories</CardTitle>
                 <CardDescription>Organize your income and expenses</CardDescription>
@@ -92,9 +91,9 @@ export function CategoriesTab({
               <Tabs
                 value={categoryViewType}
                 onValueChange={(v) => setCategoryViewType(v as "all" | "income" | "expense")}
-                className="categories-tab__type-tabs"
+                className="w-full sm:w-auto"
               >
-                <TabsList className="categories-tab__type-list">
+                <TabsList className="grid w-full sm:w-auto grid-cols-3">
                   <TabsTrigger value="all">All</TabsTrigger>
                   <TabsTrigger value="expense">Expense</TabsTrigger>
                   <TabsTrigger value="income">Income</TabsTrigger>
@@ -105,9 +104,9 @@ export function CategoriesTab({
                   <Button
                     size="sm"
                     onClick={() => setCategoryForm({ name: "", type: "expense" })}
-                    className="categories-tab__add-btn"
+                    className="w-full sm:w-auto"
                   >
-                    <Plus className="icon-xs" />
+                    <Plus className="h-4 w-4 mr-2" />
                     Add Category
                   </Button>
                 </DialogTrigger>
@@ -116,31 +115,31 @@ export function CategoriesTab({
                     <DialogTitle>{t("budget.createCategory")}</DialogTitle>
                     <DialogDescription>Add a new category for income or expenses</DialogDescription>
                   </DialogHeader>
-                  <div className="categories-tab__dialog-form">
-                    <div className="categories-tab__field">
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
                       <Label htmlFor="category-type">Category Type *</Label>
-                      <div className="categories-tab__type-buttons">
+                      <div className="flex gap-2">
                         <Button
                           type="button"
                           variant={categoryForm.type === "expense" ? "default" : "outline"}
-                          className="categories-tab__type-btn"
+                          className="flex-1"
                           onClick={() => setCategoryForm({ ...categoryForm, type: "expense" })}
                         >
-                          <ArrowDownRight className="icon-xs" />
+                          <ArrowDownRight className="h-4 w-4 mr-2" />
                           Expense
                         </Button>
                         <Button
                           type="button"
                           variant={categoryForm.type === "income" ? "default" : "outline"}
-                          className="categories-tab__type-btn"
+                          className="flex-1"
                           onClick={() => setCategoryForm({ ...categoryForm, type: "income" })}
                         >
-                          <ArrowUpRight className="icon-xs" />
+                          <ArrowUpRight className="h-4 w-4 mr-2" />
                           Income
                         </Button>
                       </div>
                     </div>
-                    <div className="categories-tab__field">
+                    <div className="space-y-2">
                       <Label htmlFor="category-name">Category Name *</Label>
                       <Input
                         id="category-name"
@@ -153,9 +152,9 @@ export function CategoriesTab({
                           }
                         }}
                       />
-                      <p className="categories-tab__hint">{t("budget.pressEnterToCreate")}</p>
+                      <p className="text-xs text-muted-foreground">{t("budget.pressEnterToCreate")}</p>
                     </div>
-                    <Button onClick={handleCreateCategory} className="categories-tab__submit-btn" disabled={!categoryForm.name.trim()}>
+                    <Button onClick={handleCreateCategory} className="w-full" disabled={!categoryForm.name.trim()}>
                       {t("budget.createCategory")}
                     </Button>
                   </div>
@@ -165,14 +164,14 @@ export function CategoriesTab({
           </CardHeader>
           <CardContent>
             {displayedCategories.length === 0 ? (
-              <div className="categories-tab__empty">
-                <Filter className="categories-tab__empty-icon" />
-                <p className="categories-tab__empty-text">
+              <div className="text-center py-8 space-y-2">
+                <Filter className="h-10 w-10 mx-auto text-muted-foreground/50" />
+                <p className="text-sm text-muted-foreground">
                   {categoryViewType === "all" ? "No categories yet" : `No ${categoryViewType} categories yet`}
                 </p>
               </div>
             ) : (
-              <div className="categories-tab__list">
+              <div className="space-y-2">
                 {displayedCategories.map((category) => {
                   const categorySubs = getCategorySubCategories(category.id);
                   const categoryTransactions = transactions.filter((t) => t.categoryId === category.id);
@@ -180,47 +179,48 @@ export function CategoriesTab({
                   const isExpanded = expandedCategory === category.id;
 
                   return (
-                    <div key={category.id} className="categories-tab__category-item">
+                    <div key={category.id} className="border rounded-lg">
                       <div
-                        className="categories-tab__category-row"
+                        className="flex items-center justify-between p-3 cursor-pointer hover:bg-muted/50 transition-colors"
                         onClick={() => setExpandedCategory(isExpanded ? null : category.id)}
                       >
-                        <div className="categories-tab__category-info">
-                          <div className="categories-tab__category-badges">
-                            <p className="categories-tab__category-name">{category.name}</p>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <p className="font-medium">{category.name}</p>
                             <Badge
                               variant={category.type === "income" ? "default" : "secondary"}
+                              className="text-xs"
                             >
                               {category.type === "income" ? "Income" : "Expense"}
                             </Badge>
-                            <Badge variant="secondary">
+                            <Badge variant="secondary" className="text-xs">
                               {categorySubs.length} sub{categorySubs.length !== 1 ? "s" : ""}
                             </Badge>
                             {categoryTotal > 0 && (
-                              <Badge variant="outline">
+                              <Badge variant="outline" className="text-xs">
                                 {formatCurrency(categoryTotal)}
                               </Badge>
                             )}
                           </div>
-                          <p className="categories-tab__category-meta">
+                          <p className="text-xs text-muted-foreground mt-1">
                             {categoryTransactions.length}{" "}
                             {categoryTransactions.length === 1 ? "transaction" : "transactions"}
                           </p>
                         </div>
-                        <div className="categories-tab__category-actions">
+                        <div className="flex items-center gap-1">
                           {categorySubs.length > 0 && (
-                            <Button variant="ghost" size="sm" className="categories-tab__icon-btn">
+                            <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
                               {isExpanded ? (
-                                <ChevronDown className="icon-xs" />
+                                <ChevronDown className="h-4 w-4" />
                               ) : (
-                                <ChevronRight className="icon-xs" />
+                                <ChevronRight className="h-4 w-4" />
                               )}
                             </Button>
                           )}
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                              <Button variant="ghost" size="sm" className="categories-tab__icon-btn">
-                                <MoreVertical className="icon-xs" />
+                              <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                <MoreVertical className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
@@ -230,7 +230,7 @@ export function CategoriesTab({
                                   setSubCategoryDialogOpen(true);
                                 }}
                               >
-                                <Plus className="icon-xs" />
+                                <Plus className="h-4 w-4 mr-2" />
                                 Add Sub-Category
                               </DropdownMenuItem>
                               <DropdownMenuItem
@@ -238,9 +238,9 @@ export function CategoriesTab({
                                   setDeleteTarget({ type: "category", id: category.id, name: category.name });
                                   setDeleteDialogOpen(true);
                                 }}
-                                className="categories-tab__delete-item"
+                                className="text-red-600"
                               >
-                                <Trash2 className="icon-xs" />
+                                <Trash2 className="h-4 w-4 mr-2" />
                                 Delete
                               </DropdownMenuItem>
                             </DropdownMenuContent>
@@ -249,7 +249,7 @@ export function CategoriesTab({
                       </div>
 
                       {isExpanded && categorySubs.length > 0 && (
-                        <div className="categories-tab__subs-panel">
+                        <div className="border-t bg-muted/30 p-2 space-y-1">
                           {categorySubs.map((sub) => {
                             const subTransactions = transactions.filter((t) => t.subCategoryId === sub.id);
                             const subTotal = subTransactions.reduce((sum, t) => sum + Math.abs(t.amount), 0);
@@ -257,13 +257,13 @@ export function CategoriesTab({
                             return (
                               <div
                                 key={sub.id}
-                                className="categories-tab__sub-row"
+                                className="flex items-center justify-between p-2 bg-background rounded text-sm"
                               >
-                                <div className="categories-tab__sub-info">
-                                  <ChevronRight className="categories-tab__sub-chevron" />
+                                <div className="flex items-center gap-2">
+                                  <ChevronRight className="h-3 w-3 text-muted-foreground" />
                                   <span>{sub.name}</span>
                                   {subTotal > 0 && (
-                                    <Badge variant="outline">
+                                    <Badge variant="outline" className="text-xs">
                                       {formatCurrency(subTotal)}
                                     </Badge>
                                   )}
@@ -271,14 +271,14 @@ export function CategoriesTab({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="categories-tab__sub-delete-btn"
+                                  className="h-6 w-6 p-0 text-red-600"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setDeleteTarget({ type: "subcategory", id: sub.id, name: sub.name });
                                     setDeleteDialogOpen(true);
                                   }}
                                 >
-                                  <Trash2 className="icon-2xs" />
+                                  <Trash2 className="h-3 w-3" />
                                 </Button>
                               </div>
                             );
@@ -296,7 +296,7 @@ export function CategoriesTab({
         {/* Sub-Categories Card */}
         <Card>
           <CardHeader>
-            <div className="categories-tab__header-row--simple">
+            <div className="flex items-center justify-between">
               <div>
                 <CardTitle>Sub-Categories</CardTitle>
                 <CardDescription>Further organize expenses</CardDescription>
@@ -309,9 +309,9 @@ export function CategoriesTab({
                       setSubCategoryForm({ categoryId: categories[0]?.id || 0, name: "" });
                     }}
                     disabled={categories.length === 0}
-                    className="categories-tab__add-btn"
+                    className="w-full sm:w-auto"
                   >
-                    <Plus className="icon-xs" />
+                    <Plus className="h-4 w-4 mr-2" />
                     Add Sub-Category
                   </Button>
                 </DialogTrigger>
@@ -320,8 +320,8 @@ export function CategoriesTab({
                     <DialogTitle>{t("budget.createSubCategory")}</DialogTitle>
                     <DialogDescription>Add a sub-category under a category</DialogDescription>
                   </DialogHeader>
-                  <div className="categories-tab__dialog-form">
-                    <div className="categories-tab__field">
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
                       <Label htmlFor="subcategory-category">Parent Category *</Label>
                       <Select
                         value={subCategoryForm.categoryId.toString()}
@@ -341,7 +341,7 @@ export function CategoriesTab({
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="categories-tab__field">
+                    <div className="space-y-2">
                       <Label htmlFor="subcategory-name">Sub-Category Name *</Label>
                       <Input
                         id="subcategory-name"
@@ -354,11 +354,11 @@ export function CategoriesTab({
                           }
                         }}
                       />
-                      <p className="categories-tab__hint">Press Enter to create quickly</p>
+                      <p className="text-xs text-muted-foreground">Press Enter to create quickly</p>
                     </div>
                     <Button
                       onClick={handleCreateSubCategory}
-                      className="categories-tab__submit-btn"
+                      className="w-full"
                       disabled={!subCategoryForm.name.trim() || !subCategoryForm.categoryId}
                     >
                       {t("budget.createSubCategory")}
@@ -370,15 +370,15 @@ export function CategoriesTab({
           </CardHeader>
           <CardContent>
             {subCategories.length === 0 ? (
-              <div className="categories-tab__empty">
-                <Filter className="categories-tab__empty-icon" />
-                <p className="categories-tab__empty-text">No sub-categories yet</p>
+              <div className="text-center py-8 space-y-2">
+                <Filter className="h-10 w-10 mx-auto text-muted-foreground/50" />
+                <p className="text-sm text-muted-foreground">No sub-categories yet</p>
                 {categories.length === 0 && (
-                  <p className="categories-tab__hint">{t("budget.createCategoryFirst")}</p>
+                  <p className="text-xs text-muted-foreground">{t("budget.createCategoryFirst")}</p>
                 )}
               </div>
             ) : (
-              <div className="categories-tab__list">
+              <div className="space-y-2">
                 {subCategories.map((subCategory) => {
                   const category = categories.find((c) => c.id === subCategory.categoryId);
                   const subTransactions = transactions.filter((t) => t.subCategoryId === subCategory.id);
@@ -387,18 +387,18 @@ export function CategoriesTab({
                   return (
                     <div
                       key={subCategory.id}
-                      className="categories-tab__subcat-item"
+                      className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors"
                     >
-                      <div className="categories-tab__subcat-body">
-                        <p className="categories-tab__subcat-name">{subCategory.name}</p>
-                        <div className="categories-tab__subcat-meta">
-                          <Badge variant="outline">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium">{subCategory.name}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge variant="outline" className="text-xs">
                             {category?.name || "Unknown"}
                           </Badge>
                           {subTotal > 0 && (
-                            <span className="categories-tab__subcat-detail">{formatCurrency(subTotal)}</span>
+                            <span className="text-xs text-muted-foreground">{formatCurrency(subTotal)}</span>
                           )}
-                          <span className="categories-tab__subcat-detail">
+                          <span className="text-xs text-muted-foreground">
                             {subTransactions.length} {subTransactions.length === 1 ? "transaction" : "transactions"}
                           </span>
                         </div>
@@ -406,13 +406,13 @@ export function CategoriesTab({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="categories-tab__subcat-delete-btn"
+                        className="h-8 w-8 p-0 text-red-600"
                         onClick={() => {
                           setDeleteTarget({ type: "subcategory", id: subCategory.id, name: subCategory.name });
                           setDeleteDialogOpen(true);
                         }}
                       >
-                        <Trash2 className="icon-xs" />
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   );

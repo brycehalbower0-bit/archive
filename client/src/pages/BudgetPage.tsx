@@ -23,7 +23,6 @@ const ChartsTab = lazy(() =>
 );
 
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import "./BudgetPage.css";
 
 export default function BudgetPage() {
   useDocumentTitle("Budget");
@@ -502,17 +501,17 @@ export default function BudgetPage() {
 
   if (isLoading && user) {
     return (
-      <div className="budget-page">
-        <div className="budget-page__skeleton-header">
-          <Skeleton className="budget-page__skeleton-icon" />
-          <Skeleton className="budget-page__skeleton-title" />
+      <div className="container mx-auto p-4 sm:p-6 space-y-6">
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-8 w-8 rounded" />
+          <Skeleton className="h-8 w-48" />
         </div>
-        <div className="budget-page__skeleton-grid">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[...Array(4)].map((_, i) => (
             <Card key={i}>
-              <div className="budget-page__skeleton-card-inner">
-                <Skeleton className="budget-page__skeleton-label" />
-                <Skeleton className="budget-page__skeleton-value" />
+              <div className="p-6">
+                <Skeleton className="h-4 w-24 mb-4" />
+                <Skeleton className="h-8 w-32" />
               </div>
             </Card>
           ))}
@@ -523,12 +522,12 @@ export default function BudgetPage() {
 
   if (!user) {
     return (
-      <div className="budget-page__auth-required">
+      <div className="container mx-auto p-4 sm:p-6">
         <Card>
-          <CardContent className="budget-page__auth-content">
-            <Wallet className="budget-page__auth-icon" />
-            <h2 className="budget-page__auth-title">{t("messages.authRequired")}</h2>
-            <p className="budget-page__auth-desc">{t("messages.authRequired.description")}</p>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <Wallet className="h-12 w-12 text-muted-foreground mb-4" />
+            <h2 className="text-xl font-semibold mb-2">{t("messages.authRequired")}</h2>
+            <p className="text-muted-foreground text-center">{t("messages.authRequired.description")}</p>
           </CardContent>
         </Card>
       </div>
@@ -536,19 +535,19 @@ export default function BudgetPage() {
   }
 
   return (
-    <div className="budget-page">
+    <div className="container mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6 max-w-7xl">
       {/* Header */}
-      <div className="budget-page__header">
-        <div className="budget-page__header-left">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/")} style={{width:"2.25rem",height:"2.25rem"}} title="Back to landing page">
-            <ArrowLeft className="budget-page__icon-back" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="h-9 w-9" title="Back to landing page">
+            <ArrowLeft className="h-5 w-5" />
           </Button>
-          <div className="budget-page__icon-badge">
-            <Wallet className="budget-page__icon-badge--wallet" />
+          <div className="p-2 rounded-lg bg-primary/10">
+            <Wallet className="h-6 w-6 sm:h-7 sm:w-7 text-primary" />
           </div>
           <div>
-            <h1 className="budget-page__title">{t("budget.title")}</h1>
-            <p className="budget-page__subtitle">{t("budget.description")}</p>
+            <h1 className="text-2xl sm:text-3xl font-bold">{t("budget.title")}</h1>
+            <p className="text-sm text-muted-foreground hidden sm:block">{t("budget.description")}</p>
           </div>
         </div>
       </div>
@@ -565,23 +564,23 @@ export default function BudgetPage() {
         t={t}
       />
 
-      <Tabs defaultValue="transactions" className="budget-page__tabs">
-        <TabsList className="budget-page__tabs-list">
-          <TabsTrigger value="transactions" className="budget-page__tab-trigger">
-            <Calendar className="budget-page__tab-icon" />
-            <span className="budget-page__tab-label">Transactions</span>
+      <Tabs defaultValue="transactions" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+          <TabsTrigger value="transactions" className="text-xs sm:text-sm">
+            <Calendar className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Transactions</span>
           </TabsTrigger>
-          <TabsTrigger value="accounts" className="budget-page__tab-trigger">
-            <Wallet className="budget-page__tab-icon" />
-            <span className="budget-page__tab-label">Accounts</span>
+          <TabsTrigger value="accounts" className="text-xs sm:text-sm">
+            <Wallet className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Accounts</span>
           </TabsTrigger>
-          <TabsTrigger value="categories" className="budget-page__tab-trigger">
-            <Filter className="budget-page__tab-icon" />
-            <span className="budget-page__tab-label">Categories</span>
+          <TabsTrigger value="categories" className="text-xs sm:text-sm">
+            <Filter className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Categories</span>
           </TabsTrigger>
-          <TabsTrigger value="charts" className="budget-page__tab-trigger">
-            <PieChart className="budget-page__tab-icon" />
-            <span className="budget-page__tab-label">Charts</span>
+          <TabsTrigger value="charts" className="text-xs sm:text-sm">
+            <PieChart className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Charts</span>
           </TabsTrigger>
         </TabsList>
 

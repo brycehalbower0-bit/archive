@@ -4,9 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Trophy, CheckCircle2, XCircle, Play, Loader2 } from "lucide-react";
+import { Trophy, CheckCircle2, XCircle, Play, Loader2, ArrowLeft } from "lucide-react";
 import type { GameType, Difficulty } from "@shared/schema";
-import "./DailyGauntlet.css";
 
 const gameNames: Record<GameType, string> = {
   wordle: 'Wordle',
@@ -18,11 +17,11 @@ const gameNames: Record<GameType, string> = {
   minesweeper: 'Minesweeper',
 };
 
-const difficultyBadgeClass: Record<Difficulty, string> = {
-  easy: 'daily-gauntlet__badge--easy',
-  medium: 'daily-gauntlet__badge--medium',
-  hard: 'daily-gauntlet__badge--hard',
-  expert: 'daily-gauntlet__badge--expert',
+const difficultyColors: Record<Difficulty, string> = {
+  easy: 'bg-green-500',
+  medium: 'bg-yellow-500',
+  hard: 'bg-orange-500',
+  expert: 'bg-red-500',
 };
 
 export default function DailyGauntlet() {
@@ -31,8 +30,8 @@ export default function DailyGauntlet() {
 
   if (isLoading) {
     return (
-      <div className="daily-gauntlet__loading">
-        <Loader2 style={{ width: '2rem', height: '2rem', animation: 'spin 1s linear infinite', color: 'hsl(var(--primary))' }} />
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -42,17 +41,18 @@ export default function DailyGauntlet() {
   }
 
   const handlePlayGame = (gameType: GameType, difficulty: Difficulty, order: number) => {
+    // Navigate to game page with gauntlet parameters
     navigate(`/games/${gameType}?mode=gauntlet&difficulty=${difficulty}&gauntletId=${gauntlet.id}&gameOrder=${order}`);
   };
 
   return (
-    <div className="daily-gauntlet">
-      <div className="daily-gauntlet__inner">
+    <div className="min-h-screen bg-background p-4 sm:p-8">
+      <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
-        <div className="daily-gauntlet__header">
+        <div className="flex items-center justify-between">
           <div>
-            <h1 className="daily-gauntlet__heading">Daily Gauntlet</h1>
-            <p className="daily-gauntlet__subheading">
+            <h1 className="text-3xl font-bold">Daily Gauntlet</h1>
+            <p className="text-muted-foreground">
               Complete 4 games in sequence with increasing difficulty
             </p>
           </div>
@@ -70,44 +70,39 @@ export default function DailyGauntlet() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Progress value={(gauntlet.gamesCompleted / gauntlet.games.length) * 100} className="daily-gauntlet__progress" />
+            <Progress value={(gauntlet.gamesCompleted / gauntlet.games.length) * 100} className="h-2" />
           </CardContent>
         </Card>
 
         {/* Games List */}
-        <div className="daily-gauntlet__games-section">
-          <h2 className="daily-gauntlet__games-title">Games</h2>
-          <div className="daily-gauntlet__games-grid">
+        <div className="space-y-4">
+          <h2 className="text-xl font-semibold">Games</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {gauntlet.games.map((game: { gameType: GameType; difficulty: Difficulty; order: number; completed: boolean; won?: boolean; attempts?: number }, index: number) => {
               const isPreviousCompleted = index === 0 || gauntlet.games[index - 1].completed;
               const canPlay = isPreviousCompleted && !game.completed && !gauntlet.completed;
 
-              let cardClass = '';
-              if (game.completed) {
-                cardClass = game.won
-                  ? 'daily-gauntlet__game-card--completed-won'
-                  : 'daily-gauntlet__game-card--completed-lost';
-              } else if (canPlay) {
-                cardClass = 'daily-gauntlet__game-card--active';
-              } else {
-                cardClass = 'daily-gauntlet__game-card--locked';
-              }
-
               return (
-                <Card key={index} className={cardClass}>
+                <Card
+                  key={index}
+                  className={`
+                    ${game.completed ? 'border-green-500' : canPlay ? 'border-primary' : 'border-muted opacity-60'}
+                    ${game.completed && game.won ? 'bg-green-50 dark:bg-green-950' : game.completed && !game.won ? 'bg-red-50 dark:bg-red-950' : ''}
+                  `}
+                >
                   <CardHeader>
-                    <div className="daily-gauntlet__game-header">
-                      <CardTitle className="daily-gauntlet__game-title">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="flex items-center gap-2">
                         Game {index + 1}
                         {game.completed && (
                           game.won ? (
-                            <CheckCircle2 style={{ width: '1.25rem', height: '1.25rem', color: '#22c55e' }} />
+                            <CheckCircle2 className="h-5 w-5 text-green-500" />
                           ) : (
-                            <XCircle style={{ width: '1.25rem', height: '1.25rem', color: '#ef4444' }} />
+                            <XCircle className="h-5 w-5 text-red-500" />
                           )
                         )}
                       </CardTitle>
-                      <Badge className={difficultyBadgeClass[game.difficulty]}>
+                      <Badge className={difficultyColors[game.difficulty]}>
                         {game.difficulty}
                       </Badge>
                     </div>
@@ -117,21 +112,21 @@ export default function DailyGauntlet() {
                   </CardHeader>
                   <CardContent>
                     {game.completed ? (
-                      <div className="daily-gauntlet__game-result">
-                        <p className="daily-gauntlet__game-result-text">
+                      <div className="space-y-2">
+                        <p className="text-sm">
                           {game.won ? 'Completed' : 'Failed'} in {game.attempts} attempt{game.attempts !== 1 ? 's' : ''}
                         </p>
                       </div>
                     ) : canPlay ? (
                       <Button
                         onClick={() => handlePlayGame(game.gameType, game.difficulty, game.order)}
-                        className="daily-gauntlet__play-btn"
+                        className="w-full"
                       >
-                        <Play style={{ marginRight: '0.5rem', width: '1rem', height: '1rem' }} />
+                        <Play className="mr-2 h-4 w-4" />
                         Play Game
                       </Button>
                     ) : (
-                      <p className="daily-gauntlet__locked-text">
+                      <p className="text-sm text-muted-foreground">
                         Complete previous games first
                       </p>
                     )}
@@ -144,11 +139,11 @@ export default function DailyGauntlet() {
 
         {/* Completion Message */}
         {gauntlet.completed && (
-          <Card className="daily-gauntlet__completion">
-            <CardContent className="daily-gauntlet__completion-content">
-              <Trophy className="daily-gauntlet__trophy-icon" />
-              <h3 className="daily-gauntlet__completion-title">Congratulations!</h3>
-              <p className="daily-gauntlet__completion-text">
+          <Card className="bg-gradient-to-br from-green-500/10 to-green-500/5 border-green-500/20">
+            <CardContent className="pt-6 text-center">
+              <Trophy className="h-12 w-12 mx-auto mb-4 text-green-500" />
+              <h3 className="text-2xl font-bold mb-2">Congratulations!</h3>
+              <p className="text-muted-foreground">
                 You completed today's gauntlet!
               </p>
             </CardContent>

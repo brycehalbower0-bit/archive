@@ -1,4 +1,3 @@
-import "./ChartsTab.css";
 import type { TranslationKey } from "@/lib/i18n";
 import { TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,24 +48,24 @@ export function ChartsTab({
   t,
 }: ChartsTabProps) {
   return (
-    <TabsContent value="charts" className="charts-tab">
-      <div className="charts-tab__grid">
+    <TabsContent value="charts" className="space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Expense Pie Chart */}
         <Card>
           <CardHeader>
-            <CardTitle className="charts-tab__card-title">
-              <PieChart className="icon-sm" />
+            <CardTitle className="flex items-center gap-2">
+              <PieChart className="h-5 w-5" />
               Expenses by Category
             </CardTitle>
             <CardDescription>Breakdown of expenses by category</CardDescription>
           </CardHeader>
           <CardContent>
             {categorySpendingData.length === 0 ? (
-              <div className="charts-tab__empty">
-                <PieChart className="charts-tab__empty-icon" />
+              <div className="flex flex-col items-center justify-center h-[300px] text-center space-y-3">
+                <PieChart className="h-12 w-12 text-muted-foreground/50" />
                 <div>
-                  <p className="charts-tab__empty-title">No spending data</p>
-                  <p className="charts-tab__empty-desc">
+                  <p className="font-medium mb-1">No spending data</p>
+                  <p className="text-sm text-muted-foreground">
                     Add expense transactions with categories to see spending breakdown
                   </p>
                 </div>
@@ -104,19 +103,19 @@ export function ChartsTab({
         {/* Income Pie Chart */}
         <Card>
           <CardHeader>
-            <CardTitle className="charts-tab__card-title">
-              <PieChart className="icon-sm" />
+            <CardTitle className="flex items-center gap-2">
+              <PieChart className="h-5 w-5" />
               Income by Category
             </CardTitle>
             <CardDescription>Breakdown of income by category</CardDescription>
           </CardHeader>
           <CardContent>
             {categoryIncomeData.length === 0 ? (
-              <div className="charts-tab__empty">
-                <PieChart className="charts-tab__empty-icon" />
+              <div className="flex flex-col items-center justify-center h-[300px] text-center space-y-3">
+                <PieChart className="h-12 w-12 text-muted-foreground/50" />
                 <div>
-                  <p className="charts-tab__empty-title">No income data</p>
-                  <p className="charts-tab__empty-desc">
+                  <p className="font-medium mb-1">No income data</p>
+                  <p className="text-sm text-muted-foreground">
                     Add income transactions with categories to see income breakdown
                   </p>
                 </div>
@@ -154,10 +153,10 @@ export function ChartsTab({
         {/* Expense Over Time Line Chart */}
         <Card>
           <CardHeader>
-            <div className="charts-tab__card-header-row">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <CardTitle className="charts-tab__card-title">
-                  <LineChart className="icon-sm" />
+                <CardTitle className="flex items-center gap-2">
+                  <LineChart className="h-5 w-5" />
                   Expenses Over Time
                 </CardTitle>
                 <CardDescription>{getChartDescription()}</CardDescription>
@@ -166,7 +165,7 @@ export function ChartsTab({
                 value={chartDateRange}
                 onValueChange={(v: "week" | "month" | "year" | "all") => setChartDateRange(v)}
               >
-                <SelectTrigger className="charts-tab__range-select">
+                <SelectTrigger className="w-full sm:w-[140px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -180,11 +179,11 @@ export function ChartsTab({
           </CardHeader>
           <CardContent>
             {spendingOverTimeData.length === 0 ? (
-              <div className="charts-tab__empty">
-                <LineChart className="charts-tab__empty-icon" />
+              <div className="flex flex-col items-center justify-center h-[300px] text-center space-y-3">
+                <LineChart className="h-12 w-12 text-muted-foreground/50" />
                 <div>
-                  <p className="charts-tab__empty-title">No expense data</p>
-                  <p className="charts-tab__empty-desc">
+                  <p className="font-medium mb-1">No expense data</p>
+                  <p className="text-sm text-muted-foreground">
                     Add expense transactions to see spending trends
                   </p>
                 </div>
@@ -239,10 +238,10 @@ export function ChartsTab({
         {/* Income vs Expenses Comparison Chart */}
         <Card>
           <CardHeader>
-            <div className="charts-tab__card-header-row">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <CardTitle className="charts-tab__card-title">
-                  <LineChart className="icon-sm" />
+                <CardTitle className="flex items-center gap-2">
+                  <LineChart className="h-5 w-5" />
                   Income vs Expenses
                 </CardTitle>
                 <CardDescription>Compare income and expenses over time</CardDescription>
@@ -251,7 +250,7 @@ export function ChartsTab({
                 value={chartDateRange}
                 onValueChange={(v: "week" | "month" | "year" | "all") => setChartDateRange(v)}
               >
-                <SelectTrigger className="charts-tab__range-select">
+                <SelectTrigger className="w-full sm:w-[140px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -265,11 +264,11 @@ export function ChartsTab({
           </CardHeader>
           <CardContent>
             {incomeExpenseComparisonData.length === 0 ? (
-              <div className="charts-tab__empty">
-                <LineChart className="charts-tab__empty-icon" />
+              <div className="flex flex-col items-center justify-center h-[300px] text-center space-y-3">
+                <LineChart className="h-12 w-12 text-muted-foreground/50" />
                 <div>
-                  <p className="charts-tab__empty-title">No transaction data</p>
-                  <p className="charts-tab__empty-desc">
+                  <p className="font-medium mb-1">No transaction data</p>
+                  <p className="text-sm text-muted-foreground">
                     Add income and expense transactions to see comparison trends
                   </p>
                 </div>

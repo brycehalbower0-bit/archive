@@ -5,7 +5,6 @@ import { usePreferences } from "@/contexts/PreferencesContext";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
-import "./NotebookTodoLayout.css";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -168,12 +167,12 @@ export function NotebookTodoLayout() {
   if (!user) {
     return (
       <NotebookPage>
-        <div className="nb-todo-auth-wrapper">
+        <div className="p-6 sm:p-12">
           <NotebookPanel elevation={2}>
-            <div className="nb-todo-auth-center">
-              <CheckSquare className="nb-todo-auth-icon" />
-              <h2 className="nb-todo-auth-title">Authentication Required</h2>
-              <p className="nb-todo-auth-desc">
+            <div className="flex flex-col items-center justify-center py-12">
+              <CheckSquare className="h-12 w-12 text-[var(--nb-ink-muted)] mb-4" />
+              <h2 className="text-xl font-semibold mb-2 text-[var(--nb-ink)]">Authentication Required</h2>
+              <p className="text-[var(--nb-ink-muted)] text-center">
                 Please log in to access the To-Do List.
               </p>
             </div>
@@ -185,18 +184,18 @@ export function NotebookTodoLayout() {
 
   return (
     <NotebookPage>
-      <div className="nb-todo-page">
-        <div className="nb-todo-container">
+      <div className="min-h-screen p-6 sm:p-12">
+        <div className="max-w-7xl mx-auto space-y-8">
           {/* Header */}
           <NotebookPanel elevation={2}>
-            <div className="nb-todo-header-row">
-              <NotebookButton variant="outline" onClick={() => navigate("/")} className="nb-todo-back-btn">
-                <ArrowLeft className="nb-todo-back-icon" />
+            <div className="flex items-center gap-4">
+              <NotebookButton variant="outline" onClick={() => navigate("/")} className="h-9 w-9 p-0">
+                <ArrowLeft className="h-5 w-5" />
               </NotebookButton>
-              <CheckSquare className="nb-todo-header-icon" />
+              <CheckSquare className="h-8 w-8 text-[var(--nb-ink)]" />
               <div>
-                <h1 className="nb-todo-title">To-Do List</h1>
-                <p className="nb-todo-subtitle">
+                <h1 className="text-3xl font-bold text-[var(--nb-ink)]">To-Do List</h1>
+                <p className="text-sm text-[var(--nb-ink-muted)]">
                   Organize tasks, set priorities, and track your progress
                 </p>
               </div>
@@ -204,25 +203,25 @@ export function NotebookTodoLayout() {
           </NotebookPanel>
 
           {/* Summary Cards */}
-          <div className="nb-todo-summary-grid">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <NotebookCard elevation={1} className="nb-pasted">
-              <div className="nb-todo-summary-card-inner">
-                <h3 className="nb-todo-summary-label">Total Tasks</h3>
-                <div className="nb-todo-summary-count">{todos.length}</div>
+              <div className="p-4">
+                <h3 className="text-sm font-medium text-[var(--nb-ink)] mb-2">Total Tasks</h3>
+                <div className="text-2xl font-bold text-[var(--nb-ink)]">{todos.length}</div>
               </div>
             </NotebookCard>
             <NotebookCard elevation={1} className="nb-pasted">
-              <div className="nb-todo-summary-card-inner">
-                <h3 className="nb-todo-summary-label">Active</h3>
-                <div className="nb-todo-summary-count--active">
+              <div className="p-4">
+                <h3 className="text-sm font-medium text-[var(--nb-ink)] mb-2">Active</h3>
+                <div className="text-2xl font-bold text-blue-600">
                   {todos.filter(t => !t.completed).length}
                 </div>
               </div>
             </NotebookCard>
             <NotebookCard elevation={1} className="nb-pasted">
-              <div className="nb-todo-summary-card-inner">
-                <h3 className="nb-todo-summary-label">Completed</h3>
-                <div className="nb-todo-summary-count--done">
+              <div className="p-4">
+                <h3 className="text-sm font-medium text-[var(--nb-ink)] mb-2">Completed</h3>
+                <div className="text-2xl font-bold text-green-600">
                   {todos.filter(t => t.completed).length}
                 </div>
               </div>
@@ -231,8 +230,8 @@ export function NotebookTodoLayout() {
 
           {/* Add Task Section */}
           <NotebookPanel elevation={1}>
-            <h2 className="nb-todo-add-title">Add New Task</h2>
-            <div className="nb-todo-add-row">
+            <h2 className="text-xl font-bold text-[var(--nb-ink)] mb-4">Add New Task</h2>
+            <div className="flex gap-2">
               <NotebookInput
                 placeholder="Enter task title..."
                 value={newTodoTitle}
@@ -242,10 +241,10 @@ export function NotebookTodoLayout() {
                     handleAddTodo();
                   }
                 }}
-                className="nb-todo-add-input"
+                className="flex-1"
               />
               <NotebookButton onClick={handleAddTodo} disabled={!newTodoTitle.trim()}>
-                <Plus className="nb-todo-add-btn-icon" />
+                <Plus className="h-4 w-4 mr-2" />
                 Add Task
               </NotebookButton>
             </div>
@@ -253,13 +252,13 @@ export function NotebookTodoLayout() {
 
           {/* Filters */}
           <NotebookPanel elevation={1}>
-            <h2 className="nb-todo-filters-title">
-              <Filter className="nb-todo-filters-icon" />
+            <h2 className="text-xl font-bold text-[var(--nb-ink)] mb-4 flex items-center gap-2">
+              <Filter className="h-5 w-5" />
               Filters
             </h2>
-            <div className="nb-todo-filters-row">
-              <div className="nb-todo-filter-group">
-                <Label className="nb-todo-filter-label">Status</Label>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <Label className="text-sm font-medium mb-2 block text-[var(--nb-ink)]">Status</Label>
                 <Select value={filter} onValueChange={(v: 'all' | 'active' | 'completed') => setFilter(v)}>
                   <SelectTrigger className="bg-[var(--nb-surface)] border-[var(--nb-border)]">
                     <SelectValue />
@@ -271,8 +270,8 @@ export function NotebookTodoLayout() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="nb-todo-filter-group">
-                <Label className="nb-todo-filter-label">Priority</Label>
+              <div className="flex-1">
+                <Label className="text-sm font-medium mb-2 block text-[var(--nb-ink)]">Priority</Label>
                 <Select value={priorityFilter} onValueChange={(v: 'all' | 'high' | 'medium' | 'low') => setPriorityFilter(v)}>
                   <SelectTrigger className="bg-[var(--nb-surface)] border-[var(--nb-border)]">
                     <SelectValue />
@@ -290,61 +289,61 @@ export function NotebookTodoLayout() {
 
           {/* Tasks List */}
           <NotebookPanel elevation={1}>
-            <h2 className="nb-todo-tasks-title">Tasks</h2>
-            <p className="nb-todo-tasks-count">
-              {filteredTodos.length === 0
-                ? "No tasks found. Add a new task to get started!"
+            <h2 className="text-xl font-bold text-[var(--nb-ink)] mb-4">Tasks</h2>
+            <p className="text-sm text-[var(--nb-ink-muted)] mb-4">
+              {filteredTodos.length === 0 
+                ? "No tasks found. Add a new task to get started!" 
                 : `Showing ${filteredTodos.length} task${filteredTodos.length !== 1 ? 's' : ''}`}
             </p>
             {isLoading ? (
-              <div className="nb-todo-loading-center">
-                <Loader2 className="nb-todo-loading-spinner" />
+              <div className="text-center py-12">
+                <Loader2 className="h-8 w-8 mx-auto animate-spin text-[var(--nb-ink-muted)]" />
               </div>
             ) : filteredTodos.length === 0 ? (
-              <div className="nb-todo-empty-center">
-                <CheckSquare className="nb-todo-empty-icon" />
-                <p className="nb-todo-empty-text">
+              <div className="text-center py-12 space-y-2">
+                <CheckSquare className="h-12 w-12 mx-auto text-[var(--nb-ink-muted)]/50" />
+                <p className="text-[var(--nb-ink-muted)]">
                   {filter === 'all' ? "No tasks yet. Add your first task above!" : "No tasks match your filters."}
                 </p>
               </div>
             ) : (
-              <div className="nb-todo-list">
+              <div className="space-y-3">
                 {filteredTodos.map((todo) => (
-                  <NotebookCard key={todo.id} elevation={0} className={cn("nb-pasted", todo.completed && "nb-todo-card--completed")}>
-                    <div className="nb-todo-card-inner">
-                      <div className="nb-todo-card-row">
+                  <NotebookCard key={todo.id} elevation={0} className={cn("nb-pasted", todo.completed && "opacity-60")}>
+                    <div className="p-4">
+                      <div className="flex items-start gap-3">
                         <Checkbox
                           checked={todo.completed}
                           onCheckedChange={() => handleToggleTodo(todo)}
-                          className="nb-todo-checkbox"
+                          className="mt-1"
                         />
-                        <div className="nb-todo-card-body">
-                          <div className="nb-todo-card-title-row">
-                            <h3 className={todo.completed ? 'nb-todo-card-title--done' : 'nb-todo-card-title'}>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <h3 className={cn("font-semibold text-[var(--nb-ink)]", todo.completed && 'line-through text-[var(--nb-ink-muted)]')}>
                               {todo.title}
                             </h3>
-                            <NotebookBadge
+                            <NotebookBadge 
                               variant={todo.priority === 'high' ? 'accent' : 'outline'}
-                              className="nb-todo-badge-xs"
+                              className="text-xs"
                             >
                               {todo.priority}
                             </NotebookBadge>
                           </div>
                           {todo.description && (
-                            <p className="nb-todo-description">{todo.description}</p>
+                            <p className="text-sm text-[var(--nb-ink-muted)]">{todo.description}</p>
                           )}
                           {todo.dueDate && (
-                            <p className="nb-todo-due-date">
+                            <p className="text-xs text-[var(--nb-ink-muted)] mt-1">
                               Due: {new Date(todo.dueDate).toLocaleDateString()}
                             </p>
                           )}
                         </div>
-                        <div className="nb-todo-card-actions">
-                          <NotebookButton variant="outline" onClick={() => handleEditTodo(todo)} className="nb-todo-action-btn">
-                            <Edit className="nb-todo-action-icon" />
+                        <div className="flex gap-2">
+                          <NotebookButton variant="outline" onClick={() => handleEditTodo(todo)} className="h-8 w-8 p-0">
+                            <Edit className="h-4 w-4" />
                           </NotebookButton>
-                          <NotebookButton variant="outline" onClick={() => handleDeleteTodo(todo.id)} className="nb-todo-action-btn--delete">
-                            <Trash2 className="nb-todo-action-icon" />
+                          <NotebookButton variant="outline" onClick={() => handleDeleteTodo(todo.id)} className="h-8 w-8 p-0 text-red-600">
+                            <Trash2 className="h-4 w-4" />
                           </NotebookButton>
                         </div>
                       </div>
@@ -368,8 +367,8 @@ export function NotebookTodoLayout() {
                 <DialogTitle className="text-[var(--nb-ink)]">Edit Task</DialogTitle>
                 <DialogDescription className="text-[var(--nb-ink-muted)]">Update task details</DialogDescription>
               </DialogHeader>
-              <div className="nb-todo-dialog-fields">
-                <div className="nb-todo-field-group">
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
                   <Label htmlFor="edit-title" className="text-[var(--nb-ink)]">Title *</Label>
                   <NotebookInput
                     id="edit-title"
@@ -378,7 +377,7 @@ export function NotebookTodoLayout() {
                     placeholder="Task title"
                   />
                 </div>
-                <div className="nb-todo-field-group">
+                <div className="space-y-2">
                   <Label htmlFor="edit-description" className="text-[var(--nb-ink)]">Description</Label>
                   <Textarea
                     id="edit-description"
@@ -389,7 +388,7 @@ export function NotebookTodoLayout() {
                     className="bg-[var(--nb-surface)] border-2 border-[var(--nb-border)] text-[var(--nb-ink)]"
                   />
                 </div>
-                <div className="nb-todo-field-group">
+                <div className="space-y-2">
                   <Label htmlFor="edit-priority" className="text-[var(--nb-ink)]">Priority</Label>
                   <Select
                     value={todoForm.priority}
@@ -405,7 +404,7 @@ export function NotebookTodoLayout() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="nb-todo-field-group">
+                <div className="space-y-2">
                   <Label htmlFor="edit-dueDate" className="text-[var(--nb-ink)]">Due Date</Label>
                   <NotebookInput
                     id="edit-dueDate"
@@ -414,7 +413,7 @@ export function NotebookTodoLayout() {
                     onChange={(e) => setTodoForm({ ...todoForm, dueDate: e.target.value })}
                   />
                 </div>
-                <div className="nb-todo-completed-row">
+                <div className="flex items-center space-x-2">
                   <Checkbox
                     id="edit-completed"
                     checked={todoForm.completed}
@@ -422,7 +421,7 @@ export function NotebookTodoLayout() {
                   />
                   <Label htmlFor="edit-completed" className="text-[var(--nb-ink)]">Completed</Label>
                 </div>
-                <NotebookButton onClick={handleUpdateTodo} className="nb-todo-update-btn" disabled={!todoForm.title.trim()}>
+                <NotebookButton onClick={handleUpdateTodo} className="w-full" disabled={!todoForm.title.trim()}>
                   Update Task
                 </NotebookButton>
               </div>

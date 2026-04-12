@@ -7,7 +7,6 @@ import { StatCard } from "@/components/StatCard";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { NotebookDashboardLayout } from "./components/NotebookDashboardLayout";
 import { cn } from "@/lib/utils";
-import "./Dashboard.css";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -111,19 +110,19 @@ function InlineEdit({ value, onSave, className = "", type = "text", placeholder 
         onChange={(e) => setEditValue(e.target.value)}
         onBlur={handleSave}
         onKeyDown={handleKeyDown}
-        className={cn("dashboard__inline-edit-input", className)}
+        className={`h-7 px-2 py-1 text-sm ${className}`}
         placeholder={placeholder}
       />
     );
   }
 
   return (
-    <div
-      className={cn("dashboard__inline-edit", className)}
+    <div 
+      className={`group/edit relative cursor-pointer rounded px-1 -mx-1 hover:bg-muted/50 transition-colors ${className}`}
       onClick={() => setIsEditing(true)}
     >
-      <span>{value || <span className="dashboard__inline-edit-placeholder">{placeholder}</span>}</span>
-      <Pencil className="dashboard__inline-edit-pencil" />
+      <span>{value || <span className="text-muted-foreground italic">{placeholder}</span>}</span>
+      <Pencil className="absolute right-0 top-1/2 -translate-y-1/2 h-3 w-3 opacity-0 group-hover/edit:opacity-50 transition-opacity" />
     </div>
   );
 }
@@ -140,36 +139,36 @@ function TagManager({ tags, allTags, onAddTag, onRemoveTag, quickEditMode }: Tag
   const availableTags = allTags.filter(t => !tags.includes(t));
 
   return (
-    <div className="dashboard__tag-list">
+    <div className="flex flex-wrap items-center gap-1.5">
       {tags.map((tag: string) => (
-        <Badge
-          key={tag}
-          variant="secondary"
-          className={cn("dashboard__tag", quickEditMode && "dashboard__tag--removable")}
+        <Badge 
+          key={tag} 
+          variant="secondary" 
+          className={`rounded-md px-2 py-0.5 text-xs font-medium bg-secondary/50 border border-secondary text-secondary-foreground ${quickEditMode ? "cursor-pointer hover:bg-destructive/20 hover:border-destructive/50 hover:text-destructive transition-colors" : ""}`}
           onClick={quickEditMode ? () => onRemoveTag(tag) : undefined}
         >
           {tag}
-          {quickEditMode && <X className="dashboard__tag-remove-icon" />}
+          {quickEditMode && <X className="ml-1 h-3 w-3" />}
         </Badge>
       ))}
       {quickEditMode && availableTags.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="dashboard__tag-add-btn"
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="h-6 w-6 p-0 rounded-md"
               data-testid="button-add-tag"
             >
-              <Plus className="dashboard__tag-add-icon" />
+              <Plus className="h-3 w-3" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="dashboard__tag-dropdown">
+          <DropdownMenuContent align="start" className="max-h-48 overflow-y-auto bg-popover text-popover-foreground">
             {availableTags.map(tag => (
-              <DropdownMenuItem
-                key={tag}
+              <DropdownMenuItem 
+                key={tag} 
                 onClick={() => onAddTag(tag)}
-                className="dashboard__tag-dropdown-item"
+                className="cursor-pointer text-sm"
               >
                 {tag}
               </DropdownMenuItem>
@@ -277,86 +276,88 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="dashboard">
-      <div className="dashboard__inner">
-
+    <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-muted/50 dark:from-background dark:via-muted/20 dark:to-muted/30 p-4 sm:p-8 font-sans">
+      <div className="max-w-7xl mx-auto space-y-8">
+        
         {/* Header Section */}
-        <header className="dashboard__header">
-          <div className="dashboard__header-left">
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => navigate("/")}
-              className="dashboard__back-btn"
+              className="h-9 w-9"
               title="Back to landing page"
             >
-              <ArrowLeft style={{ height: "1.25rem", width: "1.25rem" }} />
+              <ArrowLeft className="h-5 w-5" />
             </Button>
             <div>
-              <h1 className="dashboard__title">{t("inventory.title")}</h1>
-              <p className="dashboard__subtitle">{t("inventory.description")}</p>
+              <h1 className="text-4xl font-display font-bold text-foreground tracking-tight">{t("inventory.title")}</h1>
+              <p className="text-muted-foreground mt-1 text-lg">{t("inventory.description")}</p>
             </div>
           </div>
-          <Button
+          <Button 
             onClick={handleCreate}
             data-testid="button-add-item"
-            className="dashboard__add-btn"
+            className="group px-6 py-6 rounded-2xl bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 transition-all duration-300"
           >
-            <Plus className="dashboard__add-btn-icon" />
-            <span className="dashboard__add-btn-label">{t("inventory.addNewItem")}</span>
+            <Plus className="mr-2 h-5 w-5 group-hover:rotate-90 transition-transform duration-300" />
+            <span className="font-semibold text-base">{t("inventory.addNewItem")}</span>
           </Button>
         </header>
 
         {/* Stats Grid */}
-        <div className="dashboard__stats-grid">
-          <StatCard
-            label={t("inventory.totalItems")}
-            value={totalItems}
-            icon={<Package style={{ height: "1.5rem", width: "1.5rem" }} />}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <StatCard 
+            label={t("inventory.totalItems")} 
+            value={totalItems} 
+            icon={<Package className="h-6 w-6" />} 
           />
-          <StatCard
-            label={t("inventory.totalQuantity")}
-            value={totalQuantity}
-            icon={<LayoutGrid style={{ height: "1.5rem", width: "1.5rem" }} />}
+          <StatCard 
+            label={t("inventory.totalQuantity")} 
+            value={totalQuantity} 
+            icon={<LayoutGrid className="h-6 w-6" />} 
           />
-          <StatCard
-            label={t("inventory.uniqueCategories")}
-            value={totalTags}
-            icon={<TagIcon style={{ height: "1.5rem", width: "1.5rem" }} />}
+          <StatCard 
+            label={t("inventory.uniqueCategories")} 
+            value={totalTags} 
+            icon={<TagIcon className="h-6 w-6" />} 
           />
         </div>
 
         {/* Main Content Card */}
-        <div className="dashboard__content-card">
-
+        <div className={cn(
+          "bg-white/60 dark:bg-zinc-900/40 backdrop-blur-xl border border-white/20 dark:border-white/5 rounded-3xl shadow-xl overflow-hidden flex flex-col min-h-[500px]",
+        )}>
+          
           {/* Toolbar */}
-          <div className="dashboard__toolbar">
-            <div className="dashboard__search-wrapper">
-              <Search className="dashboard__search-icon" />
-              <Input
-                placeholder={t("inventory.searchPlaceholder")}
+          <div className="p-6 border-b border-border/40 flex flex-col sm:flex-row gap-4 justify-between items-center">
+            <div className="relative w-full sm:w-96 group">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+              <Input 
+                placeholder={t("inventory.searchPlaceholder")} 
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 data-testid="input-search"
-                className="dashboard__search-input"
+                className="pl-10 h-12 rounded-xl border-border/50 bg-white/50 dark:bg-black/20 focus:bg-white dark:focus:bg-black/40 transition-all duration-300 shadow-sm"
               />
             </div>
-            <div className="dashboard__toolbar-controls">
-              <div className="dashboard__quick-edit-group">
-                <Switch
-                  id="quick-edit"
-                  checked={quickEditMode}
+            <div className="flex items-center gap-4 w-full sm:w-auto flex-wrap">
+              <div className="flex items-center gap-2">
+                <Switch 
+                  id="quick-edit" 
+                  checked={quickEditMode} 
                   onCheckedChange={setQuickEditMode}
                   data-testid="switch-quick-edit"
                 />
-                <Label htmlFor="quick-edit" className="dashboard__quick-edit-label">
+                <Label htmlFor="quick-edit" className="text-sm font-medium cursor-pointer">
                   Quick Edit
                 </Label>
               </div>
-              <div className="dashboard__sort-group">
-                <ArrowUpDown className="dashboard__sort-icon" />
+              <div className="flex items-center gap-2">
+                <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
                 <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-                  <SelectTrigger className="dashboard__sort-select" data-testid="select-sort">
+                  <SelectTrigger className="w-[160px] h-10 rounded-xl" data-testid="select-sort">
                     <SelectValue placeholder="Sort by..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -375,33 +376,33 @@ export default function Dashboard() {
           </div>
 
           {/* Table Content */}
-          <div className="dashboard__table-area">
+          <div className="flex-1 overflow-x-auto">
             {isLoading ? (
-              <div className="dashboard__state dashboard__state--loading">
-                <Loader2 className="dashboard__state-spinner animate-spin" />
+              <div className="h-96 flex flex-col items-center justify-center text-muted-foreground animate-pulse">
+                <Loader2 className="h-10 w-10 animate-spin mb-4 text-primary" />
                 <p>{t("inventory.loading")}</p>
               </div>
             ) : isError ? (
-              <div className="dashboard__state dashboard__state--error">
+              <div className="h-96 flex flex-col items-center justify-center text-destructive">
                 <p>{t("inventory.loadFailed")}</p>
               </div>
             ) : sortedItems.length === 0 ? (
-              <div className="dashboard__state dashboard__state--empty">
-                <div className="dashboard__empty-icon-wrap">
-                  <Package className="dashboard__empty-icon" />
+              <div className="h-96 flex flex-col items-center justify-center text-muted-foreground">
+                <div className="bg-muted/30 p-6 rounded-full mb-4">
+                  <Package className="h-10 w-10 opacity-50" />
                 </div>
-                <h3 className="dashboard__empty-heading">{t("inventory.noItemsFound")}</h3>
+                <h3 className="text-lg font-semibold mb-1">{t("inventory.noItemsFound")}</h3>
                 <p>{t("inventory.tryAdjustingSearch")}</p>
               </div>
             ) : (
               <Table>
                 <TableHeader>
-                  <TableRow className="dashboard__table-header-row">
-                    <TableHead className="dashboard__th dashboard__th--id">{t("inventory.tableId")}</TableHead>
-                    <TableHead className="dashboard__th">{t("inventory.tableName")}</TableHead>
-                    <TableHead className="dashboard__th">{t("inventory.tableTags")}</TableHead>
-                    <TableHead className="dashboard__th dashboard__th--qty">{t("inventory.tableQuantity")}</TableHead>
-                    <TableHead className="dashboard__th dashboard__th--delete">{t("inventory.tableDelete")}</TableHead>
+                  <TableRow className="hover:bg-transparent border-border/40">
+                    <TableHead className="w-[120px] pl-6 font-semibold">{t("inventory.tableId")}</TableHead>
+                    <TableHead className="font-semibold">{t("inventory.tableName")}</TableHead>
+                    <TableHead className="font-semibold">{t("inventory.tableTags")}</TableHead>
+                    <TableHead className="text-right font-semibold w-[100px]">{t("inventory.tableQuantity")}</TableHead>
+                    <TableHead className="w-[60px] text-right pr-6 font-semibold">{t("inventory.tableDelete")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -414,38 +415,40 @@ export default function Dashboard() {
                         exit={{ opacity: 0, scale: 0.95 }}
                         transition={{ duration: 0.2 }}
                         data-testid={`row-item-${item.id}`}
-                        className="dashboard__table-row"
+                        className="group hover:bg-white/40 dark:hover:bg-white/5 border-border/40 transition-colors"
                       >
-                        <TableCell className="dashboard__td--id">
+                        <TableCell className="pl-6 font-mono text-sm font-medium text-muted-foreground">
                           {item.userAssignedId}
                         </TableCell>
                         <TableCell>
-                          <div className="dashboard__name-cell">
+                          <div className="flex flex-col gap-0.5">
                             {quickEditMode ? (
                               <>
                                 <InlineEdit
                                   value={item.name}
                                   onSave={(v) => handleInlineUpdate(item.id, "name", v)}
+                                  className="font-semibold text-foreground"
                                   placeholder={t("inventory.itemNamePlaceholder")}
                                 />
                                 <InlineEdit
                                   value={item.description || ""}
                                   onSave={(v) => handleInlineUpdate(item.id, "description", v)}
+                                  className="text-xs text-muted-foreground"
                                   placeholder={t("inventory.addDescriptionPlaceholder")}
                                 />
                               </>
                             ) : (
-                              <div
-                                className="dashboard__item-name-link"
+                              <div 
+                                className="cursor-pointer group/name" 
                                 onClick={() => navigate(`/item/${item.id}`)}
                                 data-testid={`link-item-${item.id}`}
                               >
-                                <span className="dashboard__item-name">
+                                <span className="font-semibold text-foreground group-hover/name:text-primary transition-colors inline-flex items-center gap-1">
                                   {item.name}
-                                  <ExternalLink className="dashboard__item-name-ext-icon" />
+                                  <ExternalLink className="h-3 w-3 opacity-0 group-hover/name:opacity-50 transition-opacity" />
                                 </span>
                                 {item.description && (
-                                  <span className="dashboard__item-desc">
+                                  <span className="text-xs text-muted-foreground line-clamp-1 max-w-[300px] block">
                                     {item.description}
                                   </span>
                                 )}
@@ -462,29 +465,29 @@ export default function Dashboard() {
                             quickEditMode={quickEditMode}
                           />
                         </TableCell>
-                        <TableCell className="dashboard__td--qty">
+                        <TableCell className="text-right font-mono font-medium">
                           {quickEditMode ? (
                             <InlineEdit
                               value={String(item.quantity)}
                               onSave={(v) => handleInlineUpdate(item.id, "quantity", parseInt(v) || 0)}
                               type="number"
-                              className={cn(item.quantity < 5 && "dashboard__qty-warning")}
+                              className={`text-right w-16 ml-auto ${item.quantity < 5 ? "text-amber-500 font-bold" : ""}`}
                             />
                           ) : (
-                            <span className={item.quantity < 5 ? "dashboard__qty-warning" : ""}>
+                            <span className={item.quantity < 5 ? "text-amber-500 font-bold" : ""}>
                               {item.quantity}
                             </span>
                           )}
                         </TableCell>
-                        <TableCell className="dashboard__td--delete">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            data-testid={`button-delete-${item.id}`}
-                            className="dashboard__delete-btn"
+                        <TableCell className="text-right pr-6">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            data-testid={`button-delete-${item.id}`} 
+                            className="h-8 w-8 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive hover:bg-destructive/10"
                             onClick={() => handleDeleteClick(item as Item)}
                           >
-                            <Trash2 style={{ height: "1rem", width: "1rem" }} />
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         </TableCell>
                       </motion.tr>
@@ -498,28 +501,28 @@ export default function Dashboard() {
       </div>
 
       {/* Modals */}
-      <ItemFormModal
-        open={isModalOpen}
-        onOpenChange={setIsModalOpen}
-        itemToEdit={selectedItem}
+      <ItemFormModal 
+        open={isModalOpen} 
+        onOpenChange={setIsModalOpen} 
+        itemToEdit={selectedItem} 
       />
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="dashboard__dialog-content">
+        <AlertDialogContent className="rounded-2xl border shadow-2xl bg-background">
           <AlertDialogHeader>
-            <AlertDialogTitle className="dashboard__dialog-title">{t("inventory.deleteConfirmTitle")}</AlertDialogTitle>
+            <AlertDialogTitle className="font-display text-xl">{t("inventory.deleteConfirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("inventory.deleteConfirmDescription")}{" "}
-              <span className="dashboard__dialog-name">{selectedItem?.name}</span>{" "}
+              <span className="font-semibold text-foreground mx-1">{selectedItem?.name}</span>{" "}
               {t("inventory.deleteConfirmDescriptionWithName")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-delete" className="dashboard__dialog-cancel">{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
+            <AlertDialogCancel data-testid="button-cancel-delete" className="rounded-xl hover:bg-muted/50 border-0">{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction 
               onClick={handleConfirmDelete}
               data-testid="button-confirm-delete"
-              className="dashboard__dialog-confirm"
+              className="rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-lg shadow-destructive/20"
             >
               {deleteItem.isPending ? t("inventory.deleting") : t("common.delete") + " " + t("inventory.tableName")}
             </AlertDialogAction>

@@ -8,7 +8,6 @@ import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sun, Moon } from 'lucide-react';
-import "./ThemePlaygroundPage.css";
 
 export default function ThemePlaygroundPage() {
   const { user } = useAuth();
@@ -35,19 +34,19 @@ export default function ThemePlaygroundPage() {
   }, [localTheme]);
 
   return (
-    <div className="theme-playground">
-      <div className="theme-playground__inner">
-        <header className="theme-playground__header">
-          <h1 className="theme-playground__header-title">Theme Playground</h1>
-          <p className="theme-playground__header-subtitle">
+    <div className="min-h-screen p-8 space-y-8">
+      <div className="max-w-7xl mx-auto space-y-8">
+        <header className="p-6 rounded-2xl border bg-card">
+          <h1 className="text-4xl font-bold mb-2">Theme Playground</h1>
+          <p className="text-muted-foreground">
             Preview themes in both light and dark modes
           </p>
-
-          <div className="theme-playground__controls">
-            <div className="theme-playground__control-group">
+          
+          <div className="mt-6 flex gap-4 flex-wrap">
+            <div className="space-y-2">
               <Label>UI Style</Label>
               <Select value={uiStyle} onValueChange={setUIStyle}>
-                <SelectTrigger className="theme-playground__select-trigger">
+                <SelectTrigger className="w-48">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -57,21 +56,21 @@ export default function ThemePlaygroundPage() {
                 </SelectContent>
               </Select>
             </div>
-
-            <div className="theme-playground__control-group">
+            
+            <div className="space-y-2">
               <Label>Preview Theme</Label>
-              <div className="theme-playground__theme-btns">
+              <div className="flex gap-2">
                 <Button
                   variant={localTheme === 'light' ? 'default' : 'outline'}
                   onClick={() => setLocalTheme('light')}
                 >
-                  <Sun className="icon-xs" /> Light
+                  <Sun className="h-4 w-4 mr-2" /> Light
                 </Button>
                 <Button
                   variant={localTheme === 'dark' ? 'default' : 'outline'}
                   onClick={() => setLocalTheme('dark')}
                 >
-                  <Moon className="icon-xs" /> Dark
+                  <Moon className="h-4 w-4 mr-2" /> Dark
                 </Button>
               </div>
             </div>
@@ -79,7 +78,7 @@ export default function ThemePlaygroundPage() {
         </header>
 
         {/* Preview Grid */}
-        <div className="theme-playground__grid">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Cards */}
           <Card>
             <CardHeader>
@@ -88,7 +87,7 @@ export default function ThemePlaygroundPage() {
             </CardHeader>
             <CardContent>
               <p>This is a standard card.</p>
-              <div className="theme-playground__card-badges">
+              <div className="mt-4 flex gap-2">
                 <Badge>Tag 1</Badge>
                 <Badge>Tag 2</Badge>
               </div>
@@ -110,12 +109,12 @@ export default function ThemePlaygroundPage() {
             <CardHeader>
               <CardTitle>Form Elements</CardTitle>
             </CardHeader>
-            <CardContent className="theme-playground__stack-lg">
-              <div className="theme-playground__stack-sm">
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
                 <Label htmlFor="demo-input">Input Field</Label>
                 <Input id="demo-input" placeholder="Type something..." />
               </div>
-              <div className="theme-playground__stack-sm">
+              <div className="space-y-2">
                 <Label htmlFor="demo-select">Select</Label>
                 <Select>
                   <SelectTrigger id="demo-select">
@@ -135,8 +134,8 @@ export default function ThemePlaygroundPage() {
             <CardHeader>
               <CardTitle>Buttons</CardTitle>
             </CardHeader>
-            <CardContent className="theme-playground__stack-lg">
-              <div className="theme-playground__card-buttons">
+            <CardContent className="space-y-4">
+              <div className="flex gap-2 flex-wrap">
                 <Button>Primary</Button>
                 <Button variant="outline">Outline</Button>
                 <Button variant="secondary">Secondary</Button>

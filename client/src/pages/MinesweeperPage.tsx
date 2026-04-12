@@ -47,7 +47,6 @@ interface GameSettings {
 }
 
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import "./MinesweeperPage.css";
 
 export default function MinesweeperPage() {
   useDocumentTitle("Minesweeper");
@@ -508,44 +507,44 @@ export default function MinesweeperPage() {
   };
 
   return (
-    <div className="minesweeper-page">
-      <div className="minesweeper-inner">
-        <div className="minesweeper-header">
+    <div className="min-h-screen bg-background p-4 sm:p-8">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
-            <ArrowLeft className="icon-xs" />
+            <ArrowLeft className="h-4 w-4" />
           </Button>
-          <div className="minesweeper-title-group">
-            <h1 className="minesweeper-title">{gameName}</h1>
-            <p className="minesweeper-subtitle">
+          <div>
+            <h1 className="text-4xl font-bold">{gameName}</h1>
+            <p className="text-muted-foreground">
               Reveal all cells without mines. Use numbers to find safe cells!
             </p>
           </div>
         </div>
 
         {gameStats && (
-          <div className="minesweeper-stats-grid">
-            <Card><CardHeader className="card-header-tight"><CardTitle className="minesweeper-stat-label">Games Played</CardTitle></CardHeader><CardContent><div className="minesweeper-stat-value">{gameStats.totalGames}</div></CardContent></Card>
-            <Card><CardHeader className="card-header-tight"><CardTitle className="minesweeper-stat-label"><Flame className="minesweeper-stat-icon" />Current Streak</CardTitle></CardHeader><CardContent><div className="minesweeper-stat-value">{gameStats.currentStreak}</div></CardContent></Card>
-            <Card><CardHeader className="card-header-tight"><CardTitle className="minesweeper-stat-label"><Trophy className="minesweeper-stat-icon" />Max Streak</CardTitle></CardHeader><CardContent><div className="minesweeper-stat-value">{gameStats.maxStreak}</div></CardContent></Card>
-            <Card><CardHeader className="card-header-tight"><CardTitle className="minesweeper-stat-label">Win Rate</CardTitle></CardHeader><CardContent><div className="minesweeper-stat-value">{gameStats.totalGames > 0 ? Math.round((gameStats.gamesWon / gameStats.totalGames) * 100) : 0}%</div></CardContent></Card>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Games Played</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.totalGames}</div></CardContent></Card>
+            <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1"><Flame className="h-4 w-4" />Current Streak</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.currentStreak}</div></CardContent></Card>
+            <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1"><Trophy className="h-4 w-4" />Max Streak</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.maxStreak}</div></CardContent></Card>
+            <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Win Rate</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{gameStats.totalGames > 0 ? Math.round((gameStats.gamesWon / gameStats.totalGames) * 100) : 0}%</div></CardContent></Card>
           </div>
         )}
 
         <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
           <Card>
-            <CollapsibleTrigger className="minesweeper-settings-trigger">
-              <CardHeader className="minesweeper-settings-header">
-                <CardTitle className="minesweeper-settings-title">
-                  <Settings className="minesweeper-settings-icon" />
+            <CollapsibleTrigger className="w-full">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="flex items-center gap-2">
+                  <Settings className="h-5 w-5" />
                   Game Settings
                 </CardTitle>
-                {settingsOpen ? <ChevronUp className="minesweeper-chevron" /> : <ChevronDown className="minesweeper-chevron" />}
+                {settingsOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               </CardHeader>
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <CardContent className="minesweeper-settings-content">
+              <CardContent className="space-y-4 pt-0">
                 {/* Preset Selector */}
-                <div>
+                <div className="space-y-2">
                   <Label htmlFor="preset">Difficulty Preset</Label>
                   <Select
                     value={settings.preset}
@@ -566,8 +565,8 @@ export default function MinesweeperPage() {
                 </div>
 
                 {/* General Settings */}
-                <div className="minesweeper-setting-row">
-                  <div className="minesweeper-setting-label-group">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
                     <Label htmlFor="hints-enabled">Hints Enabled</Label>
                     <CardDescription>Allow using hints during gameplay</CardDescription>
                   </div>
@@ -577,8 +576,8 @@ export default function MinesweeperPage() {
                     onCheckedChange={(checked) => updateSetting('hintsEnabled', checked)}
                   />
                 </div>
-                <div className="minesweeper-setting-row">
-                  <div className="minesweeper-setting-label-group">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
                     <Label htmlFor="auto-save">Auto-Save</Label>
                     <CardDescription>Automatically save game progress</CardDescription>
                   </div>
@@ -591,11 +590,11 @@ export default function MinesweeperPage() {
 
                 {/* Grid Settings (only for custom preset) */}
                 {settings.preset === 'custom' && (
-                  <div className="minesweeper-section-divider">
-                    <CardTitle className="minesweeper-section-title">Grid Settings</CardTitle>
-                    <div>
-                      <div className="minesweeper-grid-2">
-                        <div>
+                  <div className="border-t pt-4 mt-4">
+                    <CardTitle className="text-lg mb-4">Grid Settings</CardTitle>
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
                           <Label htmlFor="custom-rows">Rows</Label>
                           <input
                             type="number"
@@ -604,10 +603,10 @@ export default function MinesweeperPage() {
                             max="50"
                             value={settings.customRows}
                             onChange={(e) => updateSetting('customRows', parseInt(e.target.value) || 9)}
-                            className="minesweeper-native-input"
+                            className="w-full px-3 py-2 border rounded-md"
                           />
                         </div>
-                        <div>
+                        <div className="space-y-2">
                           <Label htmlFor="custom-cols">Columns</Label>
                           <input
                             type="number"
@@ -616,12 +615,12 @@ export default function MinesweeperPage() {
                             max="50"
                             value={settings.customCols}
                             onChange={(e) => updateSetting('customCols', parseInt(e.target.value) || 9)}
-                            className="minesweeper-native-input"
+                            className="w-full px-3 py-2 border rounded-md"
                           />
                         </div>
                       </div>
-                      <div>
-                        <div className="minesweeper-setting-row">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
                           <Label htmlFor="mine-count-random">Random Mine Count</Label>
                           <Switch
                             id="mine-count-random"
@@ -630,7 +629,7 @@ export default function MinesweeperPage() {
                           />
                         </div>
                         {!settings.mineCountRandom ? (
-                          <div>
+                          <div className="space-y-2">
                             <Label htmlFor="custom-mine-count">Mine Count</Label>
                             <input
                               type="number"
@@ -644,12 +643,12 @@ export default function MinesweeperPage() {
                                 updateSetting('mineCountMin', value);
                                 updateSetting('mineCountMax', value);
                               }}
-                              className="minesweeper-native-input"
+                              className="w-full px-3 py-2 border rounded-md"
                             />
                           </div>
                         ) : (
-                          <div className="minesweeper-grid-2">
-                            <div>
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
                               <Label htmlFor="mine-count-min">Min Mines</Label>
                               <input
                                 type="number"
@@ -662,10 +661,10 @@ export default function MinesweeperPage() {
                                   updateSetting('mineCountMin', value);
                                   updateSetting('customMineCount', { min: value, max: settings.mineCountMax, random: true });
                                 }}
-                                className="minesweeper-native-input"
+                                className="w-full px-3 py-2 border rounded-md"
                               />
                             </div>
-                            <div>
+                            <div className="space-y-2">
                               <Label htmlFor="mine-count-max">Max Mines</Label>
                               <input
                                 type="number"
@@ -678,13 +677,13 @@ export default function MinesweeperPage() {
                                   updateSetting('mineCountMax', value);
                                   updateSetting('customMineCount', { min: settings.mineCountMin, max: value, random: true });
                                 }}
-                                className="minesweeper-native-input"
+                                className="w-full px-3 py-2 border rounded-md"
                               />
                             </div>
                           </div>
                         )}
-                        <div className="minesweeper-setting-row">
-                          <div className="minesweeper-setting-label-group">
+                        <div className="flex items-center justify-between">
+                          <div className="space-y-0.5">
                             <Label htmlFor="mine-count-hidden">Hide Mine Count</Label>
                             <CardDescription>Hide the mine count from display</CardDescription>
                           </div>
@@ -700,11 +699,11 @@ export default function MinesweeperPage() {
                 )}
 
                 {/* Gameplay Settings */}
-                <div className="minesweeper-section-divider">
-                  <CardTitle className="minesweeper-section-title">Gameplay Settings</CardTitle>
-                  <div>
-                    <div className="minesweeper-setting-row">
-                      <div className="minesweeper-setting-label-group">
+                <div className="border-t pt-4 mt-4">
+                  <CardTitle className="text-lg mb-4">Gameplay Settings</CardTitle>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
                         <Label htmlFor="limited-flags">Limited Flags</Label>
                         <CardDescription>Limit the number of flags you can place</CardDescription>
                       </div>
@@ -716,7 +715,7 @@ export default function MinesweeperPage() {
                     </div>
 
                     {settings.limitedFlags && (
-                      <div>
+                      <div className="space-y-2">
                         <Label htmlFor="max-flags">Maximum Flags</Label>
                         <input
                           type="number"
@@ -725,13 +724,13 @@ export default function MinesweeperPage() {
                           max={settings.customRows * settings.customCols}
                           value={settings.maxFlags}
                           onChange={(e) => updateSetting('maxFlags', parseInt(e.target.value) || 10)}
-                          className="minesweeper-native-input"
+                          className="w-full px-3 py-2 border rounded-md"
                         />
                       </div>
                     )}
 
-                    <div className="minesweeper-setting-row">
-                      <div className="minesweeper-setting-label-group">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
                         <Label htmlFor="flag-penalty">Flag Penalty</Label>
                         <CardDescription>Lose game if you flag incorrectly</CardDescription>
                       </div>
@@ -742,8 +741,8 @@ export default function MinesweeperPage() {
                       />
                     </div>
 
-                    <div className="minesweeper-setting-row">
-                      <div className="minesweeper-setting-label-group">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
                         <Label htmlFor="sequential-reveal">Sequential Reveal</Label>
                         <CardDescription>Only reveal cells adjacent to revealed cells</CardDescription>
                       </div>
@@ -757,13 +756,13 @@ export default function MinesweeperPage() {
                 </div>
 
                 {/* Logic Settings */}
-                <div className="minesweeper-section-divider">
-                  <CardTitle className="minesweeper-section-title">Logic Settings</CardTitle>
-
-                  <div>
-                    <div>
+                <div className="border-t pt-4 mt-4">
+                  <CardTitle className="text-lg mb-4">Logic Settings</CardTitle>
+                  
+                  <div className="space-y-4">
+                    <div className="space-y-2">
                       <Label htmlFor="hidden-numbers">Hidden Numbers Percentage</Label>
-                      <div className="minesweeper-range-row">
+                      <div className="flex items-center gap-4">
                         <input
                           type="range"
                           id="hidden-numbers"
@@ -771,15 +770,15 @@ export default function MinesweeperPage() {
                           max="100"
                           value={settings.hiddenNumbersPercentage}
                           onChange={(e) => updateSetting('hiddenNumbersPercentage', parseInt(e.target.value))}
-                          className="minesweeper-range-input"
+                          className="flex-1"
                         />
-                        <span className="minesweeper-range-label">{settings.hiddenNumbersPercentage}%</span>
+                        <span className="text-sm font-medium w-12">{settings.hiddenNumbersPercentage}%</span>
                       </div>
                       <CardDescription>Percentage of number tiles that show "??" instead of numbers</CardDescription>
                     </div>
 
-                    <div className="minesweeper-setting-row">
-                      <div className="minesweeper-setting-label-group">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
                         <Label htmlFor="ensure-winnable">Ensure Winnable</Label>
                         <CardDescription>Guarantee puzzle can be solved with pure logic</CardDescription>
                       </div>
@@ -790,8 +789,8 @@ export default function MinesweeperPage() {
                       />
                     </div>
 
-                    <div className="minesweeper-setting-row">
-                      <div className="minesweeper-setting-label-group">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
                         <Label htmlFor="require-advanced">Require Advanced Logic</Label>
                         <CardDescription>Force puzzles requiring advanced patterns</CardDescription>
                       </div>
@@ -802,7 +801,7 @@ export default function MinesweeperPage() {
                       />
                     </div>
 
-                    <div>
+                    <div className="space-y-2">
                       <Label htmlFor="min-logical-steps">Minimum Logical Steps</Label>
                       <input
                         type="number"
@@ -811,13 +810,13 @@ export default function MinesweeperPage() {
                         max="1000"
                         value={settings.minLogicalSteps}
                         onChange={(e) => updateSetting('minLogicalSteps', parseInt(e.target.value) || 0)}
-                        className="minesweeper-native-input"
+                        className="w-full px-3 py-2 border rounded-md"
                       />
                       <CardDescription>Minimum deduction steps required (0 = no requirement)</CardDescription>
                     </div>
 
-                    <div className="minesweeper-setting-row">
-                      <div className="minesweeper-setting-label-group">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
                         <Label htmlFor="no-obvious">No Obvious Moves</Label>
                         <CardDescription>Remove immediately solvable cells</CardDescription>
                       </div>
@@ -835,14 +834,14 @@ export default function MinesweeperPage() {
         </Collapsible>
 
         {!session && (
-          <div className="minesweeper-mode-grid">
+          <div className="grid md:grid-cols-2 gap-6">
             <Card>
-              <CardHeader><CardTitle className="minesweeper-settings-title"><Target className="icon-sm" />Daily Puzzle</CardTitle><CardDescription>Play today's unique puzzle.</CardDescription></CardHeader>
-              <CardContent><Button style={{width:"100%"}} size="lg" onClick={() => handleStartGame('daily')} disabled={startGame.isPending}><Play className="icon-xs" />Play Daily</Button></CardContent>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Target className="h-5 w-5" />Daily Puzzle</CardTitle><CardDescription>Play today's unique puzzle.</CardDescription></CardHeader>
+              <CardContent><Button className="w-full" size="lg" onClick={() => handleStartGame('daily')} disabled={startGame.isPending}><Play className="h-4 w-4 mr-2" />Play Daily</Button></CardContent>
             </Card>
             <Card>
-              <CardHeader><CardTitle className="minesweeper-settings-title"><Target className="icon-sm" />Practice Mode</CardTitle><CardDescription>Practice with unlimited puzzles.</CardDescription></CardHeader>
-              <CardContent><Button style={{width:"100%"}} size="lg" variant="outline" onClick={() => handleStartGame('practice')} disabled={startGame.isPending}><Play className="icon-xs" />Start Practice</Button></CardContent>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Target className="h-5 w-5" />Practice Mode</CardTitle><CardDescription>Practice with unlimited puzzles.</CardDescription></CardHeader>
+              <CardContent><Button className="w-full" size="lg" variant="outline" onClick={() => handleStartGame('practice')} disabled={startGame.isPending}><Play className="h-4 w-4 mr-2" />Start Practice</Button></CardContent>
             </Card>
           </div>
         )}
@@ -850,11 +849,11 @@ export default function MinesweeperPage() {
         {session && (
           <Card>
             <CardHeader>
-              <div className="minesweeper-game-header-row">
-                <CardTitle className="minesweeper-game-title">
+              <div className="flex items-center justify-between">
+                <CardTitle>
                   {session.mode === 'daily' ? 'Daily Puzzle' : 'Practice Mode'}
                   {session.difficulty && session.mode === 'practice' && (
-                    <Badge variant="outline" className="minesweeper-difficulty-badge" style={{textTransform:"capitalize"}}>{session.difficulty}</Badge>
+                    <Badge variant="outline" className="ml-2 capitalize">{session.difficulty}</Badge>
                   )}
                 </CardTitle>
                 {!session.completed && (
@@ -865,10 +864,10 @@ export default function MinesweeperPage() {
               </div>
             </CardHeader>
             <CardContent className={cn(
-              uiStyle === "notebook" && "minesweeper-game-content"
+              uiStyle === "notebook" && "relative z-10"
             )}>
-              <MinesweeperGame
-                session={session}
+              <MinesweeperGame 
+                session={session} 
                 onMove={handleMove}
                 onHint={settings.hintsEnabled ? handleHint : undefined}
                 disabled={session.completed}

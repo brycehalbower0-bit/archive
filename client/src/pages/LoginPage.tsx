@@ -13,7 +13,6 @@ import { usePreferences } from "@/contexts/PreferencesContext";
 import { cn } from "@/lib/utils";
 
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import "./LoginPage.css";
 
 export default function LoginPage() {
   useDocumentTitle("Login");
@@ -172,25 +171,25 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="login-page">
-      <Card className="login-page__card">
-        <CardHeader className="login-page__card-header">
-          <div className="login-page__icon-wrapper">
-            <div className="login-page__icon-circle">
-              <Package className="login-page__package-icon" />
+    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center space-y-2">
+          <div className="flex justify-center">
+            <div className="p-3 rounded-full bg-primary/10">
+              <Package className="h-8 w-8 text-primary" />
             </div>
           </div>
-          <CardTitle className="login-page__title">{t("auth.appTitle")}</CardTitle>
+          <CardTitle className="text-2xl">{t("auth.appTitle")}</CardTitle>
           <CardDescription>
             {isSignUp ? t("auth.createAccountDescription") : t("auth.signInDescription")}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="login-page__content-stack">
+          <div className="space-y-4">
             <Button
               type="button"
               variant="outline"
-              className="login-page__google-btn"
+              className="w-full relative"
               disabled={isLoading || isGoogleLoading}
               onClick={async () => {
                 setIsGoogleLoading(true);
@@ -198,7 +197,7 @@ export default function LoginPage() {
                   // Ensure React commits the loading state before redirecting
                   // Use requestAnimationFrame to allow React to render the loading state
                   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-
+                  
                   await loginWithGoogle();
                   // loginWithGoogle redirects, so we won't reach here
                 } catch (err: any) {
@@ -212,7 +211,7 @@ export default function LoginPage() {
               }}
               data-testid="button-google-login"
             >
-              <svg className="login-page__google-logo" viewBox="0 0 24 24">
+              <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
                 <path
                   d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                   fill="#4285F4"
@@ -232,7 +231,7 @@ export default function LoginPage() {
               </svg>
               {isGoogleLoading ? (
                 <>
-                  <Loader2 className="login-page__spinner" />
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   {t("auth.signingIn")}
                 </>
               ) : (
@@ -240,17 +239,17 @@ export default function LoginPage() {
               )}
             </Button>
 
-            <div className="login-page__divider-row">
-              <div className="login-page__divider-line">
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
                 <Separator />
               </div>
-              <div className="login-page__divider-label">
-                <span>{t("auth.orContinueWith")}</span>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-card px-2 text-muted-foreground">{t("auth.orContinueWith")}</span>
               </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="login-page__form">
-              <div className="login-page__form-field">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
                 <Label htmlFor="username">{t("auth.username")}</Label>
                 <Input
                   id="username"
@@ -263,12 +262,12 @@ export default function LoginPage() {
                   autoComplete="username"
                 />
                 {isSignUp && (
-                  <p className="login-page__hint">
+                  <p className="text-[10px] text-muted-foreground italic">
                     {t("auth.usernameCaseSensitive")}
                   </p>
                 )}
               </div>
-              <div className="login-page__form-field">
+              <div className="space-y-2">
                 <Label htmlFor="password">{t("auth.password")}</Label>
                 <Input
                   id="password"
@@ -281,13 +280,13 @@ export default function LoginPage() {
                   autoComplete={isSignUp ? "new-password" : "current-password"}
                 />
                 {isSignUp && (
-                  <p className="login-page__hint">
+                  <p className="text-[10px] text-muted-foreground italic">
                     {t("auth.passwordRequirements")}
                   </p>
                 )}
               </div>
               {isSignUp && (
-                <div className="login-page__form-field">
+                <div className="space-y-2">
                   <Label htmlFor="confirm-password">{t("auth.confirmPassword")}</Label>
                   <Input
                     id="confirm-password"
@@ -304,12 +303,12 @@ export default function LoginPage() {
               <Button
                 type="submit"
                 data-testid={isSignUp ? "button-signup" : "button-login"}
-                className="login-page__submit-btn"
+                className="w-full"
                 disabled={isLoading || isGoogleLoading}
               >
                 {isLoading ? (
                   <>
-                    <Loader2 className="login-page__spinner" />
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     {isSignUp ? t("auth.creatingAccount") : t("auth.signingIn")}
                   </>
                 ) : (
@@ -318,14 +317,14 @@ export default function LoginPage() {
               </Button>
             </form>
           </div>
-
-          <div className="login-page__toggle-row">
+          
+          <div className="mt-4 text-center">
             <Button
               variant="ghost"
               onClick={toggleMode}
               disabled={isLoading || isGoogleLoading}
               data-testid="button-toggle-mode"
-              className="login-page__toggle-btn"
+              className="text-sm"
             >
               {isSignUp ? t("auth.alreadyHaveAccount") : t("auth.dontHaveAccount")}
             </Button>

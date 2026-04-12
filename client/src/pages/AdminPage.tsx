@@ -16,7 +16,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Shield, Users, FileText, ArrowLeft, Loader2, Search, Filter, Settings2 } from "lucide-react";
 import { api } from "@shared/routes";
 import type { FeaturePermissionType } from "@shared/schema";
-import "./AdminPage.css";
 
 interface User {
   id: number;
@@ -170,31 +169,31 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="admin-page">
-      <div className="admin-page__header">
-        <div className="admin-page__header-left">
-          <Shield className="icon-md admin-page__header-icon" />
-          <h1 className="admin-page__title">Admin Panel</h1>
+    <div className="container mx-auto p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Shield className="h-6 w-6 text-primary" />
+          <h1 className="text-3xl font-bold">Admin Panel</h1>
         </div>
         <Button variant="outline" onClick={() => setLocation("/")}>
-          <ArrowLeft className="icon-xs" />
+          <ArrowLeft className="h-4 w-4 mr-2" />
           Back to Dashboard
         </Button>
       </div>
 
-      <Tabs defaultValue="users" className="admin-page__tabs">
+      <Tabs defaultValue="users" className="space-y-4">
         <TabsList>
           <TabsTrigger value="users">
-            <Users className="icon-xs" />
+            <Users className="h-4 w-4 mr-2" />
             Users
           </TabsTrigger>
           <TabsTrigger value="logs">
-            <FileText className="icon-xs" />
+            <FileText className="h-4 w-4 mr-2" />
             Audit Logs
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="users">
+        <TabsContent value="users" className="space-y-4">
           <Card>
             <CardHeader>
               <CardTitle>User Management</CardTitle>
@@ -202,8 +201,8 @@ export default function AdminPage() {
             </CardHeader>
             <CardContent>
               {isLoading ? (
-                <div className="admin-page__spinner-center">
-                  <Loader2 className="icon-md admin-page__spinner" />
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin" />
                 </div>
               ) : (
                 <Table>
@@ -221,7 +220,7 @@ export default function AdminPage() {
                     {users.map((u) => (
                       <TableRow key={u.id}>
                         <TableCell>{u.id}</TableCell>
-                        <TableCell className="admin-page__name-cell">{u.username}</TableCell>
+                        <TableCell className="font-medium">{u.username}</TableCell>
                         <TableCell>{u.email || "-"}</TableCell>
                         <TableCell>
                           <Badge variant={
@@ -235,13 +234,13 @@ export default function AdminPage() {
                         <TableCell>
                           {new Date(u.createdAt).toLocaleDateString()}
                         </TableCell>
-                        <TableCell className="admin-page__cell--actions">
+                        <TableCell className="space-y-2">
                           <Select
                             value={u.role}
                             onValueChange={(value) => updateUserRole(u.id, value as "admin" | "user" | "tester")}
                             disabled={u.id === user.id}
                           >
-                            <SelectTrigger className="admin-page__role-select">
+                            <SelectTrigger className="w-32 mb-2">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -255,7 +254,7 @@ export default function AdminPage() {
                             size="sm"
                             onClick={() => openPermissions(u)}
                           >
-                            <Settings2 className="icon-2xs" />
+                            <Settings2 className="h-3 w-3 mr-1" />
                             Permissions
                           </Button>
                         </TableCell>
@@ -268,17 +267,17 @@ export default function AdminPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="logs">
+        <TabsContent value="logs" className="space-y-4">
           <Card>
             <CardHeader>
-              <div className="admin-page__header">
+              <div className="flex items-center justify-between">
                 <div>
                   <CardTitle>Audit Logs</CardTitle>
                   <CardDescription>System activity and user actions</CardDescription>
                 </div>
                 <Button variant="outline" onClick={loadAuditLogs} disabled={isLogsLoading}>
                   {isLogsLoading ? (
-                    <Loader2 className="admin-page__btn-spinner" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
                     "Refresh"
                   )}
@@ -286,13 +285,13 @@ export default function AdminPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="admin-page__filter-panel">
-                <div className="admin-page__filter-heading">
-                  <Filter className="icon-xs" />
-                  <span>Filters</span>
+              <div className="mb-4 space-y-4 p-4 border rounded-lg bg-muted/50">
+                <div className="flex items-center gap-2 mb-2">
+                  <Filter className="h-4 w-4" />
+                  <span className="font-medium">Filters</span>
                 </div>
-                <div className="admin-page__filter-grid">
-                  <div className="admin-page__filter-field">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
                     <Label htmlFor="filter-user">User ID</Label>
                     <Input
                       id="filter-user"
@@ -302,7 +301,7 @@ export default function AdminPage() {
                       onChange={(e) => setLogFilterUserId(e.target.value)}
                     />
                   </div>
-                  <div className="admin-page__filter-field">
+                  <div className="space-y-2">
                     <Label htmlFor="filter-action">Action</Label>
                     <Input
                       id="filter-action"
@@ -311,7 +310,7 @@ export default function AdminPage() {
                       onChange={(e) => setLogFilterAction(e.target.value)}
                     />
                   </div>
-                  <div className="admin-page__filter-field">
+                  <div className="space-y-2">
                     <Label htmlFor="filter-limit">Limit</Label>
                     <Input
                       id="filter-limit"
@@ -338,11 +337,11 @@ export default function AdminPage() {
                 )}
               </div>
               {isLogsLoading && auditLogs.length === 0 ? (
-                <div className="admin-page__spinner-center">
-                  <Loader2 className="icon-md admin-page__spinner" />
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin" />
                 </div>
               ) : (
-                <div className="admin-page__table-scroll">
+                <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -359,14 +358,14 @@ export default function AdminPage() {
                     <TableBody>
                       {auditLogs.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={8} className="admin-page__cell--muted">
+                          <TableCell colSpan={8} className="text-center text-muted-foreground">
                             No audit logs found
                           </TableCell>
                         </TableRow>
                       ) : (
                         auditLogs.map((log) => (
                           <TableRow key={log.id}>
-                            <TableCell className="admin-page__xs-cell">
+                            <TableCell className="text-xs">
                               {new Date(log.createdAt).toLocaleString()}
                             </TableCell>
                             <TableCell>
@@ -377,11 +376,11 @@ export default function AdminPage() {
                             </TableCell>
                             <TableCell>{log.resource}</TableCell>
                             <TableCell>{log.resourceId || "-"}</TableCell>
-                            <TableCell className="admin-page__truncate-cell" title={log.details ? JSON.stringify(log.details) : ""}>
+                            <TableCell className="max-w-xs truncate" title={log.details ? JSON.stringify(log.details) : ""}>
                               {log.details ? JSON.stringify(log.details) : "-"}
                             </TableCell>
-                            <TableCell className="admin-page__cell--mono">{log.ipAddress || "-"}</TableCell>
-                            <TableCell className="admin-page__xs-cell admin-page__truncate-cell" title={log.userAgent || ""}>
+                            <TableCell className="text-xs font-mono">{log.ipAddress || "-"}</TableCell>
+                            <TableCell className="text-xs max-w-xs truncate" title={log.userAgent || ""}>
                               {log.userAgent || "-"}
                             </TableCell>
                           </TableRow>
@@ -409,24 +408,24 @@ export default function AdminPage() {
             <DialogTitle>User Permissions</DialogTitle>
             <DialogDescription>
               Configure access to styles, features, and tools for{" "}
-              <span className="admin-page__username--semibold">{selectedUser?.username}</span>.
+              <span className="font-semibold">{selectedUser?.username}</span>.
             </DialogDescription>
           </DialogHeader>
           {isPermissionsLoading || !selectedUser ? (
-            <div className="admin-page__spinner-center">
-              <Loader2 className="icon-md admin-page__spinner" />
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin" />
             </div>
           ) : (
-            <div className="admin-page__permissions-body">
+            <div className="space-y-6">
               <div>
-                <h3 className="admin-page__permissions-section-title">UI Styles</h3>
-                <div className="admin-page__permissions-list">
+                <h3 className="text-sm font-semibold mb-2">UI Styles</h3>
+                <div className="space-y-2">
                   {["uiStyle:notebook", "uiStyle:magic-amber"].map((feature) => {
                     const key = feature as FeaturePermissionType;
                     const perm = userPermissions?.find((p) => p.feature === key);
                     const checked = perm?.granted ?? false;
                     return (
-                      <label key={feature} className="admin-page__permissions-label">
+                      <label key={feature} className="flex items-center gap-2 text-sm">
                         <Checkbox
                           checked={checked}
                           onCheckedChange={async (value) => {
@@ -449,11 +448,11 @@ export default function AdminPage() {
               </div>
 
               <div>
-                <h3 className="admin-page__permissions-section-title">Tools</h3>
-                <p className="admin-page__permissions-hint">
+                <h3 className="text-sm font-semibold mb-2">Tools</h3>
+                <p className="text-xs text-muted-foreground mb-2">
                   Tools are available by default. Uncheck to revoke access for this user.
                 </p>
-                <div className="admin-page__permissions-tools-grid">
+                <div className="grid grid-cols-2 gap-2 text-sm">
                   {([
                     ["tool:inventory", "Inventory"],
                     ["tool:budget", "Budget"],
@@ -472,7 +471,7 @@ export default function AdminPage() {
                     const perm = userPermissions?.find((p) => p.feature === feature);
                     const checked = perm ? perm.granted : true; // default allowed
                     return (
-                      <label key={feature} className="admin-page__permissions-tool-label">
+                      <label key={feature} className="flex items-center gap-2">
                         <Checkbox
                           checked={checked}
                           onCheckedChange={async (value) => {

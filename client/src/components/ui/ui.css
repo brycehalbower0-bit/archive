@@ -1836,17 +1836,3 @@
   white-space: nowrap;
   border-width: 0;
 }
-
-/* --------------------------------------------------------------------------
-   Icon size utilities — used across the app for Lucide icon sizing
-   -------------------------------------------------------------------------- */
-.icon-xs { width: 1rem;    height: 1rem;    flex-shrink: 0; }
-.icon-sm { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
-.icon-md { width: 1.5rem;  height: 1.5rem;  flex-shrink: 0; }
-.icon-lg { width: 2rem;    height: 2rem;    flex-shrink: 0; }
-.icon-xl { width: 2.5rem;  height: 2.5rem;  flex-shrink: 0; }
-.icon-2xs { width: 0.75rem; height: 0.75rem; flex-shrink: 0; }
-.badge-xs { font-size: 0.75rem; padding: 0.125rem 0.375rem; }
-/* Tight card header (reduced bottom padding) */
-.card-header-tight { padding-bottom: 0.5rem; }
-.custom-icon--clickable { cursor: pointer; }
