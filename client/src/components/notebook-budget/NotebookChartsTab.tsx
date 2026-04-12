@@ -14,6 +14,7 @@ import {
   CartesianGrid,
 } from "recharts";
 import { NotebookPanel } from "@/ui/notebook";
+import "./NotebookChartsTab.css";
 
 const COLORS = [
   "#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884d8",
@@ -34,14 +35,14 @@ export function NotebookChartsTab({
   formatCurrency,
 }: NotebookChartsTabProps) {
   return (
-    <TabsContent value="charts" className="space-y-4">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <TabsContent value="charts" className="nb-charts-tab">
+      <div className="nb-charts-tab__grid">
         <NotebookPanel elevation={1} className="nb-pasted">
-          <h2 className="text-xl font-bold text-[var(--nb-ink)] mb-4">Expenses by Category</h2>
+          <h2 className="nb-charts-tab__panel-title">Expenses by Category</h2>
           {categorySpendingData.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-[300px] text-center space-y-3">
-              <PieChart className="h-12 w-12 text-[var(--nb-ink-muted)]/50" />
-              <p className="font-medium text-[var(--nb-ink)]">No spending data</p>
+            <div className="nb-charts-tab__empty">
+              <PieChart className="nb-charts-tab__empty-icon" />
+              <p className="nb-charts-tab__empty-text">No spending data</p>
             </div>
           ) : (
             <ResponsiveContainer width="100%" height={300}>
@@ -71,11 +72,11 @@ export function NotebookChartsTab({
         </NotebookPanel>
 
         <NotebookPanel elevation={1} className="nb-pasted">
-          <h2 className="text-xl font-bold text-[var(--nb-ink)] mb-4">Expenses Over Time</h2>
+          <h2 className="nb-charts-tab__panel-title">Expenses Over Time</h2>
           {spendingOverTimeData.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-[300px] text-center space-y-3">
-              <LineChart className="h-12 w-12 text-[var(--nb-ink-muted)]/50" />
-              <p className="font-medium text-[var(--nb-ink)]">No expense data</p>
+            <div className="nb-charts-tab__empty">
+              <LineChart className="nb-charts-tab__empty-icon" />
+              <p className="nb-charts-tab__empty-text">No expense data</p>
             </div>
           ) : (
             <ResponsiveContainer width="100%" height={300}>

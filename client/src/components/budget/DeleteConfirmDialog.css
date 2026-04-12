@@ -1,0 +1,10 @@
+/* DeleteConfirmDialog.css */
+
+.delete-confirm-dialog__action {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.delete-confirm-dialog__action:hover {
+  background-color: #b91c1c;
+}

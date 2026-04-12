@@ -1,0 +1,17 @@
+.widget-card {
+  height: 100%;
+}
+
+.widget-card__title {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+}
+
+.widget-not-found-content {
+  padding: 1rem;
+}
+
+.widget-not-found-msg {
+  color: hsl(var(--muted-foreground));
+  margin: 0;
+}

@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { DeleteTarget } from "@/components/budget/DeleteConfirmDialog";
+import "./NotebookDeleteDialog.css";
 
 interface NotebookDeleteDialogProps {
   open: boolean;
@@ -28,10 +29,10 @@ export function NotebookDeleteDialog({
 }: NotebookDeleteDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="bg-[var(--nb-surface)] border-[var(--nb-border)]">
+      <AlertDialogContent className="nb-delete-dialog__content">
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-[var(--nb-ink)]">{t("budget.deleteConfirmTitle")}</AlertDialogTitle>
-          <AlertDialogDescription className="text-[var(--nb-ink-muted)]">
+          <AlertDialogTitle className="nb-delete-dialog__title">{t("budget.deleteConfirmTitle")}</AlertDialogTitle>
+          <AlertDialogDescription className="nb-delete-dialog__description">
             {deleteTarget?.type === "account" && t("budget.deleteAccountConfirm")}
             {deleteTarget?.type === "category" && t("budget.deleteCategoryConfirm")}
             {deleteTarget?.type === "subcategory" && t("budget.deleteSubCategoryConfirm")}
@@ -39,10 +40,10 @@ export function NotebookDeleteDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="bg-[var(--nb-surface-2)] border-[var(--nb-border)] text-[var(--nb-ink)]">
+          <AlertDialogCancel className="nb-delete-dialog__cancel">
             {t("common.cancel")}
           </AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} className="bg-red-600 hover:bg-red-700">
+          <AlertDialogAction onClick={onConfirm} className="nb-delete-dialog__action">
             {t("common.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>

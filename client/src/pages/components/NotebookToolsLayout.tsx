@@ -1,3 +1,4 @@
+import "./NotebookToolsLayout.css";
 import type { ReactNode } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
@@ -13,8 +14,8 @@ import { NotebookDoodle } from "@/ui/notebook/NotebookDoodle";
 import { NotebookAnnotation } from "@/ui/notebook/NotebookAnnotation";
 import { NotebookTapeStrip } from "@/ui/notebook/NotebookTapeStrip";
 import { NotebookStamp } from "@/ui/notebook/NotebookStamp";
-import { 
-  Package, 
+import {
+  Package,
   Boxes,
   Wallet,
   Calendar,
@@ -41,7 +42,7 @@ const tools: Tool[] = [
     id: "inventory",
     name: "Inventory Manager",
     description: "Manage your assets and track quantities",
-    icon: <Package className="h-8 w-8" />,
+    icon: <Package className="nb-tools-page__tool-icon" />,
     route: "/inventory",
     available: true,
   },
@@ -49,7 +50,7 @@ const tools: Tool[] = [
     id: "budget",
     name: "Budget Manager",
     description: "Track spending with categories, sub-categories, and visual charts",
-    icon: <Wallet className="h-8 w-8" />,
+    icon: <Wallet className="nb-tools-page__tool-icon" />,
     route: "/budget",
     available: true,
   },
@@ -57,7 +58,7 @@ const tools: Tool[] = [
     id: "calendar",
     name: "Calendar",
     description: "Schedule events, manage appointments, and track important dates",
-    icon: <Calendar className="h-8 w-8" />,
+    icon: <Calendar className="nb-tools-page__tool-icon" />,
     route: "/calendar",
     available: true,
   },
@@ -65,7 +66,7 @@ const tools: Tool[] = [
     id: "todo",
     name: "To-Do List",
     description: "Organize tasks, set priorities, and track your progress",
-    icon: <CheckSquare className="h-8 w-8" />,
+    icon: <CheckSquare className="nb-tools-page__tool-icon" />,
     route: "/todo",
     available: true,
   },
@@ -73,7 +74,7 @@ const tools: Tool[] = [
     id: "wordle",
     name: "Wordle",
     description: "Guess the hidden word in 6 tries",
-    icon: <Type className="h-8 w-8" />,
+    icon: <Type className="nb-tools-page__tool-icon" />,
     route: "/wordle",
     available: true,
   },
@@ -81,7 +82,7 @@ const tools: Tool[] = [
     id: "sudoku",
     name: "Sudoku",
     description: "Fill the 9x9 grid with numbers 1-9",
-    icon: <Grid3x3 className="h-8 w-8" />,
+    icon: <Grid3x3 className="nb-tools-page__tool-icon" />,
     route: "/sudoku",
     available: true,
   },
@@ -89,7 +90,7 @@ const tools: Tool[] = [
     id: "crossword",
     name: "Crossword",
     description: "Solve crossword puzzles with clues",
-    icon: <Type className="h-8 w-8" />,
+    icon: <Type className="nb-tools-page__tool-icon" />,
     route: "/crossword",
     available: true,
   },
@@ -97,7 +98,7 @@ const tools: Tool[] = [
     id: "wordsearch",
     name: "Word Search",
     description: "Find hidden words in the grid",
-    icon: <Search className="h-8 w-8" />,
+    icon: <Search className="nb-tools-page__tool-icon" />,
     route: "/wordsearch",
     available: true,
   },
@@ -105,7 +106,7 @@ const tools: Tool[] = [
     id: "mathpuzzle",
     name: "Math Puzzle",
     description: "Solve mathematical equations",
-    icon: <Calculator className="h-8 w-8" />,
+    icon: <Calculator className="nb-tools-page__tool-icon" />,
     route: "/mathpuzzle",
     available: true,
   },
@@ -113,7 +114,7 @@ const tools: Tool[] = [
     id: "memorygame",
     name: "Memory Game",
     description: "Remember and repeat the sequence",
-    icon: <Brain className="h-8 w-8" />,
+    icon: <Brain className="nb-tools-page__tool-icon" />,
     route: "/memorygame",
     available: true,
   },
@@ -121,7 +122,7 @@ const tools: Tool[] = [
     id: "minesweeper",
     name: "Minesweeper",
     description: "Reveal all cells without mines",
-    icon: <Bomb className="h-8 w-8" />,
+    icon: <Bomb className="nb-tools-page__tool-icon" />,
     route: "/minesweeper",
     available: true,
   },
@@ -147,82 +148,82 @@ export function NotebookToolsLayout() {
 
   return (
     <NotebookPage>
-      <div className="min-h-screen p-6 sm:p-12 relative">
+      <div className="nb-tools-page">
         {/* Background decorative doodles */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-          <NotebookDoodle type="star" size="lg" rotation={15} opacity={0.08} className="absolute top-20 left-10" />
-          <NotebookDoodle type="heart" size="md" rotation={-20} opacity={0.06} className="absolute top-40 right-20" />
-          <NotebookDoodle type="circle" size="sm" rotation={45} opacity={0.05} className="absolute bottom-32 left-32" />
-          <NotebookDoodle type="star" size="sm" rotation={-30} opacity={0.07} className="absolute top-60 left-1/4" />
-          <NotebookDoodle type="arrow" size="md" rotation={60} opacity={0.05} className="absolute bottom-20 right-1/4" />
+        <div className="nb-tools-page__bg-doodles">
+          <NotebookDoodle type="star" size="lg" rotation={15} opacity={0.08} className="nb-tools-page__doodle nb-tools-page__doodle--top-left" />
+          <NotebookDoodle type="heart" size="md" rotation={-20} opacity={0.06} className="nb-tools-page__doodle nb-tools-page__doodle--top-right" />
+          <NotebookDoodle type="circle" size="sm" rotation={45} opacity={0.05} className="nb-tools-page__doodle nb-tools-page__doodle--bottom-left" />
+          <NotebookDoodle type="star" size="sm" rotation={-30} opacity={0.07} className="nb-tools-page__doodle nb-tools-page__doodle--mid-left" />
+          <NotebookDoodle type="arrow" size="md" rotation={60} opacity={0.05} className="nb-tools-page__doodle nb-tools-page__doodle--bottom-right" />
         </div>
-        
-        <div className="max-w-7xl mx-auto space-y-12 relative z-10">
+
+        <div className="nb-tools-page__inner">
           {/* Header with decorative elements */}
-          <NotebookPanel elevation={2} className="nb-photo-corner relative">
+          <NotebookPanel elevation={2} className="nb-photo-corner nb-tools-page__header-panel">
             {/* Tape strips on header */}
             <NotebookTapeStrip position="top-left" size="md" rotation={-12} />
             <NotebookTapeStrip position="top-right" size="sm" rotation={8} peeled />
-            
+
             {/* Stamp on header */}
-            <div className="absolute top-4 right-4 z-10">
+            <div className="nb-tools-page__header-stamp">
               <NotebookStamp text="TOOLS" variant="featured" rotation={-3} />
             </div>
-            
-            <div className="flex items-center gap-4 mb-4 relative z-1">
-              <Boxes className="h-12 w-12 text-[var(--nb-ink)]" />
+
+            <div className="nb-tools-page__header-row">
+              <Boxes className="nb-tools-page__header-icon" />
               <div>
-                <h1 className="text-4xl font-bold text-[var(--nb-ink)] mb-2">Tools</h1>
-                <p className="text-lg text-[var(--nb-ink-muted)]">
-                  {user?.role === "admin" || user?.username === "dev" 
-                    ? "Development tools and user features" 
+                <h1 className="nb-tools-page__header-title">Tools</h1>
+                <p className="nb-tools-page__header-subtitle">
+                  {user?.role === "admin" || user?.username === "dev"
+                    ? "Development tools and user features"
                     : "Available tools and features"}
                 </p>
               </div>
             </div>
-            
+
             {/* Decorative doodle on header */}
-            <div className="absolute bottom-4 right-8 z-5">
+            <div className="nb-tools-page__header-doodle">
               <NotebookDoodle type="checkmark" size="sm" rotation={-15} opacity={0.3} />
             </div>
           </NotebookPanel>
 
           {/* Quick Access Section */}
-          <NotebookPanel elevation={1} className="relative">
+          <NotebookPanel elevation={1} className="nb-tools-page__quick-panel">
             {/* Tape strip on quick access panel */}
             <NotebookTapeStrip position="bottom-right" size="sm" rotation={10} />
-            
+
             {/* Margin annotation */}
-            <NotebookAnnotation 
-              text="My favorites →" 
-              position="left" 
+            <NotebookAnnotation
+              text="My favorites →"
+              position="left"
               rotation={-5}
               color="hsl(48, 90%, 60%)"
             />
-            
-            <h2 className="text-2xl font-bold text-[var(--nb-ink)] mb-4">Quick Access</h2>
-            <div className="flex flex-wrap gap-3">
+
+            <h2 className="nb-tools-page__quick-access-title">Quick Access</h2>
+            <div className="nb-tools-page__quick-access-buttons">
               <NotebookButton
                 variant="paper"
                 onClick={() => navigate("/inventory")}
-                className="flex-1 min-w-[200px] relative"
+                className="nb-tools-page__quick-btn"
               >
-                <Boxes className="mr-2 h-4 w-4" />
+                <Boxes className="nb-tools-page__quick-btn-icon" />
                 Inventory Manager
                 {/* Small doodle on button */}
-                <div className="absolute -top-1 -right-1">
+                <div className="nb-tools-page__quick-btn-doodle">
                   <NotebookDoodle type="star" size="sm" rotation={20} opacity={0.6} />
                 </div>
               </NotebookButton>
               <NotebookButton
                 variant="paper"
                 onClick={() => navigate("/budget")}
-                className="flex-1 min-w-[200px] relative"
+                className="nb-tools-page__quick-btn"
               >
-                <Wallet className="mr-2 h-4 w-4" />
+                <Wallet className="nb-tools-page__quick-btn-icon" />
                 Budget Manager
                 {/* Small doodle on button */}
-                <div className="absolute -top-1 -right-1">
+                <div className="nb-tools-page__quick-btn-doodle">
                   <NotebookDoodle type="heart" size="sm" rotation={-15} opacity={0.6} />
                 </div>
               </NotebookButton>
@@ -230,10 +231,10 @@ export function NotebookToolsLayout() {
           </NotebookPanel>
 
           {/* Divider with decorative border */}
-          <div className="relative my-8">
+          <div className="nb-tools-page__divider">
             {/* Hand-drawn border decoration */}
-            <div 
-              className="h-1 opacity-30"
+            <div
+              className="nb-tools-page__divider-line"
               style={{
                 backgroundImage: "url('../assets/patterns/hand-drawn-border.svg')",
                 backgroundSize: "100% 100%",
@@ -241,19 +242,19 @@ export function NotebookToolsLayout() {
               }}
             />
             {/* Decorative elements on divider */}
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-[var(--nb-surface)] px-4">
+            <div className="nb-tools-page__divider-center">
               <NotebookDoodle type="circle" size="sm" rotation={0} opacity={0.4} />
             </div>
           </div>
 
           {/* Available Tools Section */}
-          <div className="space-y-6 relative">
+          <div className="nb-tools-page__available-section">
             {/* Decorative frame around section title */}
-            <div className="relative inline-block">
-              <h2 className="text-3xl font-bold text-[var(--nb-ink)] relative z-1">Available Tools</h2>
+            <div className="nb-tools-page__section-title-wrapper">
+              <h2 className="nb-tools-page__section-title">Available Tools</h2>
               {/* Decorative underline */}
-              <div 
-                className="absolute -bottom-2 left-0 right-0 h-2 opacity-20"
+              <div
+                className="nb-tools-page__section-title-underline"
                 style={{
                   backgroundImage: "url('../assets/patterns/hand-drawn-border.svg')",
                   backgroundSize: "100% 100%",
@@ -261,20 +262,20 @@ export function NotebookToolsLayout() {
                 }}
               />
             </div>
-            
+
             {/* Margin note */}
-            <NotebookAnnotation 
-              text="Click to open!" 
-              position="right" 
+            <NotebookAnnotation
+              text="Click to open!"
+              position="right"
               rotation={12}
               color="hsl(210, 90%, 60%)"
             />
-            
+
             {/* Decorative stamp */}
-            <div className="absolute top-0 right-0 z-5">
+            <div className="nb-tools-page__available-stamp">
               <NotebookStamp text="NEW" variant="new" rotation={-5} />
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="nb-tools-page__tools-grid">
               {tools.map((tool, index) => (
                 <NotebookToolEntry
                   key={tool.id}

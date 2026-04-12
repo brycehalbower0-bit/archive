@@ -7,6 +7,7 @@ import React, { Component, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle, RefreshCw } from "lucide-react";
+import "./ErrorBoundary.css";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -44,39 +45,41 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       }
 
       return (
-        <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-          <Card className="w-full max-w-md">
-            <CardHeader className="text-center">
-              <div className="flex justify-center mb-4">
-                <AlertCircle className="h-12 w-12 text-destructive" />
+        <div className="error-boundary">
+          <Card className="error-boundary__card">
+            <CardHeader className="error-boundary__card-header">
+              <div className="error-boundary__icon-row">
+                <AlertCircle className="error-boundary__alert-icon" />
               </div>
-              <CardTitle className="text-2xl">Something went wrong</CardTitle>
+              <CardTitle className="error-boundary__card-title">Something went wrong</CardTitle>
               <CardDescription>
                 An unexpected error occurred. Please try refreshing the page.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              {process.env.NODE_ENV === "development" && this.state.error && (
-                <div className="p-4 bg-muted rounded-lg">
-                  <p className="text-sm font-mono text-destructive">
-                    {this.state.error.message}
-                  </p>
-                  {this.state.error.stack && (
-                    <details className="mt-2">
-                      <summary className="text-xs cursor-pointer text-muted-foreground">
-                        Stack trace
-                      </summary>
-                      <pre className="mt-2 text-xs overflow-auto max-h-40">
-                        {this.state.error.stack}
-                      </pre>
-                    </details>
-                  )}
-                </div>
-              )}
-              <Button onClick={this.handleReset} className="w-full" variant="default">
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Refresh Page
-              </Button>
+            <CardContent>
+              <div className="error-boundary__content-stack">
+                {process.env.NODE_ENV === "development" && this.state.error && (
+                  <div className="error-boundary__error-box">
+                    <p className="error-boundary__error-message">
+                      {this.state.error.message}
+                    </p>
+                    {this.state.error.stack && (
+                      <details className="error-boundary__stack-details">
+                        <summary className="error-boundary__stack-summary">
+                          Stack trace
+                        </summary>
+                        <pre className="error-boundary__stack-trace">
+                          {this.state.error.stack}
+                        </pre>
+                      </details>
+                    )}
+                  </div>
+                )}
+                <Button onClick={this.handleReset} className="error-boundary__refresh-btn" variant="default">
+                  <RefreshCw className="error-boundary__btn-icon" />
+                  Refresh Page
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>

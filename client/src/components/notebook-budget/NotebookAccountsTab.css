@@ -1,0 +1,173 @@
+/* NotebookAccountsTab.css */
+
+.nb-accounts-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Panel header row */
+.nb-accounts-tab__header {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 640px) {
+  .nb-accounts-tab__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.nb-accounts-tab__title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--nb-ink);
+}
+
+.nb-accounts-tab__subtitle {
+  font-size: 0.875rem;
+  color: var(--nb-ink-muted);
+}
+
+/* Dialog */
+.nb-accounts-tab__dialog {
+  background-color: var(--nb-surface);
+  border-color: var(--nb-border);
+}
+
+.nb-accounts-tab__dialog-title {
+  color: var(--nb-ink);
+}
+
+.nb-accounts-tab__dialog-desc {
+  color: var(--nb-ink-muted);
+}
+
+/* Dialog form */
+.nb-accounts-tab__dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-block: 1rem;
+}
+
+.nb-accounts-tab__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.nb-accounts-tab__field-label {
+  color: var(--nb-ink);
+}
+
+.nb-accounts-tab__amount-wrapper {
+  position: relative;
+}
+
+.nb-accounts-tab__amount-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1rem;
+  height: 1rem;
+  color: var(--nb-ink-muted);
+}
+
+.nb-accounts-tab__amount-input {
+  padding-left: 2.25rem;
+}
+
+.nb-accounts-tab__submit-btn {
+  width: 100%;
+}
+
+/* Empty state */
+.nb-accounts-tab__empty {
+  text-align: center;
+  padding-block: 3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.nb-accounts-tab__empty-icon {
+  width: 3rem;
+  height: 3rem;
+  color: color-mix(in srgb, var(--nb-ink-muted) 50%, transparent);
+}
+
+.nb-accounts-tab__empty-title {
+  font-weight: 500;
+  color: var(--nb-ink);
+}
+
+.nb-accounts-tab__empty-desc {
+  font-size: 0.875rem;
+  color: var(--nb-ink-muted);
+}
+
+/* Account card list */
+.nb-accounts-tab__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.nb-accounts-tab__card-inner {
+  padding: 1rem;
+}
+
+.nb-accounts-tab__card-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.nb-accounts-tab__card-body {
+  flex: 1;
+}
+
+.nb-accounts-tab__account-name {
+  font-weight: 600;
+  font-size: 1.125rem;
+  color: var(--nb-ink);
+  margin-bottom: 0.25rem;
+}
+
+.nb-accounts-tab__account-balance {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.nb-accounts-tab__account-txcount {
+  font-size: 0.75rem;
+  color: var(--nb-ink-muted);
+}
+
+.nb-accounts-tab__menu-btn {
+  height: 2rem;
+  width: 2rem;
+  padding: 0;
+}
+
+.nb-accounts-tab__menu-content {
+  background-color: var(--nb-surface);
+  border-color: var(--nb-border);
+}
+
+.nb-accounts-tab__edit-item {
+  color: var(--nb-ink);
+}
+
+.nb-accounts-tab__delete-item {
+  color: #dc2626;
+}

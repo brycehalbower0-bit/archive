@@ -1,3 +1,4 @@
+import "./NotebookTransactionsTab.css";
 import type { TranslationKey } from "@/lib/i18n";
 import { TabsContent } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
@@ -105,12 +106,12 @@ export function NotebookTransactionsTab({
   t,
 }: NotebookTransactionsTabProps) {
   return (
-    <TabsContent value="transactions" className="space-y-4">
+    <TabsContent value="transactions" className="nb-transactions-tab">
       <NotebookPanel elevation={1}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+        <div className="nb-transactions-tab__header">
           <div>
-            <h2 className="text-2xl font-bold text-[var(--nb-ink)]">Transactions</h2>
-            <p className="text-sm text-[var(--nb-ink-muted)]">Track income and expenses</p>
+            <h2 className="nb-transactions-tab__title">Transactions</h2>
+            <p className="nb-transactions-tab__subtitle">Track income and expenses</p>
           </div>
           <Dialog
             open={transactionDialogOpen}
@@ -147,26 +148,26 @@ export function NotebookTransactionsTab({
                   });
                 }}
               >
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="icon-xs" />
                 {t("budget.addTransaction")}
               </NotebookButton>
             </DialogTrigger>
-            <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-[var(--nb-surface)] border-2 border-[var(--nb-border)]">
+            <DialogContent className="nb-transactions-tab__dialog">
               <DialogHeader>
-                <DialogTitle className="text-[var(--nb-ink)]">
+                <DialogTitle className="nb-transactions-tab__dialog-title">
                   {editingTransaction ? t("budget.editTransaction") : t("budget.createTransaction")}
                 </DialogTitle>
-                <DialogDescription className="text-[var(--nb-ink-muted)]">
+                <DialogDescription className="nb-transactions-tab__dialog-desc">
                   {editingTransaction
                     ? t("budget.updateTransactionDetails")
                     : t("budget.recordNewTransaction")}
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-4 py-4">
+              <div className="nb-transactions-tab__dialog-form">
                 {!editingTransaction && (
-                  <div className="space-y-2">
-                    <Label className="text-[var(--nb-ink)]">Transaction Type</Label>
-                    <div className="grid grid-cols-2 gap-2">
+                  <div className="nb-transactions-tab__field">
+                    <Label className="nb-transactions-tab__field-label">Transaction Type</Label>
+                    <div className="nb-transactions-tab__type-grid">
                       <NotebookButton
                         type="button"
                         variant={transactionType === "expense" ? "default" : "outline"}
@@ -186,7 +187,7 @@ export function NotebookTransactionsTab({
                           }
                         }}
                       >
-                        <ArrowDownRight className="h-4 w-4 mr-2" />
+                        <ArrowDownRight className="icon-xs" />
                         Expense
                       </NotebookButton>
                       <NotebookButton
@@ -201,15 +202,15 @@ export function NotebookTransactionsTab({
                           });
                         }}
                       >
-                        <ArrowUpRight className="h-4 w-4 mr-2" />
+                        <ArrowUpRight className="icon-xs" />
                         Income
                       </NotebookButton>
                     </div>
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  <Label htmlFor="transaction-account" className="text-[var(--nb-ink)]">Account *</Label>
+                <div className="nb-transactions-tab__field">
+                  <Label htmlFor="transaction-account" className="nb-transactions-tab__field-label">Account *</Label>
                   <Select
                     value={transactionForm.accountId > 0 ? transactionForm.accountId.toString() : "none"}
                     onValueChange={(value) =>
@@ -222,11 +223,11 @@ export function NotebookTransactionsTab({
                   >
                     <SelectTrigger
                       id="transaction-account"
-                      className="bg-[var(--nb-surface)] border-[var(--nb-border)]"
+                      className="nb-transactions-tab__select-trigger"
                     >
                       <SelectValue placeholder={t("budget.selectAccount")} />
                     </SelectTrigger>
-                    <SelectContent className="bg-[var(--nb-surface)] border-[var(--nb-border)]">
+                    <SelectContent className="nb-transactions-tab__select-content">
                       <SelectItem value="none">{t("budget.none")}</SelectItem>
                       {accounts.map((account) => (
                         <SelectItem key={account.id} value={account.id.toString()}>
@@ -237,10 +238,10 @@ export function NotebookTransactionsTab({
                   </Select>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="transaction-amount" className="text-[var(--nb-ink)]">Amount *</Label>
-                  <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--nb-ink-muted)]" />
+                <div className="nb-transactions-tab__field">
+                  <Label htmlFor="transaction-amount" className="nb-transactions-tab__field-label">Amount *</Label>
+                  <div className="nb-transactions-tab__amount-wrapper">
+                    <DollarSign className="nb-transactions-tab__amount-icon" />
                     <NotebookInput
                       id="transaction-amount"
                       type="number"
@@ -254,13 +255,13 @@ export function NotebookTransactionsTab({
                         })
                       }
                       placeholder={t("budget.amountPlaceholder")}
-                      className="pl-9"
+                      className="nb-transactions-tab__amount-input"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="transaction-description" className="text-[var(--nb-ink)]">Description *</Label>
+                <div className="nb-transactions-tab__field">
+                  <Label htmlFor="transaction-description" className="nb-transactions-tab__field-label">Description *</Label>
                   <NotebookInput
                     id="transaction-description"
                     value={transactionForm.description}
@@ -271,8 +272,8 @@ export function NotebookTransactionsTab({
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="transaction-category" className="text-[var(--nb-ink)]">Category</Label>
+                <div className="nb-transactions-tab__field">
+                  <Label htmlFor="transaction-category" className="nb-transactions-tab__field-label">Category</Label>
                   <Select
                     value={transactionForm.categoryId?.toString() || "none"}
                     onValueChange={(value) => {
@@ -285,11 +286,11 @@ export function NotebookTransactionsTab({
                   >
                     <SelectTrigger
                       id="transaction-category"
-                      className="bg-[var(--nb-surface)] border-[var(--nb-border)]"
+                      className="nb-transactions-tab__select-trigger"
                     >
                       <SelectValue placeholder={t("budget.selectCategoryOptional")} />
                     </SelectTrigger>
-                    <SelectContent className="bg-[var(--nb-surface)] border-[var(--nb-border)]">
+                    <SelectContent className="nb-transactions-tab__select-content">
                       <SelectItem value="none">{t("budget.none")}</SelectItem>
                       {(transactionType === "income" ? incomeCategories : expenseCategories).map(
                         (category) => (
@@ -303,8 +304,8 @@ export function NotebookTransactionsTab({
                 </div>
 
                 {transactionForm.categoryId && (
-                  <div className="space-y-2">
-                    <Label htmlFor="transaction-subcategory" className="text-[var(--nb-ink)]">Sub-Category</Label>
+                  <div className="nb-transactions-tab__field">
+                    <Label htmlFor="transaction-subcategory" className="nb-transactions-tab__field-label">Sub-Category</Label>
                     <Select
                       value={transactionForm.subCategoryId?.toString() || "none"}
                       onValueChange={(value) =>
@@ -316,11 +317,11 @@ export function NotebookTransactionsTab({
                     >
                       <SelectTrigger
                         id="transaction-subcategory"
-                        className="bg-[var(--nb-surface)] border-[var(--nb-border)]"
+                        className="nb-transactions-tab__select-trigger"
                       >
                         <SelectValue placeholder={t("budget.selectSubCategoryOptional")} />
                       </SelectTrigger>
-                      <SelectContent className="bg-[var(--nb-surface)] border-[var(--nb-border)]">
+                      <SelectContent className="nb-transactions-tab__select-content">
                         <SelectItem value="none">{t("budget.none")}</SelectItem>
                         {getCategorySubCategories(transactionForm.categoryId).map((subCategory) => (
                           <SelectItem key={subCategory.id} value={subCategory.id.toString()}>
@@ -332,8 +333,8 @@ export function NotebookTransactionsTab({
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  <Label htmlFor="transaction-date" className="text-[var(--nb-ink)]">Date *</Label>
+                <div className="nb-transactions-tab__field">
+                  <Label htmlFor="transaction-date" className="nb-transactions-tab__field-label">Date *</Label>
                   <NotebookInput
                     id="transaction-date"
                     type="date"
@@ -343,14 +344,14 @@ export function NotebookTransactionsTab({
                 </div>
 
                 {transactionType === "income" && (
-                  <div className="space-y-2">
-                    <Label htmlFor="transaction-tags" className="text-[var(--nb-ink)]">Tags</Label>
-                    <div className="flex flex-wrap gap-2 mb-2">
+                  <div className="nb-transactions-tab__field">
+                    <Label htmlFor="transaction-tags" className="nb-transactions-tab__field-label">Tags</Label>
+                    <div className="nb-transactions-tab__tags-wrap">
                       {transactionForm.tags.map((tag) => (
                         <NotebookBadge
                           key={tag}
                           variant="outline"
-                          className="cursor-pointer"
+                          className="nb-transactions-tab__tag-badge"
                           onClick={() => {
                             setTransactionForm({
                               ...transactionForm,
@@ -359,11 +360,11 @@ export function NotebookTransactionsTab({
                           }}
                         >
                           {tag}
-                          <X className="ml-1 h-3 w-3" />
+                          <X className="icon-2xs" />
                         </NotebookBadge>
                       ))}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="nb-transactions-tab__tags-input-row">
                       <NotebookInput
                         id="transaction-tags"
                         placeholder="Type tag and press Enter"
@@ -388,7 +389,7 @@ export function NotebookTransactionsTab({
 
                 <NotebookButton
                   onClick={editingTransaction ? handleUpdateTransaction : handleCreateTransaction}
-                  className="w-full"
+                  className="nb-transactions-tab__submit-btn"
                   disabled={
                     !transactionForm.description ||
                     !transactionForm.accountId ||
@@ -405,25 +406,25 @@ export function NotebookTransactionsTab({
         </div>
 
         {/* Filters */}
-        <div className="space-y-3 mb-4">
-          <div className="flex flex-col sm:flex-row gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--nb-ink-muted)]" />
+        <div className="nb-transactions-tab__filters">
+          <div className="nb-transactions-tab__filter-row">
+            <div className="nb-transactions-tab__search-wrapper">
+              <Search className="nb-transactions-tab__search-icon" />
               <NotebookInput
                 placeholder={t("budget.searchTransactions")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
+                className="nb-transactions-tab__search-input"
               />
             </div>
             <Select
               value={filterAccountId?.toString() || "all"}
               onValueChange={(v) => setFilterAccountId(v === "all" ? null : parseInt(v))}
             >
-              <SelectTrigger className="w-full sm:w-[180px] bg-[var(--nb-surface)] border-[var(--nb-border)]">
+              <SelectTrigger className="nb-transactions-tab__filter-select--account nb-transactions-tab__select-trigger">
                 <SelectValue placeholder={t("budget.allAccounts")} />
               </SelectTrigger>
-              <SelectContent className="bg-[var(--nb-surface)] border-[var(--nb-border)]">
+              <SelectContent className="nb-transactions-tab__select-content">
                 <SelectItem value="all">{t("budget.filter.allAccounts")}</SelectItem>
                 {accounts.map((acc) => (
                   <SelectItem key={acc.id} value={acc.id.toString()}>
@@ -436,10 +437,10 @@ export function NotebookTransactionsTab({
               value={filterCategoryId?.toString() || "all"}
               onValueChange={(v) => setFilterCategoryId(v === "all" ? null : parseInt(v))}
             >
-              <SelectTrigger className="w-full sm:w-[180px] bg-[var(--nb-surface)] border-[var(--nb-border)]">
+              <SelectTrigger className="nb-transactions-tab__filter-select--category nb-transactions-tab__select-trigger">
                 <SelectValue placeholder={t("budget.filter.allCategories")} />
               </SelectTrigger>
-              <SelectContent className="bg-[var(--nb-surface)] border-[var(--nb-border)]">
+              <SelectContent className="nb-transactions-tab__select-content">
                 <SelectItem value="all">{t("budget.filter.allCategories")}</SelectItem>
                 {categories.map((cat) => (
                   <SelectItem key={cat.id} value={cat.id.toString()}>
@@ -452,10 +453,10 @@ export function NotebookTransactionsTab({
               value={dateRange}
               onValueChange={(v: "week" | "month" | "year" | "all") => setDateRange(v)}
             >
-              <SelectTrigger className="w-full sm:w-[140px] bg-[var(--nb-surface)] border-[var(--nb-border)]">
+              <SelectTrigger className="nb-transactions-tab__filter-select--date nb-transactions-tab__select-trigger">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-[var(--nb-surface)] border-[var(--nb-border)]">
+              <SelectContent className="nb-transactions-tab__select-content">
                 <SelectItem value="week">{t("budget.filter.lastWeek")}</SelectItem>
                 <SelectItem value="month">{t("budget.filter.lastMonth")}</SelectItem>
                 <SelectItem value="year">{t("budget.filter.lastYear")}</SelectItem>
@@ -464,7 +465,7 @@ export function NotebookTransactionsTab({
             </Select>
             {(searchQuery || filterAccountId || filterCategoryId || dateRange !== "month") && (
               <NotebookButton variant="outline" onClick={resetFilters}>
-                <X className="h-4 w-4 mr-2" />
+                <X className="icon-xs" />
                 Clear
               </NotebookButton>
             )}
@@ -473,16 +474,16 @@ export function NotebookTransactionsTab({
 
         {/* Transactions List */}
         {filteredTransactions.length === 0 ? (
-          <div className="text-center py-12 space-y-2">
-            <Wallet className="h-12 w-12 mx-auto text-[var(--nb-ink-muted)]/50" />
-            <p className="text-[var(--nb-ink-muted)]">
+          <div className="nb-transactions-tab__empty">
+            <Wallet className="nb-transactions-tab__empty-icon" />
+            <p className="nb-transactions-tab__empty-text">
               {transactions.length === 0
                 ? t("budget.noTransactionsYet")
                 : "No transactions match your filters."}
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="nb-transactions-tab__list">
             {filteredTransactions.map((transaction) => {
               const account = accounts.find((a) => a.id === transaction.accountId);
               const category = categories.find((c) => c.id === transaction.categoryId);
@@ -491,18 +492,18 @@ export function NotebookTransactionsTab({
 
               return (
                 <NotebookCard key={transaction.id} elevation={0} className="nb-pasted">
-                  <div className="p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-2">
+                  <div className="nb-transactions-tab__tx-inner">
+                    <div className="nb-transactions-tab__tx-row">
+                      <div className="nb-transactions-tab__tx-body">
+                        <div className="nb-transactions-tab__tx-title-row">
                           {isIncome ? (
-                            <ArrowUpRight className="h-4 w-4 text-green-600 flex-shrink-0" />
+                            <ArrowUpRight className="nb-transactions-tab__tx-icon--income" />
                           ) : (
-                            <ArrowDownRight className="h-4 w-4 text-red-600 flex-shrink-0" />
+                            <ArrowDownRight className="nb-transactions-tab__tx-icon--expense" />
                           )}
-                          <p className="font-semibold text-[var(--nb-ink)]">{transaction.description}</p>
+                          <p className="nb-transactions-tab__tx-desc">{transaction.description}</p>
                         </div>
-                        <div className="space-y-1 text-sm text-[var(--nb-ink-muted)]">
+                        <div className="nb-transactions-tab__tx-meta">
                           <p>{account?.name || "Unknown Account"}</p>
                           <p>
                             {new Date(transaction.date).toLocaleDateString("en-US", {
@@ -512,12 +513,12 @@ export function NotebookTransactionsTab({
                             })}
                           </p>
                           {category && (
-                            <div className="flex gap-1 flex-wrap">
-                              <NotebookBadge variant="outline" className="text-xs">
+                            <div className="nb-transactions-tab__tx-badges">
+                              <NotebookBadge variant="outline">
                                 {category.name}
                               </NotebookBadge>
                               {subCategory && (
-                                <NotebookBadge variant="outline" className="text-xs">
+                                <NotebookBadge variant="outline">
                                   {subCategory.name}
                                 </NotebookBadge>
                               )}
@@ -525,20 +526,20 @@ export function NotebookTransactionsTab({
                           )}
                         </div>
                       </div>
-                      <div className="flex flex-col items-end gap-2">
-                        <p className={`text-lg font-bold ${isIncome ? "text-green-600" : "text-red-600"}`}>
+                      <div className="nb-transactions-tab__tx-aside">
+                        <p className={isIncome ? "nb-transactions-tab__tx-amount--income" : "nb-transactions-tab__tx-amount--expense"}>
                           {isIncome ? "+" : "-"}
                           {formatCurrency(Math.abs(transaction.amount))}
                         </p>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <NotebookButton variant="outline" className="h-8 w-8 p-0">
-                              <MoreVertical className="h-4 w-4" />
+                            <NotebookButton variant="outline" className="nb-transactions-tab__tx-menu-btn">
+                              <MoreVertical className="icon-xs" />
                             </NotebookButton>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent
                             align="end"
-                            className="bg-[var(--nb-surface)] border-[var(--nb-border)]"
+                            className="nb-transactions-tab__menu-content"
                           >
                             <DropdownMenuItem
                               onClick={() => {
@@ -556,9 +557,9 @@ export function NotebookTransactionsTab({
                                 setEditingTransaction(transaction);
                                 setTransactionDialogOpen(true);
                               }}
-                              className="text-[var(--nb-ink)]"
+                              className="nb-transactions-tab__edit-item"
                             >
-                              <Edit className="h-4 w-4 mr-2" />
+                              <Edit className="icon-xs" />
                               Edit
                             </DropdownMenuItem>
                             <DropdownMenuItem
@@ -570,9 +571,9 @@ export function NotebookTransactionsTab({
                                 });
                                 setDeleteDialogOpen(true);
                               }}
-                              className="text-red-600"
+                              className="nb-transactions-tab__delete-item"
                             >
-                              <Trash2 className="h-4 w-4 mr-2" />
+                              <Trash2 className="icon-xs" />
                               Delete
                             </DropdownMenuItem>
                           </DropdownMenuContent>

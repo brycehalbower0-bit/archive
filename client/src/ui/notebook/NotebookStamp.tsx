@@ -67,7 +67,7 @@ export function NotebookStamp({
     >
       {text}
       {date && (
-        <div className="text-[0.65rem] mt-0.5 opacity-80">
+        <div className="nb-stamp__date">
           {date}
         </div>
       )}

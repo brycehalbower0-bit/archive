@@ -1,0 +1,31 @@
+.app-loading {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: hsl(var(--background));
+}
+
+.app-loading__spinner {
+  width: 2rem;
+  height: 2rem;
+  color: hsl(var(--muted-foreground));
+  animation: spin 1s linear infinite;
+}
+
+.app-shell {
+  position: relative;
+  min-height: 100svh;
+}
+
+.app-settings-trigger {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 50;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}

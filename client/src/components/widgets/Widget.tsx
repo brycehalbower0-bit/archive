@@ -1,26 +1,27 @@
 import type { WidgetProps } from '@/lib/widgets/types';
 import { widgetRegistry } from '@/lib/widgets/registry';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import "./Widget.css";
 
 export function Widget({ instance }: WidgetProps) {
   const definition = widgetRegistry.get(instance.widgetId);
-  
+
   if (!definition) {
     return (
       <Card>
-        <CardContent className="p-4">
-          <p className="text-muted-foreground">Widget not found: {instance.widgetId}</p>
+        <CardContent className="widget-not-found-content">
+          <p className="widget-not-found-msg">Widget not found: {instance.widgetId}</p>
         </CardContent>
       </Card>
     );
   }
 
   const Component = definition.component;
-  
+
   return (
-    <Card className="h-full">
+    <Card className="widget-card">
       <CardHeader>
-        <CardTitle className="text-lg">{definition.name}</CardTitle>
+        <CardTitle className="widget-card__title">{definition.name}</CardTitle>
       </CardHeader>
       <CardContent>
         <Component instance={instance} />

@@ -1,3 +1,4 @@
+import "./NotebookDashboardLayout.css";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useItems, useDeleteItem, useUpdateItem } from "@/hooks/use-items";
@@ -7,19 +8,19 @@ import { usePreferences } from "@/contexts/PreferencesContext";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
 } from "@/components/ui/table";
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuTrigger 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import {
   Select,
@@ -28,22 +29,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { 
-  AlertDialog, 
-  AlertDialogAction, 
-  AlertDialogCancel, 
-  AlertDialogContent, 
-  AlertDialogDescription, 
-  AlertDialogFooter, 
-  AlertDialogHeader, 
-  AlertDialogTitle 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
 } from "@/components/ui/alert-dialog";
-import { 
-  Plus, 
-  Search, 
-  Trash2, 
-  Package, 
-  Tag as TagIcon, 
+import {
+  Plus,
+  Search,
+  Trash2,
+  Package,
+  Tag as TagIcon,
   LayoutGrid,
   Loader2,
   ArrowUpDown,
@@ -113,19 +114,21 @@ function InlineEdit({ value, onSave, className = "", type = "text", placeholder 
         onChange={(e) => setEditValue(e.target.value)}
         onBlur={handleSave}
         onKeyDown={handleKeyDown}
-        className={cn("h-7 px-2 py-1 text-sm", className)}
+        className={cn("nb-dashboard__inline-input", className)}
         placeholder={placeholder}
       />
     );
   }
 
   return (
-    <div 
-      className={cn("group/edit relative cursor-pointer rounded px-1 -mx-1 hover:bg-[var(--nb-surface-2)]/50 transition-colors", className)}
+    <div
+      className={cn("nb-dashboard__inline-edit", className)}
       onClick={() => setIsEditing(true)}
     >
-      <span className="text-[var(--nb-ink)]">{value || <span className="text-[var(--nb-ink-muted)] italic">{placeholder}</span>}</span>
-      <Pencil className="absolute right-0 top-1/2 -translate-y-1/2 h-3 w-3 opacity-0 group-hover/edit:opacity-50 transition-opacity text-[var(--nb-ink-muted)]" />
+      <span className="nb-dashboard__inline-edit-text">
+        {value || <span className="nb-dashboard__inline-edit-placeholder">{placeholder}</span>}
+      </span>
+      <Pencil className="nb-dashboard__inline-edit-pencil" />
     </div>
   );
 }
@@ -142,34 +145,34 @@ function TagManager({ tags, allTags, onAddTag, onRemoveTag, quickEditMode }: Tag
   const availableTags = allTags.filter(t => !tags.includes(t));
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="nb-dashboard__tag-list">
       {tags.map((tag: string) => (
-        <NotebookBadge 
-          key={tag} 
+        <NotebookBadge
+          key={tag}
           variant="outline"
           className={cn(
-            "rounded-md px-2 py-0.5 text-xs font-medium",
-            quickEditMode && "cursor-pointer hover:bg-red-600/20 hover:border-red-600/50 hover:text-red-600 transition-colors"
+            "nb-dashboard__tag-badge",
+            quickEditMode && "nb-dashboard__tag-badge--removable"
           )}
           onClick={quickEditMode ? () => onRemoveTag(tag) : undefined}
         >
           {tag}
-          {quickEditMode && <X className="ml-1 h-3 w-3" />}
+          {quickEditMode && <X className="nb-dashboard__tag-x-icon" />}
         </NotebookBadge>
       ))}
       {quickEditMode && availableTags.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <NotebookButton variant="outline" className="h-6 w-6 p-0 rounded-md">
-              <Plus className="h-3 w-3" />
+            <NotebookButton variant="outline" className="nb-dashboard__tag-add-btn">
+              <Plus className="nb-dashboard__tag-add-icon" />
             </NotebookButton>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="max-h-48 overflow-y-auto bg-[var(--nb-surface)] border-[var(--nb-border)]">
+          <DropdownMenuContent align="start" className="nb-dashboard__tag-dropdown">
             {availableTags.map(tag => (
-              <DropdownMenuItem 
-                key={tag} 
+              <DropdownMenuItem
+                key={tag}
                 onClick={() => onAddTag(tag)}
-                className="cursor-pointer text-sm text-[var(--nb-ink)]"
+                className="nb-dashboard__tag-dropdown-item"
               >
                 {tag}
               </DropdownMenuItem>
@@ -190,7 +193,7 @@ export function NotebookDashboardLayout() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
-  
+
   const { data: items, isLoading, isError } = useItems(search);
   const deleteItem = useDeleteItem();
   const updateItem = useUpdateItem();
@@ -267,55 +270,55 @@ export function NotebookDashboardLayout() {
 
   return (
     <NotebookPage>
-      <div className="min-h-screen p-6 sm:p-12">
-        <div className="max-w-7xl mx-auto space-y-8">
+      <div className="nb-dashboard">
+        <div className="nb-dashboard__inner">
           {/* Header */}
           <NotebookPanel elevation={2}>
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <NotebookButton variant="outline" onClick={() => navigate("/")} className="h-9 w-9 p-0">
-                  <ArrowLeft className="h-5 w-5" />
+            <div className="nb-dashboard__header-body">
+              <div className="nb-dashboard__header-left">
+                <NotebookButton variant="outline" onClick={() => navigate("/")} className="nb-dashboard__back-btn">
+                  <ArrowLeft className="nb-dashboard__back-icon" />
                 </NotebookButton>
-                <Package className="h-8 w-8 text-[var(--nb-ink)]" />
+                <Package className="nb-dashboard__pkg-icon" />
                 <div>
-                  <h1 className="text-4xl font-bold text-[var(--nb-ink)]">{t("inventory.title")}</h1>
-                  <p className="text-[var(--nb-ink-muted)] mt-1 text-lg">{t("inventory.description")}</p>
+                  <h1 className="nb-dashboard__title">{t("inventory.title")}</h1>
+                  <p className="nb-dashboard__subtitle">{t("inventory.description")}</p>
                 </div>
               </div>
               <NotebookButton onClick={handleCreate}>
-                <Plus className="mr-2 h-5 w-5" />
+                <Plus className="nb-dashboard__add-icon" />
                 {t("inventory.addNewItem")}
               </NotebookButton>
             </div>
           </NotebookPanel>
 
           {/* Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="nb-dashboard__stats-grid">
             <NotebookCard elevation={1} className="nb-pasted">
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-sm font-medium text-[var(--nb-ink-muted)]">{t("inventory.totalItems")}</p>
-                  <Package className="h-6 w-6 text-[var(--nb-ink-muted)]" />
+              <div className="nb-dashboard__stat-body">
+                <div className="nb-dashboard__stat-header">
+                  <p className="nb-dashboard__stat-label">{t("inventory.totalItems")}</p>
+                  <Package className="nb-dashboard__stat-icon" />
                 </div>
-                <h3 className="text-3xl font-bold text-[var(--nb-ink)]">{totalItems}</h3>
+                <h3 className="nb-dashboard__stat-value">{totalItems}</h3>
               </div>
             </NotebookCard>
             <NotebookCard elevation={1} className="nb-pasted">
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-sm font-medium text-[var(--nb-ink-muted)]">{t("inventory.totalQuantity")}</p>
-                  <LayoutGrid className="h-6 w-6 text-[var(--nb-ink-muted)]" />
+              <div className="nb-dashboard__stat-body">
+                <div className="nb-dashboard__stat-header">
+                  <p className="nb-dashboard__stat-label">{t("inventory.totalQuantity")}</p>
+                  <LayoutGrid className="nb-dashboard__stat-icon" />
                 </div>
-                <h3 className="text-3xl font-bold text-[var(--nb-ink)]">{totalQuantity}</h3>
+                <h3 className="nb-dashboard__stat-value">{totalQuantity}</h3>
               </div>
             </NotebookCard>
             <NotebookCard elevation={1} className="nb-pasted">
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-sm font-medium text-[var(--nb-ink-muted)]">{t("inventory.uniqueCategories")}</p>
-                  <TagIcon className="h-6 w-6 text-[var(--nb-ink-muted)]" />
+              <div className="nb-dashboard__stat-body">
+                <div className="nb-dashboard__stat-header">
+                  <p className="nb-dashboard__stat-label">{t("inventory.uniqueCategories")}</p>
+                  <TagIcon className="nb-dashboard__stat-icon" />
                 </div>
-                <h3 className="text-3xl font-bold text-[var(--nb-ink)]">{totalTags}</h3>
+                <h3 className="nb-dashboard__stat-value">{totalTags}</h3>
               </div>
             </NotebookCard>
           </div>
@@ -323,34 +326,34 @@ export function NotebookDashboardLayout() {
           {/* Main Content */}
           <NotebookPanel elevation={1}>
             {/* Toolbar */}
-            <div className="p-6 border-b-2 border-[var(--nb-border)] flex flex-col sm:flex-row gap-4 justify-between items-center mb-4">
-              <div className="relative w-full sm:w-96">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--nb-ink-muted)]" />
-                <NotebookInput 
-                  placeholder={t("inventory.searchPlaceholder")} 
+            <div className="nb-dashboard__toolbar">
+              <div className="nb-dashboard__search-wrapper">
+                <Search className="nb-dashboard__search-icon" />
+                <NotebookInput
+                  placeholder={t("inventory.searchPlaceholder")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-10"
+                  className="nb-dashboard__search-input"
                 />
               </div>
-              <div className="flex items-center gap-4 w-full sm:w-auto flex-wrap">
-                <div className="flex items-center gap-2">
-                  <Switch 
-                    id="quick-edit" 
-                    checked={quickEditMode} 
+              <div className="nb-dashboard__toolbar-controls">
+                <div className="nb-dashboard__quick-edit-group">
+                  <Switch
+                    id="quick-edit"
+                    checked={quickEditMode}
                     onCheckedChange={setQuickEditMode}
                   />
-                  <Label htmlFor="quick-edit" className="text-sm font-medium cursor-pointer text-[var(--nb-ink)]">
+                  <Label htmlFor="quick-edit" className="nb-dashboard__quick-edit-label">
                     Quick Edit
                   </Label>
                 </div>
-                <div className="flex items-center gap-2">
-                  <ArrowUpDown className="h-4 w-4 text-[var(--nb-ink-muted)]" />
+                <div className="nb-dashboard__sort-group">
+                  <ArrowUpDown className="nb-dashboard__sort-icon" />
                   <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-                    <SelectTrigger className="w-[160px] bg-[var(--nb-surface)] border-[var(--nb-border)]">
+                    <SelectTrigger className="nb-dashboard__sort-trigger">
                       <SelectValue placeholder="Sort by..." />
                     </SelectTrigger>
-                    <SelectContent className="bg-[var(--nb-surface)] border-[var(--nb-border)]">
+                    <SelectContent className="nb-dashboard__sort-content">
                       <SelectItem value="newest">Newest First</SelectItem>
                       <SelectItem value="oldest">Oldest First</SelectItem>
                       <SelectItem value="name-asc">Name (A-Z)</SelectItem>
@@ -366,33 +369,33 @@ export function NotebookDashboardLayout() {
             </div>
 
             {/* Table Content */}
-            <div className="overflow-x-auto">
+            <div className="nb-dashboard__table-area">
               {isLoading ? (
-                <div className="h-96 flex flex-col items-center justify-center text-[var(--nb-ink-muted)]">
-                  <Loader2 className="h-10 w-10 animate-spin mb-4 text-[var(--nb-accent-2)]" />
+                <div className="nb-dashboard__state nb-dashboard__state--loading">
+                  <Loader2 className="nb-dashboard__state-spinner" />
                   <p>{t("inventory.loading")}</p>
                 </div>
               ) : isError ? (
-                <div className="h-96 flex flex-col items-center justify-center text-red-600">
+                <div className="nb-dashboard__state nb-dashboard__state--error">
                   <p>{t("inventory.loadFailed")}</p>
                 </div>
               ) : sortedItems.length === 0 ? (
-                <div className="h-96 flex flex-col items-center justify-center text-[var(--nb-ink-muted)]">
-                  <div className="bg-[var(--nb-surface-2)]/30 p-6 rounded-full mb-4">
-                    <Package className="h-10 w-10 opacity-50" />
+                <div className="nb-dashboard__state nb-dashboard__state--empty">
+                  <div className="nb-dashboard__empty-icon-wrap">
+                    <Package className="nb-dashboard__empty-icon" />
                   </div>
-                  <h3 className="text-lg font-semibold mb-1 text-[var(--nb-ink)]">{t("inventory.noItemsFound")}</h3>
+                  <h3 className="nb-dashboard__empty-heading">{t("inventory.noItemsFound")}</h3>
                   <p>{t("inventory.tryAdjustingSearch")}</p>
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
-                    <TableRow className="hover:bg-transparent border-[var(--nb-border)]">
-                      <TableHead className="w-[120px] pl-6 font-semibold text-[var(--nb-ink)]">{t("inventory.tableId")}</TableHead>
-                      <TableHead className="font-semibold text-[var(--nb-ink)]">{t("inventory.tableName")}</TableHead>
-                      <TableHead className="font-semibold text-[var(--nb-ink)]">{t("inventory.tableTags")}</TableHead>
-                      <TableHead className="text-right font-semibold w-[100px] text-[var(--nb-ink)]">{t("inventory.tableQuantity")}</TableHead>
-                      <TableHead className="w-[60px] text-right pr-6 font-semibold text-[var(--nb-ink)]">{t("inventory.tableDelete")}</TableHead>
+                    <TableRow className="nb-dashboard__table-header-row">
+                      <TableHead className="nb-dashboard__th nb-dashboard__th--id">{t("inventory.tableId")}</TableHead>
+                      <TableHead className="nb-dashboard__th">{t("inventory.tableName")}</TableHead>
+                      <TableHead className="nb-dashboard__th">{t("inventory.tableTags")}</TableHead>
+                      <TableHead className="nb-dashboard__th nb-dashboard__th--qty">{t("inventory.tableQuantity")}</TableHead>
+                      <TableHead className="nb-dashboard__th nb-dashboard__th--delete">{t("inventory.tableDelete")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -404,39 +407,39 @@ export function NotebookDashboardLayout() {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, scale: 0.95 }}
                           transition={{ duration: 0.2 }}
-                          className="group hover:bg-[var(--nb-surface-2)]/40 border-[var(--nb-border)] transition-colors"
+                          className="nb-dashboard__table-row"
                         >
-                          <TableCell className="pl-6 font-mono text-sm font-medium text-[var(--nb-ink-muted)]">
+                          <TableCell className="nb-dashboard__td--id">
                             {item.userAssignedId}
                           </TableCell>
                           <TableCell>
-                            <div className="flex flex-col gap-0.5">
+                            <div className="nb-dashboard__name-cell">
                               {quickEditMode ? (
                                 <>
                                   <InlineEdit
                                     value={item.name}
                                     onSave={(v) => handleInlineUpdate(item.id, "name", v)}
-                                    className="font-semibold"
+                                    className="nb-dashboard__inline-name"
                                     placeholder={t("inventory.itemNamePlaceholder")}
                                   />
                                   <InlineEdit
                                     value={item.description || ""}
                                     onSave={(v) => handleInlineUpdate(item.id, "description", v)}
-                                    className="text-xs"
+                                    className="nb-dashboard__inline-desc"
                                     placeholder={t("inventory.addDescriptionPlaceholder")}
                                   />
                                 </>
                               ) : (
-                                <div 
-                                  className="cursor-pointer group/name" 
+                                <div
+                                  className="nb-dashboard__item-name-link"
                                   onClick={() => navigate(`/item/${item.id}`)}
                                 >
-                                  <span className="font-semibold text-[var(--nb-ink)] group-hover/name:text-[var(--nb-accent-2)] transition-colors inline-flex items-center gap-1">
+                                  <span className="nb-dashboard__item-name">
                                     {item.name}
-                                    <ExternalLink className="h-3 w-3 opacity-0 group-hover/name:opacity-50 transition-opacity" />
+                                    <ExternalLink className="nb-dashboard__item-name-ext-icon" />
                                   </span>
                                   {item.description && (
-                                    <span className="text-xs text-[var(--nb-ink-muted)] line-clamp-1 max-w-[300px] block">
+                                    <span className="nb-dashboard__item-desc">
                                       {item.description}
                                     </span>
                                   )}
@@ -453,27 +456,27 @@ export function NotebookDashboardLayout() {
                               quickEditMode={quickEditMode}
                             />
                           </TableCell>
-                          <TableCell className="text-right font-mono font-medium text-[var(--nb-ink)]">
+                          <TableCell className="nb-dashboard__td--qty">
                             {quickEditMode ? (
                               <InlineEdit
                                 value={String(item.quantity)}
                                 onSave={(v) => handleInlineUpdate(item.id, "quantity", parseInt(v) || 0)}
                                 type="number"
-                                className={cn("text-right w-16 ml-auto", item.quantity < 5 && "text-amber-500 font-bold")}
+                                className={cn("nb-dashboard__inline-qty", item.quantity < 5 && "nb-dashboard__qty-warning")}
                               />
                             ) : (
-                              <span className={item.quantity < 5 ? "text-amber-500 font-bold" : ""}>
+                              <span className={item.quantity < 5 ? "nb-dashboard__qty-warning" : ""}>
                                 {item.quantity}
                               </span>
                             )}
                           </TableCell>
-                          <TableCell className="text-right pr-6">
-                            <NotebookButton 
+                          <TableCell className="nb-dashboard__td--delete">
+                            <NotebookButton
                               variant="outline"
                               onClick={() => handleDeleteClick(item as Item)}
-                              className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity text-red-600 hover:text-red-700 hover:bg-red-600/10"
+                              className="nb-dashboard__delete-btn"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="nb-dashboard__delete-icon" />
                             </NotebookButton>
                           </TableCell>
                         </motion.tr>
@@ -487,29 +490,29 @@ export function NotebookDashboardLayout() {
         </div>
 
         {/* Modals */}
-        <ItemFormModal 
-          open={isModalOpen} 
-          onOpenChange={setIsModalOpen} 
-          itemToEdit={selectedItem} 
+        <ItemFormModal
+          open={isModalOpen}
+          onOpenChange={setIsModalOpen}
+          itemToEdit={selectedItem}
         />
 
         <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-          <AlertDialogContent className="bg-[var(--nb-surface)] border-2 border-[var(--nb-border)]">
+          <AlertDialogContent className="nb-dashboard__dialog-content">
             <AlertDialogHeader>
-              <AlertDialogTitle className="text-[var(--nb-ink)]">{t("inventory.deleteConfirmTitle")}</AlertDialogTitle>
-              <AlertDialogDescription className="text-[var(--nb-ink-muted)]">
+              <AlertDialogTitle className="nb-dashboard__dialog-title">{t("inventory.deleteConfirmTitle")}</AlertDialogTitle>
+              <AlertDialogDescription className="nb-dashboard__dialog-description">
                 {t("inventory.deleteConfirmDescription")}{" "}
-                <span className="font-semibold text-[var(--nb-ink)] mx-1">{selectedItem?.name}</span>{" "}
+                <span className="nb-dashboard__dialog-name">{selectedItem?.name}</span>{" "}
                 {t("inventory.deleteConfirmDescriptionWithName")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel className="bg-[var(--nb-surface-2)] border-[var(--nb-border)] text-[var(--nb-ink)]">
+              <AlertDialogCancel className="nb-dashboard__dialog-cancel">
                 {t("common.cancel")}
               </AlertDialogCancel>
-              <AlertDialogAction 
+              <AlertDialogAction
                 onClick={handleConfirmDelete}
-                className="bg-red-600 hover:bg-red-700 text-white"
+                className="nb-dashboard__dialog-confirm"
               >
                 {deleteItem.isPending ? t("inventory.deleting") : t("common.delete") + " " + t("inventory.tableName")}
               </AlertDialogAction>

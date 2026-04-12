@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import type { GameSession } from "@shared/schema";
 import { CompletionIndicator } from "./CompletionIndicator";
+import "./MathPuzzleGame.css";
 
 interface MathPuzzleState {
   equations: Array<{
@@ -44,7 +45,7 @@ export default function MathPuzzleGame({ session, onMove, disabled }: MathPuzzle
   const handleSubmit = (index: number) => {
     const answerStr = answers[index];
     if (!answerStr) return;
-    
+
     const answer = parseFloat(answerStr);
     if (isNaN(answer)) return;
 
@@ -52,7 +53,7 @@ export default function MathPuzzleGame({ session, onMove, disabled }: MathPuzzle
       answer,
       equationIndex: index,
     } as MathPuzzleMove);
-    
+
     setAnswers(prev => {
       const next = { ...prev };
       delete next[index];
@@ -61,26 +62,26 @@ export default function MathPuzzleGame({ session, onMove, disabled }: MathPuzzle
   };
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-4">
+    <div className="math-puzzle-game">
+      <div className="math-puzzle-game__equations">
         {state.equations.map((equation, index) => {
           const userAnswer = state.userAnswers[index];
           const isAnswered = userAnswer !== null && userAnswer !== undefined;
           const isCorrect = isAnswered && Math.abs(userAnswer - equation.answer) < 0.01;
 
           return (
-            <Card key={index} className="p-6">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex-1">
-                  <div className="text-2xl font-mono font-bold">
+            <Card key={index} className="math-puzzle-game__card">
+              <div className="math-puzzle-equation-row">
+                <div className="math-puzzle-equation-left">
+                  <div className="math-puzzle-equation-text">
                     {equation.left} = {isAnswered ? userAnswer : '?'}
                   </div>
                   {isCorrect && (
-                    <div className="text-sm text-green-500 mt-2">✓ Correct!</div>
+                    <div className="math-puzzle-equation-correct">&#x2713; Correct!</div>
                   )}
                 </div>
                 {!isAnswered && !session.completed && (
-                  <div className="flex gap-2">
+                  <div className="math-puzzle-answer-group">
                     <Input
                       type="number"
                       placeholder="Answer"
@@ -92,7 +93,7 @@ export default function MathPuzzleGame({ session, onMove, disabled }: MathPuzzle
                         }
                       }}
                       disabled={disabled}
-                      className="w-24"
+                      className="math-puzzle-answer-input"
                     />
                     <Button
                       onClick={() => handleSubmit(index)}

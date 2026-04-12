@@ -1,0 +1,29 @@
+/* NotebookDeleteDialog.css */
+
+.nb-delete-dialog__content {
+  background-color: var(--nb-surface);
+  border-color: var(--nb-border);
+}
+
+.nb-delete-dialog__title {
+  color: var(--nb-ink);
+}
+
+.nb-delete-dialog__description {
+  color: var(--nb-ink-muted);
+}
+
+.nb-delete-dialog__cancel {
+  background-color: var(--nb-surface-2);
+  border-color: var(--nb-border);
+  color: var(--nb-ink);
+}
+
+.nb-delete-dialog__action {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.nb-delete-dialog__action:hover {
+  background-color: #b91c1c;
+}

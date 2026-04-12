@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 import { apiRequest } from "@/lib/queryClient";
 import type { GameType, Difficulty, GameMode, LeaderboardPeriod, LeaderboardEntry } from "@shared/schema";
+import "./LeaderboardPage.css";
 
 const gameNames: Record<GameType, string> = {
   wordle: 'Wordle',
@@ -22,10 +23,10 @@ const gameNames: Record<GameType, string> = {
 };
 
 const difficultyColors: Record<Difficulty, string> = {
-  easy: 'bg-green-500',
-  medium: 'bg-yellow-500',
-  hard: 'bg-orange-500',
-  expert: 'bg-red-500',
+  easy: 'leaderboard-page__badge--easy',
+  medium: 'leaderboard-page__badge--medium',
+  hard: 'leaderboard-page__badge--hard',
+  expert: 'leaderboard-page__badge--expert',
 };
 
 const periodNames: Record<LeaderboardPeriod, string> = {
@@ -63,11 +64,11 @@ export default function LeaderboardPage() {
       if (difficulty) params.append('difficulty', difficulty);
       if (period) params.append('period', period);
       if (limit) params.append('limit', limit.toString());
-      
-      const url = params.toString() 
+
+      const url = params.toString()
         ? `${api.games.leaderboard.list.path}?${params.toString()}`
         : api.games.leaderboard.list.path;
-      
+
       const res = await fetch(url, { credentials: "include" });
       if (!res.ok) {
         throw new Error("Failed to fetch leaderboard");
@@ -84,11 +85,11 @@ export default function LeaderboardPage() {
       if (mode) params.append('mode', mode);
       if (difficulty) params.append('difficulty', difficulty);
       if (period) params.append('period', period);
-      
-      const url = params.toString() 
+
+      const url = params.toString()
         ? `${api.games.leaderboard.userRank.path}?${params.toString()}`
         : api.games.leaderboard.userRank.path;
-      
+
       const res = await fetch(url, { credentials: "include" });
       if (!res.ok) {
         throw new Error("Failed to fetch user rank");
@@ -100,19 +101,19 @@ export default function LeaderboardPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="leaderboard-page__loading">
+        <Loader2 className="leaderboard-page__loading-spinner" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Card className="w-full max-w-md">
-          <CardContent className="pt-6 text-center">
-            <p className="text-destructive">Failed to load leaderboard</p>
-            <Button onClick={() => navigate("/games")} variant="outline" className="mt-4">
+      <div className="leaderboard-page__error">
+        <Card className="leaderboard-page__error-card">
+          <CardContent className="leaderboard-page__error-content">
+            <p className="leaderboard-page__error-text">Failed to load leaderboard</p>
+            <Button onClick={() => navigate("/games")} variant="outline" className="leaderboard-page__error-btn">
               Back to Games
             </Button>
           </CardContent>
@@ -127,28 +128,37 @@ export default function LeaderboardPage() {
 
   const getRankIcon = (rank: number | undefined) => {
     if (!rank) return null;
-    if (rank === 1) return <Crown className="h-5 w-5 text-yellow-500" />;
-    if (rank === 2) return <Medal className="h-5 w-5 text-muted-foreground" />;
-    if (rank === 3) return <Medal className="h-5 w-5 text-orange-400" />;
+    if (rank === 1) return <Crown className="leaderboard-page__rank-icon leaderboard-page__title-icon" />;
+    if (rank === 2) return <Medal className="leaderboard-page__rank-icon leaderboard-page__rank-icon--silver" />;
+    if (rank === 3) return <Medal className="leaderboard-page__rank-icon leaderboard-page__rank-icon--bronze" />;
     return null;
   };
 
+  const getEntryClass = (entry: LeaderboardEntry, isCurrentUser: boolean) => {
+    const rank = entry.rank ?? 0;
+    if (isCurrentUser) return 'leaderboard-page__entry leaderboard-page__entry--current-user';
+    if (rank === 1) return 'leaderboard-page__entry leaderboard-page__entry--rank-1';
+    if (rank === 2) return 'leaderboard-page__entry leaderboard-page__entry--rank-2';
+    if (rank === 3) return 'leaderboard-page__entry leaderboard-page__entry--rank-3';
+    return 'leaderboard-page__entry leaderboard-page__entry--default';
+  };
+
   return (
-    <div className="min-h-screen bg-background p-4 sm:p-8">
-      <div className="max-w-6xl mx-auto space-y-6">
+    <div className="leaderboard-page">
+      <div className="leaderboard-page__inner">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold flex items-center gap-2">
-              <Trophy className="h-8 w-8 text-yellow-500" />
+        <div className="leaderboard-page__header">
+          <div className="leaderboard-page__title-block">
+            <h1 className="leaderboard-page__title">
+              <Trophy className="leaderboard-page__header-trophy leaderboard-page__title-icon" />
               Leaderboard
             </h1>
-            <p className="text-muted-foreground">
+            <p className="leaderboard-page__subtitle">
               Compete with players worldwide and see how you rank!
             </p>
           </div>
           <Button variant="outline" onClick={() => navigate("/games")}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
+            <ArrowLeft className="leaderboard-page__back-icon" />
             Back to Games
           </Button>
         </div>
@@ -162,9 +172,9 @@ export default function LeaderboardPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div>
-                <label className="text-sm font-medium mb-2 block">Game Type</label>
+            <div className="leaderboard-page__filters-grid">
+              <div className="leaderboard-page__filter-field">
+                <label className="leaderboard-page__filter-label">Game Type</label>
                 <Select value={gameType || 'all'} onValueChange={(value) => setGameType(value === 'all' ? undefined : value as GameType)}>
                   <SelectTrigger>
                     <SelectValue placeholder="All Games" />
@@ -177,8 +187,8 @@ export default function LeaderboardPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <label className="text-sm font-medium mb-2 block">Mode</label>
+              <div className="leaderboard-page__filter-field">
+                <label className="leaderboard-page__filter-label">Mode</label>
                 <Select value={mode || 'all'} onValueChange={(value) => setMode(value === 'all' ? undefined : value as GameMode)}>
                   <SelectTrigger>
                     <SelectValue placeholder="All Modes" />
@@ -191,8 +201,8 @@ export default function LeaderboardPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <label className="text-sm font-medium mb-2 block">Difficulty</label>
+              <div className="leaderboard-page__filter-field">
+                <label className="leaderboard-page__filter-label">Difficulty</label>
                 <Select value={difficulty || 'all'} onValueChange={(value) => setDifficulty(value === 'all' ? undefined : value as Difficulty)}>
                   <SelectTrigger>
                     <SelectValue placeholder="All Difficulties" />
@@ -206,8 +216,8 @@ export default function LeaderboardPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <label className="text-sm font-medium mb-2 block">Period</label>
+              <div className="leaderboard-page__filter-field">
+                <label className="leaderboard-page__filter-label">Period</label>
                 <Select value={period} onValueChange={(value) => setPeriod(value as LeaderboardPeriod)}>
                   <SelectTrigger>
                     <SelectValue />
@@ -226,27 +236,27 @@ export default function LeaderboardPage() {
 
         {/* User Rank Card */}
         {userRankData && userRankData.rank !== null && (
-          <Card className="border-primary bg-primary/5">
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-full bg-primary/10">
-                    <Trophy className="h-8 w-8 text-primary" />
+          <Card className="leaderboard-page__user-rank-card">
+            <CardContent className="leaderboard-page__user-rank-content">
+              <div className="leaderboard-page__user-rank-inner">
+                <div className="leaderboard-page__user-rank-left">
+                  <div className="leaderboard-page__user-rank-icon">
+                    <Trophy className="leaderboard-page__user-rank-trophy" />
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Your Rank</p>
-                    <p className="text-3xl font-bold">#{userRankData.rank}</p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="leaderboard-page__user-rank-label">Your Rank</p>
+                    <p className="leaderboard-page__user-rank-number">#{userRankData.rank}</p>
+                    <p className="leaderboard-page__user-rank-total">
                       Out of {userRankData.totalEntries} entries
                     </p>
                   </div>
                 </div>
                 {userRankData.entry && (
-                  <div className="text-right space-y-1">
-                    <p className="text-sm text-muted-foreground">
+                  <div className="leaderboard-page__user-rank-right">
+                    <p className="leaderboard-page__user-rank-game">
                       {(gameNames[userRankData.entry.gameType] || userRankData.entry.gameType)} • {userRankData.entry.difficulty}
                     </p>
-                    <p className="text-sm font-medium">
+                    <p className="leaderboard-page__user-rank-score">
                       {userRankData.entry.attempts} attempts
                       {userRankData.entry.duration !== null && ` • ${formatTime(userRankData.entry.duration)}`}
                     </p>
@@ -260,19 +270,19 @@ export default function LeaderboardPage() {
         {/* Leaderboard Entries */}
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="h-5 w-5" />
+            <div className="leaderboard-page__rankings-header">
+              <div className="leaderboard-page__rankings-title-block">
+                <CardTitle className="leaderboard-page__rankings-card-title">
+                  <Users className="leaderboard-page__rankings-icon" />
                   Rankings
                 </CardTitle>
                 <CardDescription>
                   {totalEntries} total entries • {periodNames[period]}
                 </CardDescription>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="leaderboard-page__rankings-controls">
                 <Select value={limit.toString()} onValueChange={(value) => setLimit(Number(value))}>
-                  <SelectTrigger className="w-32">
+                  <SelectTrigger className="leaderboard-page__limit-select">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -287,70 +297,64 @@ export default function LeaderboardPage() {
           </CardHeader>
           <CardContent>
             {entries.length === 0 ? (
-              <div className="text-center py-12">
-                <Trophy className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
-                <p className="text-lg font-medium text-muted-foreground">No entries yet</p>
-                <p className="text-sm text-muted-foreground mt-2">
+              <div className="leaderboard-page__empty">
+                <Trophy className="leaderboard-page__empty-icon" />
+                <p className="leaderboard-page__empty-title">No entries yet</p>
+                <p className="leaderboard-page__empty-subtitle">
                   Be the first to complete a game and submit to the leaderboard!
                 </p>
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="leaderboard-page__entries">
                 {entries.map((entry: LeaderboardEntry, index: number) => {
-                  const isCurrentUser = user && entry.userId === user.id;
+                  const isCurrentUser = !!(user && entry.userId === user.id);
                   return (
                     <div
                       key={entry.id}
-                      className={`
-                        p-4 rounded-lg border transition-colors
-                        ${isCurrentUser ? 'bg-primary/10 border-primary' : 'bg-muted/30 border-border'}
-                        ${(entry.rank ?? 0) === 1 ? 'bg-gradient-to-r from-yellow-500/10 to-yellow-500/5 border-yellow-500/30' : ''}
-                        ${(entry.rank ?? 0) === 2 ? 'bg-gradient-to-r from-gray-400/10 to-gray-400/5 border-gray-400/30' : ''}
-                        ${(entry.rank ?? 0) === 3 ? 'bg-gradient-to-r from-orange-400/10 to-orange-400/5 border-orange-400/30' : ''}
-                      `}
+                      className={getEntryClass(entry, isCurrentUser)}
                     >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4 flex-1">
-                          <div className="flex items-center justify-center w-12 h-12 rounded-full bg-background border-2 border-border">
+                      <div className="leaderboard-page__entry-row">
+                        <div className="leaderboard-page__entry-left">
+                          <div className="leaderboard-page__entry-rank">
                             {getRankIcon(entry.rank) || (
-                              <span className="text-lg font-bold">#{entry.rank || index + 1}</span>
+                              <span className="leaderboard-page__entry-rank-num">#{entry.rank || index + 1}</span>
                             )}
                           </div>
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              <p className="font-semibold text-lg">
+                          <div className="leaderboard-page__entry-info">
+                            <div className="leaderboard-page__entry-username-row">
+                              <p className="leaderboard-page__entry-username">
                                 {entry.username}
                                 {isCurrentUser && (
-                                  <Badge variant="secondary" className="ml-2">You</Badge>
+                                  <Badge variant="secondary" className="leaderboard-page__entry-you-badge">You</Badge>
                                 )}
                               </p>
                             </div>
-                            <div className="flex items-center gap-2 mt-1">
-                              <Badge className={difficultyColors[entry.difficulty] || 'bg-muted'}>
+                            <div className="leaderboard-page__entry-meta">
+                              <Badge className={difficultyColors[entry.difficulty] || 'leaderboard-page__badge--default'}>
                                 {entry.difficulty}
                               </Badge>
-                              <span className="text-sm text-muted-foreground">
+                              <span className="leaderboard-page__entry-game">
                                 {gameNames[entry.gameType] || entry.gameType} • {entry.mode}
                               </span>
                             </div>
                           </div>
                         </div>
-                        <div className="text-right space-y-1">
-                          <div className="flex items-center gap-2 justify-end">
-                            <Award className="h-4 w-4 text-muted-foreground" />
-                            <span className="font-bold text-lg">Score: {entry.score.toLocaleString()}</span>
+                        <div className="leaderboard-page__entry-right">
+                          <div className="leaderboard-page__entry-score-row">
+                            <Award className="leaderboard-page__entry-score-icon" />
+                            <span className="leaderboard-page__entry-score">Score: {entry.score.toLocaleString()}</span>
                           </div>
-                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                          <div className="leaderboard-page__entry-stats">
                             <span>{entry.attempts} attempt{entry.attempts !== 1 ? 's' : ''}</span>
                             {entry.duration !== null && (
-                              <span className="flex items-center gap-1">
-                                <TrendingUp className="h-3 w-3" />
+                              <span className="leaderboard-page__entry-duration">
+                                <TrendingUp className="leaderboard-page__entry-trend-icon" />
                                 {formatTime(entry.duration)}
                               </span>
                             )}
                           </div>
                           {entry.puzzleDate && (
-                            <p className="text-xs text-muted-foreground">
+                            <p className="leaderboard-page__entry-date">
                               {new Date(entry.puzzleDate).toLocaleDateString()}
                             </p>
                           )}

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { Clock } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import type { GameSession } from "@shared/schema";
+import "./GameTimer.css";
 
 interface GameTimerProps {
   session: GameSession;
@@ -10,12 +11,12 @@ interface GameTimerProps {
 export function GameTimer({ session }: GameTimerProps) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
-  
+
   // Memoize start time to prevent recalculation on every render
   const startTime = useMemo(() => {
     return session.startedAt ? new Date(session.startedAt).getTime() : Date.now();
   }, [session.startedAt]);
-  
+
   // Memoize session ID to detect session changes
   const sessionId = useMemo(() => session.id, [session.id]);
 
@@ -73,11 +74,11 @@ export function GameTimer({ session }: GameTimerProps) {
   };
 
   return (
-    <Card className="p-3 bg-muted/50">
-      <div className="flex items-center gap-2">
-        <Clock className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm font-medium text-muted-foreground">Time:</span>
-        <span className="text-lg font-bold font-mono">{formatTime(elapsedSeconds)}</span>
+    <Card className="game-timer">
+      <div className="game-timer__inner">
+        <Clock className="game-timer__icon" />
+        <span className="game-timer__label">Time:</span>
+        <span className="game-timer__value">{formatTime(elapsedSeconds)}</span>
       </div>
     </Card>
   );

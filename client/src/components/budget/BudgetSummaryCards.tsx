@@ -1,3 +1,4 @@
+import "./BudgetSummaryCards.css";
 import type { TranslationKey } from "@/lib/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DollarSign, TrendingUp, TrendingDown, Wallet } from "lucide-react";
@@ -26,56 +27,56 @@ export function BudgetSummaryCards({
   t,
 }: BudgetSummaryCardsProps) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <Card className="border-l-4 border-l-blue-500">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">{t("budget.totalBalance")}</CardTitle>
-          <DollarSign className="h-4 w-4 text-muted-foreground" />
+    <div className="budget-summary-cards">
+      <Card className="budget-summary-cards__card--blue">
+        <CardHeader className="budget-summary-cards__card-header">
+          <CardTitle className="budget-summary-cards__card-title">{t("budget.totalBalance")}</CardTitle>
+          <DollarSign className="budget-summary-cards__card-icon" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{formatCurrency(totalBalance)}</div>
-          <p className="text-xs text-muted-foreground mt-1">
+          <div className="budget-summary-cards__value">{formatCurrency(totalBalance)}</div>
+          <p className="budget-summary-cards__meta">
             {accountCount} {accountCount === 1 ? t("budget.account") : t("budget.accounts").toLowerCase()}
           </p>
         </CardContent>
       </Card>
 
-      <Card className="border-l-4 border-l-green-500">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">{t("budget.totalIncome")}</CardTitle>
-          <TrendingUp className="h-4 w-4 text-green-600" />
+      <Card className="budget-summary-cards__card--green">
+        <CardHeader className="budget-summary-cards__card-header">
+          <CardTitle className="budget-summary-cards__card-title">{t("budget.totalIncome")}</CardTitle>
+          <TrendingUp className="budget-summary-cards__card-icon--green" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold text-green-600">{formatCurrency(totalIncome)}</div>
-          <p className="text-xs text-muted-foreground mt-1">
+          <div className="budget-summary-cards__value--green">{formatCurrency(totalIncome)}</div>
+          <p className="budget-summary-cards__meta">
             {incomeTransactionCount} {t("budget.transactions").toLowerCase()}
           </p>
         </CardContent>
       </Card>
 
-      <Card className="border-l-4 border-l-red-500">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">{t("budget.totalExpenses")}</CardTitle>
-          <TrendingDown className="h-4 w-4 text-destructive" />
+      <Card className="budget-summary-cards__card--red">
+        <CardHeader className="budget-summary-cards__card-header">
+          <CardTitle className="budget-summary-cards__card-title">{t("budget.totalExpenses")}</CardTitle>
+          <TrendingDown className="budget-summary-cards__card-icon--destructive" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold text-destructive">{formatCurrency(totalExpenses)}</div>
-          <p className="text-xs text-muted-foreground mt-1">
+          <div className="budget-summary-cards__value--destructive">{formatCurrency(totalExpenses)}</div>
+          <p className="budget-summary-cards__meta">
             {expenseTransactionCount} {t("budget.transactions").toLowerCase()}
           </p>
         </CardContent>
       </Card>
 
-      <Card className={`border-l-4 ${netSavings >= 0 ? "border-l-green-500" : "border-l-orange-500"}`}>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">{t("budget.netSavings")}</CardTitle>
-          <Wallet className="h-4 w-4 text-muted-foreground" />
+      <Card className={netSavings >= 0 ? "budget-summary-cards__card--savings-positive" : "budget-summary-cards__card--savings-negative"}>
+        <CardHeader className="budget-summary-cards__card-header">
+          <CardTitle className="budget-summary-cards__card-title">{t("budget.netSavings")}</CardTitle>
+          <Wallet className="budget-summary-cards__card-icon" />
         </CardHeader>
         <CardContent>
-          <div className={`text-2xl font-bold ${netSavings >= 0 ? "text-green-600" : "text-orange-600"}`}>
+          <div className={netSavings >= 0 ? "budget-summary-cards__value--savings-positive" : "budget-summary-cards__value--savings-negative"}>
             {formatCurrency(netSavings)}
           </div>
-          <p className={`text-xs mt-1 ${netSavings >= 0 ? "text-green-600" : "text-orange-600"}`}>
+          <p className={netSavings >= 0 ? "budget-summary-cards__meta--savings-positive" : "budget-summary-cards__meta--savings-negative"}>
             {netSavings >= 0 ? t("budget.netSavings.positive") : t("budget.netSavings.negative")}
           </p>
         </CardContent>

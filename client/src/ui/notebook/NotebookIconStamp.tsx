@@ -30,7 +30,7 @@ export function NotebookIconStamp({ size = "md", className, children }: Notebook
         background: "radial-gradient(circle at 30% 30%, var(--nb-surface-2), var(--nb-surface))"
       }}
     >
-      <div className="relative z-10 text-[var(--nb-ink)]">{children}</div>
+      <div className="nb-icon-stamp__inner">{children}</div>
     </div>
   );
 }
