@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { GameSession } from "@shared/schema";
-import { CheckCircle2, XCircle, BookOpen } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { CompletionIndicator } from "./CompletionIndicator";
 import { apiRequest } from "@/lib/queryClient";
 import { api } from "@shared/routes";
+import "./WordleGame.css";
 
 type LetterFeedback = 'correct' | 'wrong-position' | 'wrong';
 
@@ -84,7 +85,7 @@ export default function WordleGame({ session, onMove, onHint, disabled }: Wordle
             const currentFeedback = letters.get(letter);
             const newFeedback = feedbackRow[i];
             // Keep the best feedback (correct > wrong-position > wrong)
-            if (!currentFeedback || 
+            if (!currentFeedback ||
                 (newFeedback === 'correct') ||
                 (newFeedback === 'wrong-position' && currentFeedback === 'wrong')) {
               letters.set(letter, newFeedback);
@@ -127,37 +128,29 @@ export default function WordleGame({ session, onMove, onHint, disabled }: Wordle
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentGuess, state.wordLength, handleKeyPress]);
 
-  const getLetterColor = (letter: string): string => {
+  const getKeyClass = (letter: string): string => {
     const feedback = usedLetters.get(letter);
     switch (feedback) {
-      case 'correct':
-        return 'bg-green-500 text-white';
-      case 'wrong-position':
-        return 'bg-yellow-500 text-white';
-      case 'wrong':
-        return 'bg-gray-500 text-white';
-      default:
-        return 'bg-muted';
+      case 'correct': return 'wordle-key--correct';
+      case 'wrong-position': return 'wordle-key--wrong-position';
+      case 'wrong': return 'wordle-key--wrong';
+      default: return 'wordle-key--muted';
     }
   };
 
-  const getTileColor = (feedback: LetterFeedback): string => {
+  const getTileClass = (feedback: LetterFeedback): string => {
     switch (feedback) {
-      case 'correct':
-        return 'bg-green-500 text-white border-green-600';
-      case 'wrong-position':
-        return 'bg-yellow-500 text-white border-yellow-600';
-      case 'wrong':
-        return 'bg-gray-500 text-white border-gray-600';
-      default:
-        return 'bg-background border-border';
+      case 'correct': return 'wordle-tile--correct';
+      case 'wrong-position': return 'wordle-tile--wrong-position';
+      case 'wrong': return 'wordle-tile--wrong';
+      default: return '';
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="wordle-game">
       {/* Game Grid */}
-      <div className="flex flex-col items-center gap-2">
+      <div className="wordle-grid">
         {Array.from({ length: state.maxAttempts }).map((_, rowIndex) => {
           const guess = state.guesses?.[rowIndex] as string | undefined;
           const feedback = state.feedback?.[rowIndex] as LetterFeedback[] | undefined;
@@ -165,21 +158,21 @@ export default function WordleGame({ session, onMove, onHint, disabled }: Wordle
           const rowValue = isCurrentRow ? currentGuess : guess || '';
 
           return (
-            <div key={rowIndex} className="flex gap-2">
+            <div key={rowIndex} className="wordle-grid__row">
               {Array.from({ length: state.wordLength }).map((_, colIndex) => {
                 const letter = rowValue[colIndex] || '';
                 const tileFeedback = feedback?.[colIndex];
                 const isEmpty = !letter && !isCurrentRow;
-                
+
+                let tileClass = 'wordle-tile';
+                if (isEmpty) {
+                  tileClass += ' wordle-tile--empty';
+                } else if (tileFeedback) {
+                  tileClass += ` ${getTileClass(tileFeedback)}`;
+                }
+
                 return (
-                  <div
-                    key={colIndex}
-                    className={`
-                      w-14 h-14 border-2 rounded-md flex items-center justify-center text-2xl font-bold
-                      ${isEmpty ? 'border-muted bg-muted/50' : tileFeedback ? getTileColor(tileFeedback) : 'border-border bg-background'}
-                      transition-all duration-300
-                    `}
-                  >
+                  <div key={colIndex} className={tileClass}>
                     {letter}
                   </div>
                 );
@@ -191,60 +184,60 @@ export default function WordleGame({ session, onMove, onHint, disabled }: Wordle
 
       {/* Completion Indicator */}
       {session.completed && (
-        <div className="space-y-4">
+        <div className="wordle-completion">
           <CompletionIndicator
             won={session.won || false}
             attempts={session.attempts}
-            message={session.won 
-              ? `Congratulations! You won!` 
+            message={session.won
+              ? `Congratulations! You won!`
               : `Game Over! The word was: ${state.word}`}
             showAnimation={true}
           />
           {wordDefinition ? (
-            <div className="flex justify-center">
+            <div className="wordle-completion__definition-btn">
               <Button
                 variant="outline"
                 onClick={() => setShowDefinition(true)}
-                className="flex items-center gap-2"
+                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
               >
-                <BookOpen className="h-4 w-4" />
+                <BookOpen style={{ width: '1rem', height: '1rem' }} />
                 View Definition
               </Button>
             </div>
           ) : loadingDefinition ? (
-            <p className="text-center text-sm text-muted-foreground">Loading definition...</p>
+            <p className="wordle-definition__loading">Loading definition...</p>
           ) : null}
         </div>
       )}
 
       {/* Word Definition Dialog */}
       <Dialog open={showDefinition} onOpenChange={setShowDefinition}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent style={{ maxWidth: '42rem', maxHeight: '80vh', overflowY: 'auto' }}>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-2xl">
-              <BookOpen className="h-5 w-5" />
+            <DialogTitle className="wordle-definition__title">
+              <BookOpen style={{ width: '1.25rem', height: '1.25rem' }} />
               {wordDefinition?.word.toUpperCase()}
               {wordDefinition?.phonetic && (
-                <span className="text-lg font-normal text-muted-foreground">
+                <span className="wordle-definition__phonetic">
                   {wordDefinition.phonetic}
                 </span>
               )}
             </DialogTitle>
           </DialogHeader>
-          <DialogDescription className="space-y-4">
+          <DialogDescription className="wordle-definition__meanings">
             {wordDefinition?.meanings.map((meaning, idx) => (
-              <div key={idx} className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-primary italic">
+              <div key={idx} className="wordle-definition__meaning">
+                <div className="wordle-definition__part-of-speech">
+                  <span className="wordle-definition__pos-label">
                     {meaning.partOfSpeech}
                   </span>
                 </div>
-                <ul className="list-disc list-inside space-y-1 ml-4">
+                <ul className="wordle-definition__list">
                   {meaning.definitions.slice(0, 3).map((def, defIdx) => (
-                    <li key={defIdx} className="text-sm">
-                      <span className="font-medium">{def.definition}</span>
+                    <li key={defIdx} className="wordle-definition__list-item">
+                      <span className="wordle-definition__def-text">{def.definition}</span>
                       {def.example && (
-                        <span className="block text-xs text-muted-foreground italic mt-1">
+                        <span className="wordle-definition__example">
                           Example: "{def.example}"
                         </span>
                       )}
@@ -252,7 +245,7 @@ export default function WordleGame({ session, onMove, onHint, disabled }: Wordle
                   ))}
                 </ul>
                 {meaning.synonyms && meaning.synonyms.length > 0 && (
-                  <div className="text-xs text-muted-foreground">
+                  <div className="wordle-definition__synonyms">
                     <strong>Synonyms:</strong> {meaning.synonyms.slice(0, 5).join(', ')}
                   </div>
                 )}
@@ -264,12 +257,13 @@ export default function WordleGame({ session, onMove, onHint, disabled }: Wordle
 
       {/* Virtual Keyboard */}
       {!session.completed && (
-        <Card className="p-4">
-          <div className="flex flex-col gap-2">
+        <Card className="wordle-keyboard">
+          <div className="wordle-keyboard__inner">
             {KEYBOARD_LAYOUT.map((row, rowIndex) => (
-              <div key={rowIndex} className="flex gap-1 justify-center">
+              <div key={rowIndex} className="wordle-keyboard__row">
                 {row.map((key) => {
                   const isSpecial = key === 'ENTER' || key === 'BACKSPACE';
+                  const keyColorClass = key.length === 1 && usedLetters.has(key) ? getKeyClass(key) : '';
                   return (
                     <Button
                       key={key}
@@ -277,10 +271,7 @@ export default function WordleGame({ session, onMove, onHint, disabled }: Wordle
                       size="sm"
                       onClick={() => handleKeyPress(key)}
                       disabled={disabled}
-                      className={`
-                        min-w-[40px] h-10
-                        ${key.length === 1 && usedLetters.has(key) ? getLetterColor(key) : ''}
-                      `}
+                      className={`wordle-key${keyColorClass ? ` ${keyColorClass}` : ''}`}
                     >
                       {key === 'BACKSPACE' ? '⌫' : key}
                     </Button>

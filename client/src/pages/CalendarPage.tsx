@@ -1,3 +1,4 @@
+import "./CalendarPage.css";
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,14 +21,14 @@ import { NotebookCalendarLayout } from "./components/NotebookCalendarLayout";
 export default function CalendarPage() {
   const { user } = useAuth();
   const { t, uiStyle } = usePreferences();
-  
+
   // Notebook theme layout
   if (uiStyle === "notebook") {
     return <NotebookCalendarLayout />;
   }
   const { toast } = useToast();
   const [, navigate] = useLocation();
-  
+
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [events, setEvents] = useState<CalendarEvent[]>([]);
@@ -174,12 +175,12 @@ export default function CalendarPage() {
 
   if (!user) {
     return (
-      <div className="container mx-auto p-4 sm:p-6">
+      <div className="calendar-auth-wrapper">
         <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <CalendarIcon className="h-12 w-12 text-muted-foreground mb-4" />
-            <h2 className="text-xl font-semibold mb-2">Authentication Required</h2>
-            <p className="text-muted-foreground text-center">
+          <CardContent className="calendar-auth-content">
+            <CalendarIcon className="calendar-auth-icon" />
+            <h2 className="calendar-auth-title">Authentication Required</h2>
+            <p className="calendar-auth-desc">
               Please log in to access the Calendar.
             </p>
           </CardContent>
@@ -189,7 +190,7 @@ export default function CalendarPage() {
   }
 
   const selectedDateEvents = selectedDate ? getEventsForDate(selectedDate) : [];
-  
+
   // Convert event date strings to Date objects for display
   const eventsWithDates = events.map(event => ({
     ...event,
@@ -197,49 +198,49 @@ export default function CalendarPage() {
   }));
 
   return (
-    <div className="container mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6 max-w-7xl">
+    <div className="calendar-page">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="calendar-header">
+        <div className="calendar-header-left">
           <Button
             variant="ghost"
             size="icon"
             onClick={() => navigate("/")}
             aria-label="Back to landing page"
-            className="text-muted-foreground hover:text-foreground"
+            className="calendar-back-btn"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="icon-md" />
           </Button>
-          <div className="p-2 rounded-lg bg-primary/10">
-            <CalendarIcon className="h-6 w-6 sm:h-7 sm:w-7 text-primary" />
+          <div className="calendar-icon-bubble">
+            <CalendarIcon className="calendar-icon" />
           </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">Calendar</h1>
-            <p className="text-sm text-muted-foreground hidden sm:block">
+          <div className="calendar-title-group">
+            <h1 className="calendar-title">Calendar</h1>
+            <p className="calendar-subtitle">
               Schedule events, manage appointments, and track important dates
             </p>
           </div>
         </div>
         <Button onClick={handleCreateEvent}>
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus className="calendar-new-event-btn-icon" />
           New Event
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+      <div className="calendar-main-grid">
         {/* Calendar View */}
-        <Card className="lg:col-span-2">
+        <Card className="calendar-card-main">
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="calendar-card-header-row">
               <CardTitle>
                 {format(currentDate, "MMMM yyyy")}
               </CardTitle>
-              <div className="flex gap-2">
+              <div className="calendar-nav-btns">
                 <Button variant="outline" size="icon" onClick={previousMonth}>
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="icon-sm" />
                 </Button>
                 <Button variant="outline" size="icon" onClick={nextMonth}>
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="icon-sm" />
                 </Button>
                 <Button variant="outline" onClick={() => setCurrentDate(new Date())}>
                   Today
@@ -249,51 +250,52 @@ export default function CalendarPage() {
           </CardHeader>
           <CardContent>
             {/* Calendar Grid */}
-            <div className="space-y-2">
+            <div className="calendar-grid-wrapper">
               {/* Day Headers */}
-              <div className="grid grid-cols-7 gap-1 mb-2">
+              <div className="calendar-day-headers">
                 {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-                  <div key={day} className="text-center text-sm font-medium text-muted-foreground py-2">
+                  <div key={day} className="calendar-day-header">
                     {day}
                   </div>
                 ))}
               </div>
-              
+
               {/* Calendar Days */}
-              <div className="grid grid-cols-7 gap-1">
+              <div className="calendar-days-grid">
                 {days.map((day, index) => {
                   const dayEvents = getEventsForDate(day);
                   const isCurrentMonth = isSameMonth(day, currentDate);
                   const isToday = isSameDay(day, new Date());
                   const isSelected = selectedDate && isSameDay(day, selectedDate);
-                  
+
+                  const btnClasses = [
+                    "calendar-day-btn",
+                    !isCurrentMonth ? "calendar-day-btn--other-month" : "",
+                    isToday ? "calendar-day-btn--today" : "",
+                    isSelected ? "calendar-day-btn--selected" : "",
+                    !isSelected && isCurrentMonth ? "calendar-day-btn--current-hoverable" : "",
+                  ].filter(Boolean).join(" ");
+
                   return (
                     <button
                       key={index}
                       onClick={() => setSelectedDate(day)}
-                      className={`
-                        aspect-square p-2 rounded-lg border transition-all text-sm relative
-                        ${isCurrentMonth ? 'bg-background' : 'bg-muted/50 text-muted-foreground'}
-                        ${isToday ? 'ring-2 ring-primary' : ''}
-                        ${isSelected ? 'bg-primary text-primary-foreground border-primary shadow-lg' : ''}
-                        ${!isSelected && isCurrentMonth ? 'hover:bg-muted/80 hover:shadow-lg hover:border-muted-foreground/40 hover:-translate-y-0.5' : ''}
-                        flex flex-col items-start justify-start
-                      `}
+                      className={btnClasses}
                     >
-                      <span className={`${isSelected ? 'text-primary-foreground' : ''}`}>
+                      <span className={isSelected ? "calendar-day-number--selected" : "calendar-day-number"}>
                         {format(day, 'd')}
                       </span>
                       {dayEvents.length > 0 && (
-                        <div className="flex flex-wrap gap-0.5 mt-1">
+                        <div className="calendar-event-dots">
                           {dayEvents.slice(0, 2).map((event) => (
                             <div
                               key={event.id}
-                              className="h-1.5 w-1.5 rounded-full bg-primary"
+                              className="calendar-event-dot"
                               title={event.title}
                             />
                           ))}
                           {dayEvents.length > 2 && (
-                            <span className="text-xs">+{dayEvents.length - 2}</span>
+                            <span className="calendar-event-overflow">+{dayEvents.length - 2}</span>
                           )}
                         </div>
                       )}
@@ -306,7 +308,7 @@ export default function CalendarPage() {
         </Card>
 
         {/* Sidebar - Selected Date Events */}
-        <div className="space-y-4">
+        <div className="calendar-sidebar">
           <Card>
             <CardHeader>
               <CardTitle>Selected Date</CardTitle>
@@ -317,36 +319,36 @@ export default function CalendarPage() {
             <CardContent>
               {selectedDate ? (
                 selectedDateEvents.length > 0 ? (
-                  <div className="space-y-3">
+                  <div className="calendar-selected-events">
                     {selectedDateEvents.map((event) => (
-                      <Card key={event.id} className="p-3">
-                        <div className="flex items-start gap-2">
-                          <CalendarDays className="h-4 w-4 mt-0.5 text-primary flex-shrink-0" />
-                          <div className="flex-1 min-w-0">
-                            <h4 className="font-semibold text-sm">{event.title}</h4>
+                      <Card key={event.id} className="calendar-event-card">
+                        <div className="calendar-event-card-row">
+                          <CalendarDays className="calendar-event-icon" />
+                          <div className="calendar-event-body">
+                            <h4 className="calendar-event-title">{event.title}</h4>
                             {event.time && (
-                              <p className="text-xs text-muted-foreground">{event.time}</p>
+                              <p className="calendar-event-time">{event.time}</p>
                             )}
                             {event.description && (
-                              <p className="text-xs text-muted-foreground mt-1">{event.description}</p>
+                              <p className="calendar-event-desc">{event.description}</p>
                             )}
                           </div>
-                          <div className="flex gap-1">
+                          <div className="calendar-event-actions">
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => handleEditEvent(event)}
-                              className="h-6 w-6 p-0"
+                              className="calendar-event-edit-btn"
                             >
-                              <Edit className="h-3 w-3" />
+                              <Edit className="calendar-event-edit-icon" />
                             </Button>
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => handleDeleteEvent(event.id)}
-                              className="h-6 w-6 p-0 text-red-600"
+                              className="calendar-event-delete-btn"
                             >
-                              <Trash2 className="h-3 w-3" />
+                              <Trash2 className="calendar-event-delete-icon" />
                             </Button>
                           </div>
                         </div>
@@ -354,12 +356,12 @@ export default function CalendarPage() {
                     ))}
                   </div>
                 ) : (
-                  <div className="text-center py-8 text-muted-foreground text-sm">
+                  <div className="calendar-no-events">
                     No events scheduled
                   </div>
                 )
               ) : (
-                <div className="text-center py-8 text-muted-foreground text-sm">
+                <div className="calendar-no-events">
                   Select a date to view events
                 </div>
               )}
@@ -378,29 +380,29 @@ export default function CalendarPage() {
                 .sort((a, b) => a.dateObj.getTime() - b.dateObj.getTime())
                 .slice(0, 5)
                 .length > 0 ? (
-                <div className="space-y-2">
+                <div className="calendar-upcoming-list">
                   {eventsWithDates
                     .filter(event => event.dateObj >= new Date())
                     .sort((a, b) => a.dateObj.getTime() - b.dateObj.getTime())
                     .slice(0, 5)
                     .map((event) => (
-                      <div key={event.id} className="flex items-center gap-2 p-2 rounded-lg border text-sm">
-                        <div className="flex-shrink-0">
-                          <Badge variant="outline" className="text-xs">
+                      <div key={event.id} className="calendar-upcoming-item">
+                        <div className="calendar-upcoming-date-badge">
+                          <Badge variant="outline" className="calendar-upcoming-badge-xs">
                             {format(event.dateObj, "MMM d")}
                           </Badge>
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium truncate">{event.title}</p>
+                        <div className="calendar-upcoming-event-body">
+                          <p className="calendar-upcoming-title">{event.title}</p>
                           {event.time && (
-                            <p className="text-xs text-muted-foreground">{event.time}</p>
+                            <p className="calendar-upcoming-time">{event.time}</p>
                           )}
                         </div>
                       </div>
                     ))}
                 </div>
               ) : (
-                <div className="text-center py-4 text-muted-foreground text-sm">
+                <div className="calendar-no-upcoming">
                   No upcoming events
                 </div>
               )}
@@ -424,8 +426,8 @@ export default function CalendarPage() {
               {editingEvent ? "Update event details" : "Create a new calendar event"}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
+          <div className="calendar-dialog-fields">
+            <div className="calendar-dialog-field-group">
               <Label htmlFor="event-title">Title *</Label>
               <Input
                 id="event-title"
@@ -434,7 +436,7 @@ export default function CalendarPage() {
                 placeholder="Event title"
               />
             </div>
-            <div className="space-y-2">
+            <div className="calendar-dialog-field-group">
               <Label htmlFor="event-description">Description</Label>
               <Textarea
                 id="event-description"
@@ -444,7 +446,7 @@ export default function CalendarPage() {
                 rows={3}
               />
             </div>
-            <div className="space-y-2">
+            <div className="calendar-dialog-field-group">
               <Label htmlFor="event-date">Date *</Label>
               <Input
                 id="event-date"
@@ -453,7 +455,7 @@ export default function CalendarPage() {
                 onChange={(e) => setEventForm({ ...eventForm, date: e.target.value })}
               />
             </div>
-            <div className="space-y-2">
+            <div className="calendar-dialog-field-group">
               <Label htmlFor="event-time">Time</Label>
               <Input
                 id="event-time"
@@ -462,7 +464,7 @@ export default function CalendarPage() {
                 onChange={(e) => setEventForm({ ...eventForm, time: e.target.value })}
               />
             </div>
-            <Button onClick={handleSaveEvent} className="w-full" disabled={!eventForm.title.trim()}>
+            <Button onClick={handleSaveEvent} className="calendar-dialog-submit-btn" disabled={!eventForm.title.trim()}>
               {editingEvent ? "Update Event" : "Create Event"}
             </Button>
           </div>

@@ -19,6 +19,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@shared/routes";
 import { cn } from "@/lib/utils";
 import type { GameType, Difficulty } from "@shared/schema";
+import "./WordlePage.css";
 
 interface GameSettings {
   practiceDifficulty: Difficulty;
@@ -130,16 +131,16 @@ export default function WordlePage() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 sm:p-8">
-      <div className="max-w-4xl mx-auto space-y-6">
+    <div className="wordle-page">
+      <div className="wordle-page__inner">
         {/* Header */}
-        <div className="flex items-center gap-4">
+        <div className="wordle-page__header">
           <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="icon-xs" />
           </Button>
           <div>
-            <h1 className="text-4xl font-bold">{gameName}</h1>
-            <p className="text-muted-foreground">
+            <h1 className="wordle-page__title">{gameName}</h1>
+            <p className="wordle-page__subtitle">
               Guess the hidden word! Each guess reveals which letters are correct, in the wrong position, or not in the word.
             </p>
           </div>
@@ -147,45 +148,45 @@ export default function WordlePage() {
 
         {/* Stats */}
         {gameStats && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="wordle-page__stats-grid">
             <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Games Played</CardTitle>
+              <CardHeader className="card-header-tight">
+                <CardTitle className="wordle-page__stat-label">Games Played</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{gameStats.totalGames}</div>
+                <div className="wordle-page__stat-value">{gameStats.totalGames}</div>
               </CardContent>
             </Card>
             <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                  <Flame className="h-4 w-4" />
+              <CardHeader className="card-header-tight">
+                <CardTitle className="wordle-page__stat-label">
+                  <Flame className="icon-xs" />
                   Current Streak
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{gameStats.currentStreak}</div>
+                <div className="wordle-page__stat-value">{gameStats.currentStreak}</div>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                  <Trophy className="h-4 w-4" />
+              <CardHeader className="card-header-tight">
+                <CardTitle className="wordle-page__stat-label">
+                  <Trophy className="icon-xs" />
                   Max Streak
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{gameStats.maxStreak}</div>
+                <div className="wordle-page__stat-value">{gameStats.maxStreak}</div>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Win Rate</CardTitle>
+              <CardHeader className="card-header-tight">
+                <CardTitle className="wordle-page__stat-label">Win Rate</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
-                  {gameStats.totalGames > 0 
-                    ? Math.round((gameStats.gamesWon / gameStats.totalGames) * 100) 
+                <div className="wordle-page__stat-value">
+                  {gameStats.totalGames > 0
+                    ? Math.round((gameStats.gamesWon / gameStats.totalGames) * 100)
                     : 0}%
                 </div>
               </CardContent>
@@ -196,18 +197,18 @@ export default function WordlePage() {
         {/* Settings Panel */}
         <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
           <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
-            <CollapsibleTrigger className="w-full">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="flex items-center gap-2">
-                  <Settings className="h-5 w-5" />
+            <CollapsibleTrigger className="wordle-page__settings-trigger">
+              <CardHeader className="wordle-page__settings-trigger">
+                <CardTitle className="wordle-page__settings-title">
+                  <Settings className="icon-sm" />
                   Game Settings
                 </CardTitle>
-                {settingsOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                {settingsOpen ? <ChevronUp className="icon-xs" /> : <ChevronDown className="icon-xs" />}
               </CardHeader>
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <CardContent className="space-y-4 pt-0">
-                <div className="space-y-2">
+              <CardContent className="wordle-page__settings-content" style={{paddingTop: 0}}>
+                <div className="wordle-page__settings-row">
                   <Label htmlFor="practice-difficulty">Practice Difficulty</Label>
                   <Select
                     value={settings.practiceDifficulty}
@@ -224,8 +225,8 @@ export default function WordlePage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
+                <div className="wordle-page__settings-toggle-row">
+                  <div className="wordle-page__settings-toggle-labels">
                     <Label htmlFor="hints-enabled">Hints Enabled</Label>
                     <CardDescription>
                       Allow using hints during gameplay
@@ -237,8 +238,8 @@ export default function WordlePage() {
                     onCheckedChange={(checked) => updateSetting('hintsEnabled', checked)}
                   />
                 </div>
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
+                <div className="wordle-page__settings-toggle-row">
+                  <div className="wordle-page__settings-toggle-labels">
                     <Label htmlFor="auto-save">Auto-Save</Label>
                     <CardDescription>
                       Automatically save game progress
@@ -257,12 +258,12 @@ export default function WordlePage() {
 
         {/* Play Options */}
         {!session && (
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="wordle-page__play-grid">
             {/* Daily Mode */}
             <Card className={cn(uiStyle === "notebook" && "nb-pasted nb-photo-corner")}>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Target className="h-5 w-5" />
+                <CardTitle className="wordle-page__play-card-title">
+                  <Target className="icon-sm" />
                   Daily Puzzle
                 </CardTitle>
                 <CardDescription>
@@ -270,13 +271,13 @@ export default function WordlePage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button 
-                  className="w-full" 
+                <Button
+                  className="wordle-page__play-button"
                   size="lg"
                   onClick={() => handleStartGame('daily')}
                   disabled={startGame.isPending}
                 >
-                  <Play className="h-4 w-4 mr-2" />
+                  <Play className="icon-xs" />
                   Play Daily
                 </Button>
               </CardContent>
@@ -285,8 +286,8 @@ export default function WordlePage() {
             {/* Practice Mode */}
             <Card className={cn(uiStyle === "notebook" && "nb-pasted nb-photo-corner")}>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Target className="h-5 w-5" />
+                <CardTitle className="wordle-page__play-card-title">
+                  <Target className="icon-sm" />
                   Practice Mode
                 </CardTitle>
                 <CardDescription>
@@ -294,14 +295,14 @@ export default function WordlePage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button 
-                  className="w-full" 
+                <Button
+                  className="wordle-page__play-button"
                   size="lg"
                   variant="outline"
                   onClick={() => handleStartGame('practice')}
                   disabled={startGame.isPending}
                 >
-                  <Play className="h-4 w-4 mr-2" />
+                  <Play className="icon-xs" />
                   Start Practice
                 </Button>
               </CardContent>
@@ -313,11 +314,11 @@ export default function WordlePage() {
         {session && (
           <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="wordle-page__game-header">
                 <CardTitle>
                   {session.mode === 'daily' ? 'Daily Puzzle' : 'Practice Mode'}
                   {session.difficulty && session.mode === 'practice' && (
-                    <Badge variant="outline" className="ml-2 capitalize">{session.difficulty}</Badge>
+                    <Badge variant="outline" className="wordle-page__badge capitalize">{session.difficulty}</Badge>
                   )}
                 </CardTitle>
                 {!session.completed && (
@@ -368,3 +369,4 @@ export default function WordlePage() {
     </div>
   );
 }
+

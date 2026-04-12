@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { X, Copy, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import "./ThemeInspector.css";
 
 interface ThemeInspectorProps {
   enabled: boolean;
@@ -26,7 +27,7 @@ export function ThemeInspector({ enabled, onClose }: ThemeInspectorProps) {
     const updateInspector = () => {
       const html = document.documentElement;
       const computed = window.getComputedStyle(html);
-      
+
       // Get HTML classes
       setHtmlClasses(Array.from(html.classList));
 
@@ -107,21 +108,22 @@ export function ThemeInspector({ enabled, onClose }: ThemeInspectorProps) {
     : themeMode;
 
   return (
-    <Card className="fixed bottom-4 right-4 w-96 max-h-[80vh] overflow-y-auto z-50 shadow-2xl">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+    <Card className="theme-inspector">
+      <CardHeader className="theme-inspector__header">
         <div>
           <CardTitle>Theme Inspector</CardTitle>
           <CardDescription>Debug theme settings and styles</CardDescription>
         </div>
         <Button variant="ghost" size="icon" onClick={onClose}>
-          <X className="h-4 w-4" />
+          <X className="theme-inspector__icon-sm" />
         </Button>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent>
+        <div className="theme-inspector__content-stack">
         {/* Theme Mode */}
-        <div>
-          <h3 className="text-sm font-semibold mb-2">Theme Mode</h3>
-          <div className="flex items-center gap-2">
+        <div className="theme-inspector__section">
+          <h3 className="theme-inspector__section-title">Theme Mode</h3>
+          <div className="theme-inspector__mode-row">
             <Badge variant="outline">{themeMode}</Badge>
             {themeMode === "system" && (
               <Badge variant="secondary">Effective: {effectiveTheme}</Badge>
@@ -130,16 +132,16 @@ export function ThemeInspector({ enabled, onClose }: ThemeInspectorProps) {
         </div>
 
         {/* UI Style */}
-        <div>
-          <h3 className="text-sm font-semibold mb-2">UI Style</h3>
+        <div className="theme-inspector__section">
+          <h3 className="theme-inspector__section-title">UI Style</h3>
           <Badge variant="outline">{uiStyle}</Badge>
         </div>
 
         {/* HTML Classes */}
         {htmlClasses.length > 0 && (
-          <div>
-            <h3 className="text-sm font-semibold mb-2">HTML Classes</h3>
-            <div className="flex flex-wrap gap-1">
+          <div className="theme-inspector__section">
+            <h3 className="theme-inspector__section-title">HTML Classes</h3>
+            <div className="theme-inspector__classes-list">
               {htmlClasses.map((cls) => (
                 <Badge key={cls} variant="secondary">{cls}</Badge>
               ))}
@@ -149,22 +151,22 @@ export function ThemeInspector({ enabled, onClose }: ThemeInspectorProps) {
 
         {/* Data Attributes */}
         {Object.keys(dataAttributes).length > 0 && (
-          <div>
-            <h3 className="text-sm font-semibold mb-2">Data Attributes</h3>
-            <div className="space-y-1">
+          <div className="theme-inspector__section">
+            <h3 className="theme-inspector__section-title">Data Attributes</h3>
+            <div className="theme-inspector__attrs-list">
               {Object.entries(dataAttributes).map(([key, value]) => (
-                <div key={key} className="flex items-center justify-between gap-2 text-xs">
-                  <code className="bg-muted px-2 py-1 rounded flex-1">{key}="{value}"</code>
+                <div key={key} className="theme-inspector__attr-row">
+                  <code className="theme-inspector__attr-code">{key}="{value}"</code>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-6 w-6"
+                    className="theme-inspector__copy-btn"
                     onClick={() => copyToClipboard(`${key}="${value}"`, key)}
                   >
                     {copiedKey === key ? (
-                      <Check className="h-3 w-3" />
+                      <Check className="theme-inspector__icon-xs" />
                     ) : (
-                      <Copy className="h-3 w-3" />
+                      <Copy className="theme-inspector__icon-xs" />
                     )}
                   </Button>
                 </div>
@@ -175,9 +177,9 @@ export function ThemeInspector({ enabled, onClose }: ThemeInspectorProps) {
 
         {/* Notebook Preferences */}
         {uiStyle === "notebook" && (
-          <div>
-            <h3 className="text-sm font-semibold mb-2">Notebook Preferences</h3>
-            <div className="space-y-1 text-xs">
+          <div className="theme-inspector__section">
+            <h3 className="theme-inspector__section-title">Notebook Preferences</h3>
+            <div className="theme-inspector__nb-prefs">
               <div>Grain: <Badge variant="outline">{notebookPreferences.grain ? "on" : "off"}</Badge></div>
               <div>Lines: <Badge variant="outline">{notebookPreferences.lines}</Badge></div>
               <div>Margin: <Badge variant="outline">{notebookPreferences.margin ? "on" : "off"}</Badge></div>
@@ -187,27 +189,27 @@ export function ThemeInspector({ enabled, onClose }: ThemeInspectorProps) {
 
         {/* CSS Variables */}
         {Object.keys(cssVariables).length > 0 && (
-          <div>
-            <h3 className="text-sm font-semibold mb-2">Notebook CSS Variables</h3>
-            <div className="space-y-1 max-h-48 overflow-y-auto">
+          <div className="theme-inspector__section">
+            <h3 className="theme-inspector__section-title">Notebook CSS Variables</h3>
+            <div className="theme-inspector__vars-scroll">
               {Object.entries(cssVariables)
                 .sort(([a], [b]) => a.localeCompare(b))
                 .map(([key, value]) => (
-                  <div key={key} className="flex items-start justify-between gap-2 text-xs">
-                    <div className="flex-1 min-w-0">
-                      <code className="block bg-muted px-2 py-1 rounded mb-1">{key}</code>
-                      <code className="block text-muted-foreground break-all">{value}</code>
+                  <div key={key} className="theme-inspector__var-row">
+                    <div className="theme-inspector__var-info">
+                      <code className="theme-inspector__var-key">{key}</code>
+                      <code className="theme-inspector__var-value">{value}</code>
                     </div>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-6 w-6 flex-shrink-0"
+                      className="theme-inspector__var-copy-btn"
                       onClick={() => copyToClipboard(value, key)}
                     >
                       {copiedKey === key ? (
-                        <Check className="h-3 w-3" />
+                        <Check className="theme-inspector__icon-xs" />
                       ) : (
-                        <Copy className="h-3 w-3" />
+                        <Copy className="theme-inspector__icon-xs" />
                       )}
                     </Button>
                   </div>
@@ -218,22 +220,22 @@ export function ThemeInspector({ enabled, onClose }: ThemeInspectorProps) {
 
         {/* Computed Styles */}
         {Object.keys(computedStyles).length > 0 && (
-          <div>
-            <h3 className="text-sm font-semibold mb-2">Computed Styles (html)</h3>
-            <div className="space-y-1 text-xs">
+          <div className="theme-inspector__section">
+            <h3 className="theme-inspector__section-title">Computed Styles (html)</h3>
+            <div className="theme-inspector__computed-list">
               {Object.entries(computedStyles).map(([key, value]) => (
-                <div key={key} className="flex items-center justify-between gap-2">
-                  <code className="bg-muted px-2 py-1 rounded flex-1">{key}: {value}</code>
+                <div key={key} className="theme-inspector__computed-row">
+                  <code className="theme-inspector__computed-code">{key}: {value}</code>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-6 w-6"
+                    className="theme-inspector__copy-btn"
                     onClick={() => copyToClipboard(value, `computed-${key}`)}
                   >
                     {copiedKey === `computed-${key}` ? (
-                      <Check className="h-3 w-3" />
+                      <Check className="theme-inspector__icon-xs" />
                     ) : (
-                      <Copy className="h-3 w-3" />
+                      <Copy className="theme-inspector__icon-xs" />
                     )}
                   </Button>
                 </div>
@@ -241,6 +243,7 @@ export function ThemeInspector({ enabled, onClose }: ThemeInspectorProps) {
             </div>
           </div>
         )}
+        </div>
       </CardContent>
     </Card>
   );

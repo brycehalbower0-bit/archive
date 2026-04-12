@@ -1,0 +1,339 @@
+/* TodoListPage.css */
+
+.todo-page {
+  max-width: 80rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .todo-page {
+    padding: 1.5rem;
+    gap: 1.5rem;
+  }
+}
+
+/* Unauthenticated state */
+.todo-page__auth-required {
+  max-width: 80rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 1rem;
+}
+
+@media (min-width: 640px) {
+  .todo-page__auth-required {
+    padding: 1.5rem;
+  }
+}
+
+.todo-page__auth-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 3rem;
+  padding-bottom: 3rem;
+}
+
+/* Header */
+.todo-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .todo-page__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.todo-page__header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.todo-page__back-btn {
+  color: hsl(var(--muted-foreground));
+}
+
+.todo-page__back-btn:hover {
+  color: hsl(var(--foreground));
+}
+
+.todo-page__icon-badge {
+  padding: 0.5rem;
+  border-radius: var(--radius);
+  background-color: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
+}
+
+.todo-page__title {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+@media (min-width: 640px) {
+  .todo-page__title {
+    font-size: 1.875rem;
+  }
+}
+
+.todo-page__subtitle {
+  font-size: 0.875rem;
+  color: hsl(var(--muted-foreground));
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .todo-page__subtitle {
+    display: block;
+  }
+}
+
+/* Summary cards grid */
+.todo-page__summary-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .todo-page__summary-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+}
+
+.todo-page__stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.todo-page__stat-value--active {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #2563eb;
+}
+
+.todo-page__stat-value--completed {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #16a34a;
+}
+
+/* Add task */
+.todo-page__add-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.todo-page__add-input {
+  flex: 1;
+}
+
+/* Filters */
+.todo-page__filters-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .todo-page__filters-row {
+    flex-direction: row;
+  }
+}
+
+.todo-page__filter-group {
+  flex: 1;
+}
+
+.todo-page__filter-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+  display: block;
+}
+
+/* Task list */
+.todo-page__task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.todo-page__task-card--completed {
+  opacity: 0.6;
+}
+
+.todo-page__task-content {
+  padding: 1rem;
+}
+
+.todo-page__task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.todo-page__task-checkbox {
+  margin-top: 0.25rem;
+}
+
+.todo-page__task-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.todo-page__task-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.todo-page__task-title {
+  font-weight: 600;
+}
+
+.todo-page__task-title--done {
+  font-weight: 600;
+  text-decoration: line-through;
+  color: hsl(var(--muted-foreground));
+}
+
+.todo-page__task-badge {
+  font-size: 0.75rem;
+}
+
+.todo-page__task-description {
+  font-size: 0.875rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.todo-page__task-due {
+  font-size: 0.75rem;
+  color: hsl(var(--muted-foreground));
+  margin-top: 0.25rem;
+}
+
+.todo-page__task-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.todo-page__task-delete {
+  color: #dc2626;
+}
+
+.todo-page__task-delete:hover {
+  color: #b91c1c;
+}
+
+/* Empty / loading states */
+.todo-page__loading {
+  text-align: center;
+  padding-top: 3rem;
+  padding-bottom: 3rem;
+}
+
+.todo-page__loading-icon {
+  height: 2rem;
+  width: 2rem;
+  margin-left: auto;
+  margin-right: auto;
+  color: hsl(var(--muted-foreground));
+}
+
+.todo-page__empty {
+  text-align: center;
+  padding-top: 3rem;
+  padding-bottom: 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.todo-page__empty-icon {
+  color: hsl(var(--muted-foreground) / 0.5);
+}
+
+.todo-page__empty-text {
+  color: hsl(var(--muted-foreground));
+}
+
+/* Edit dialog */
+.todo-page__dialog-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+.todo-page__dialog-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.todo-page__dialog-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.todo-page__dialog-submit {
+  width: 100%;
+}
+
+/* Inline icon sizing */
+.todo-page__icon-sm {
+  height: 1rem;
+  width: 1rem;
+}
+
+.todo-page__icon-md {
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+.todo-page__icon-xl {
+  height: 3rem;
+  width: 3rem;
+}
+
+.todo-page__icon-with-gap {
+  height: 1rem;
+  width: 1rem;
+  margin-right: 0.5rem;
+}
+
+.todo-page__auth-icon {
+  height: 3rem;
+  width: 3rem;
+  color: hsl(var(--muted-foreground));
+  margin-bottom: 1rem;
+}
+
+.todo-page__icon-badge-icon {
+  height: 1.5rem;
+  width: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .todo-page__icon-badge-icon {
+    height: 1.75rem;
+    width: 1.75rem;
+  }
+}

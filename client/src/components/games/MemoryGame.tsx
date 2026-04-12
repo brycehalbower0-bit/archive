@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { GameSession } from "@shared/schema";
 import { CompletionIndicator } from "./CompletionIndicator";
+import "./MemoryGame.css";
 
 interface MemoryGameState {
   sequence: number[];
@@ -44,7 +45,7 @@ export default function MemoryGame({ session, onMove, disabled }: MemoryGameProp
     if (state.userInput.length === 0 && !session.completed) {
       setIsDisplaying(true);
       setDisplayIndex(0);
-      
+
       const interval = setInterval(() => {
         setDisplayIndex(prev => {
           if (prev >= state.sequence.length - 1) {
@@ -62,44 +63,36 @@ export default function MemoryGame({ session, onMove, disabled }: MemoryGameProp
 
   const handleColorClick = (value: number) => {
     if (disabled || session.completed || isDisplaying) return;
-    
+
     onMove({ value } as MemoryGameMove);
   };
 
-  const getColorForValue = (value: number): string => {
-    const colors = ['bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-yellow-500', 'bg-purple-500', 'bg-pink-500', 'bg-orange-500', 'bg-cyan-500'];
-    return colors[value % colors.length];
+  const getColorClass = (value: number): string => {
+    return `memory-color-${value % 8}`;
   };
 
   return (
-    <div className="space-y-6">
+    <div className="memory-game">
       {/* Sequence Display */}
       {isDisplaying && displayIndex < state.sequence.length && (
-        <div className="flex justify-center">
-          <div className={`
-            w-32 h-32 rounded-full ${getColorForValue(state.sequence[displayIndex])}
-            transition-all duration-300 shadow-lg
-          `} />
+        <div className="memory-game__sequence-display">
+          <div className={`memory-game__sequence-circle ${getColorClass(state.sequence[displayIndex])}`} />
         </div>
       )}
 
       {/* User Input Area */}
       {!isDisplaying && !session.completed && (
-        <div className="space-y-4">
-          <p className="text-center text-lg font-semibold">
+        <div className="memory-game__input-area">
+          <p className="memory-game__prompt">
             Repeat the sequence!
           </p>
-          <div className="flex justify-center gap-4">
+          <div className="memory-game__buttons">
             {Array.from({ length: state.colors }).map((_, index) => (
               <button
                 key={index}
                 onClick={() => handleColorClick(index)}
                 disabled={disabled || session.completed}
-                className={`
-                  w-20 h-20 rounded-full ${getColorForValue(index)}
-                  hover:scale-110 transition-transform shadow-lg
-                  disabled:opacity-50 disabled:cursor-not-allowed
-                `}
+                className={`memory-game__color-btn ${getColorClass(index)}`}
               />
             ))}
           </div>
@@ -107,11 +100,11 @@ export default function MemoryGame({ session, onMove, disabled }: MemoryGameProp
       )}
 
       {/* Progress */}
-      <div className="text-center">
-        <p className="text-sm text-muted-foreground">
+      <div className="memory-game__progress">
+        <p className="memory-game__progress-text">
           Sequence length: {state.sequence.length}
         </p>
-        <p className="text-sm text-muted-foreground">
+        <p className="memory-game__progress-text">
           Your progress: {state.userInput.length} / {state.sequence.length}
         </p>
       </div>

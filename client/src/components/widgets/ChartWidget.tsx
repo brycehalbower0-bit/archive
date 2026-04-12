@@ -1,4 +1,5 @@
 import type { WidgetProps } from '@/lib/widgets/types';
+import './ChartWidget.css';
 
 interface ChartWidgetProps {
   chartType?: 'line' | 'bar' | 'pie';
@@ -12,10 +13,10 @@ export function ChartWidget({ instance }: WidgetProps) {
 
   // Placeholder - will be enhanced with actual chart library integration
   return (
-    <div className="space-y-2">
-      <div className="text-sm font-semibold">{title}</div>
-      <div className="h-48 flex items-center justify-center bg-muted/50 rounded-md">
-        <p className="text-sm text-muted-foreground">
+    <div className="chart-widget">
+      <div className="chart-widget__title">{title}</div>
+      <div className="chart-widget__placeholder">
+        <p className="chart-widget__placeholder-text">
           {chartType} chart with {data.length} data points
         </p>
       </div>

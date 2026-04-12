@@ -1,0 +1,137 @@
+/* CompletionIndicator.css */
+
+/* Win card */
+.completion-indicator--won {
+  border-color: #22c55e;
+  background: linear-gradient(to bottom right, #f0fdf4, #ecfdf5);
+}
+
+@media (prefers-color-scheme: dark) {
+  .completion-indicator--won {
+    background: linear-gradient(to bottom right, rgba(5, 46, 22, 0.5), rgba(2, 44, 34, 0.5));
+  }
+}
+
+.completion-indicator--won.completion-indicator--celebrating {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Lose card */
+.completion-indicator--lost {
+  border-color: #f97316;
+  background: linear-gradient(to bottom right, #fff7ed, #fef2f2);
+}
+
+@media (prefers-color-scheme: dark) {
+  .completion-indicator--lost {
+    background: linear-gradient(to bottom right, rgba(67, 20, 7, 0.5), rgba(69, 10, 10, 0.5));
+  }
+}
+
+/* Content */
+.completion-indicator__content {
+  padding-top: 1.5rem;
+}
+
+.completion-indicator__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1rem;
+}
+
+/* Trophy icon wrapper */
+.completion-indicator__icon-wrapper {
+  position: relative;
+}
+
+.completion-indicator__trophy {
+  width: 4rem;
+  height: 4rem;
+  color: #22c55e;
+}
+
+.completion-indicator__sparkles-wrapper {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.completion-indicator__sparkles {
+  width: 2rem;
+  height: 2rem;
+  color: #facc15;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.completion-indicator__xcircle {
+  width: 4rem;
+  height: 4rem;
+  color: #f97316;
+}
+
+/* Text section */
+.completion-indicator__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.completion-indicator__title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.completion-indicator__title--won {
+  color: #15803d;
+}
+
+.completion-indicator__title--lost {
+  color: #c2410c;
+}
+
+@media (prefers-color-scheme: dark) {
+  .completion-indicator__title--won {
+    color: #86efac;
+  }
+
+  .completion-indicator__title--lost {
+    color: #fdba74;
+  }
+}
+
+.completion-indicator__check-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.completion-indicator__award-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.completion-indicator__attempts {
+  color: hsl(var(--muted-foreground));
+}
+
+.completion-indicator__encouragement {
+  font-size: 0.875rem;
+  color: hsl(var(--muted-foreground));
+}
