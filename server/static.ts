@@ -12,6 +12,11 @@ export function serveStatic(app: Express) {
 
   app.use(express.static(distPath));
 
+  // serve privacy policy without auth
+  app.get("/privacy", (_req, res) => {
+    res.sendFile(path.resolve(distPath, "privacy.html"));
+  });
+
   // fall through to index.html if the file doesn't exist
   app.use("*", (_req, res) => {
     res.sendFile(path.resolve(distPath, "index.html"));
