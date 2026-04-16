@@ -53,6 +53,11 @@ export async function registerRoutes(
   // Serve static files from funnies101 directory (CSS, JS, etc.)
   app.use("/funnies", express.static(funniesPath));
 
+  // Serve privacy policy (no auth required)
+  app.get("/privacy", (_req, res) => {
+    res.sendFile(join(process.cwd(), "privacy.html"));
+  });
+
   logger.info("[STORAGE] File-based storage initialized with role-based access control");
 
   return httpServer;
