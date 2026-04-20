@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Susan Grant — Paintings of the Upper Peninsula</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --stone-50: #fafaf9; --stone-100: #f5f5f4; --stone-200: #e7e5e4;
+      --stone-300: #d6d3d1; --stone-400: #a8a29e; --stone-500: #78716c;
+      --stone-600: #57534e; --stone-700: #44403c; --stone-800: #292524;
+      --stone-900: #1c1917; --warm-white: #fdfcfb;
+      --accent: #5b7a5e; --accent-light: #7a9e7d; --sold-mute: #b8a898;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Georgia', 'Times New Roman', serif; color: var(--stone-800); background: var(--warm-white); line-height: 1.7; -webkit-font-smoothing: antialiased; }
+    nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: rgba(253,252,251,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--stone-200); transition: transform 0.3s ease; }
+    nav.hidden { transform: translateY(-100%); }
+    .nav-inner { max-width: 1200px; margin: 0 auto; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .nav-logo { font-size: 14px; letter-spacing: 3px; text-transform: uppercase; color: var(--stone-700); text-decoration: none; font-weight: normal; }
+    .nav-links { display: flex; gap: 32px; list-style: none; }
+    .nav-links a { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--stone-500); text-decoration: none; transition: color 0.2s; }
+    .nav-links a:hover { color: var(--stone-900); }
+    .hamburger { display: none; background: none; border: none; cursor: pointer; width: 28px; height: 20px; position: relative; }
+    .hamburger span { display: block; width: 100%; height: 2px; background: var(--stone-700); position: absolute; left: 0; transition: all 0.3s; }
+    .hamburger span:nth-child(1) { top: 0; } .hamburger span:nth-child(2) { top: 9px; } .hamburger span:nth-child(3) { top: 18px; }
+    .hamburger.open span:nth-child(1) { top: 9px; transform: rotate(45deg); }
+    .hamburger.open span:nth-child(2) { opacity: 0; }
+    .hamburger.open span:nth-child(3) { top: 9px; transform: rotate(-45deg); }
+    .mobile-menu { display: none; position: fixed; top: 56px; left: 0; right: 0; bottom: 0; background: rgba(253,252,251,0.98); backdrop-filter: blur(20px); z-index: 99; flex-direction: column; align-items: center; justify-content: center; gap: 40px; }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a { font-size: 18px; letter-spacing: 3px; text-transform: uppercase; color: var(--stone-700); text-decoration: none; }
+    @media (max-width: 768px) { .nav-links { display: none; } .hamburger { display: block; } }
+    .hero { position: relative; width: 100%; height: 100vh; min-height: 600px; overflow: hidden; display: flex; align-items: flex-end; }
+    .hero-image { position: absolute; inset: 0; background: linear-gradient(135deg, #2c4a3e 0%, #4a6741 25%, #3d5a80 50%, #5a7d9a 75%, #8fb3c9 100%); background-size: cover; background-position: center; }
+    .hero-image::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.1) 40%, transparent 70%); }
+    .hero-placeholder { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: rgba(255,255,255,0.3); font-size: 14px; letter-spacing: 4px; text-transform: uppercase; }
+    .hero-content { position: relative; z-index: 2; padding: 0 24px 60px; width: 100%; max-width: 1200px; margin: 0 auto; }
+    .hero h1 { font-size: clamp(36px, 7vw, 72px); color: white; font-weight: 400; letter-spacing: -1px; line-height: 1.1; margin-bottom: 8px; }
+    .hero .tagline { font-size: clamp(14px, 2vw, 18px); color: rgba(255,255,255,0.8); font-style: italic; margin-bottom: 32px; letter-spacing: 0.5px; }
+    .hero .cta { display: inline-block; padding: 14px 36px; border: 1.5px solid white; color: white; text-decoration: none; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; transition: all 0.3s; }
+    .hero .cta:hover { background: white; color: var(--stone-900); }
+    section { padding: 80px 24px; }
+    .section-inner { max-width: 1200px; margin: 0 auto; }
+    .section-label { font-size: 12px; letter-spacing: 4px; text-transform: uppercase; color: var(--stone-400); margin-bottom: 12px; }
+    .section-title { font-size: clamp(28px, 4vw, 42px); font-weight: 400; color: var(--stone-800); margin-bottom: 24px; letter-spacing: -0.5px; }
+    .bio-teaser { background: var(--stone-50); }
+    .bio-teaser p { font-size: 18px; line-height: 1.8; max-width: 640px; color: var(--stone-600); }
+    .teaser-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 40px; }
+    @media (max-width: 768px) { .teaser-grid { grid-template-columns: 1fr; gap: 20px; } }
+    .teaser-card { position: relative; overflow: hidden; cursor: pointer; }
+    .teaser-card .card-img { width: 100%; aspect-ratio: 4/5; background: var(--stone-200); display: flex; align-items: center; justify-content: center; color: var(--stone-400); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; transition: transform 0.6s ease; }
+    .teaser-card:hover .card-img { transform: scale(1.03); }
+    .teaser-card .card-info { padding: 16px 0 0; }
+    .teaser-card .card-title { font-size: 16px; color: var(--stone-800); margin-bottom: 4px; }
+    .teaser-card .card-detail { font-size: 13px; color: var(--stone-500); }
+    .teaser-card .card-price { font-size: 15px; color: var(--accent); margin-top: 4px; }
+    .see-all { display: inline-block; margin-top: 48px; padding: 14px 36px; border: 1.5px solid var(--stone-800); color: var(--stone-800); text-decoration: none; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; transition: all 0.3s; }
+    .see-all:hover { background: var(--stone-800); color: white; }
+    #gallery { background: var(--stone-50); }
+    .gallery-tabs { display: flex; gap: 0; margin-bottom: 12px; border-bottom: 2px solid var(--stone-200); }
+    .gallery-tab { padding: 12px 28px; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--stone-400); background: none; border: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; font-family: Georgia, serif; }
+    .gallery-tab.active { color: var(--stone-800); border-bottom-color: var(--stone-800); }
+    .gallery-tab:hover { color: var(--stone-600); }
+    .filter-row { display: flex; gap: 8px; margin-bottom: 40px; flex-wrap: wrap; }
+    .filter-btn { padding: 8px 20px; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--stone-500); background: none; border: 1px solid var(--stone-300); cursor: pointer; font-family: Georgia, serif; transition: all 0.2s; }
+    .filter-btn.active, .filter-btn:hover { color: var(--stone-800); border-color: var(--stone-800); }
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 28px; }
+    @media (max-width: 640px) { .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; } }
+    .gallery-card { cursor: pointer; transition: transform 0.2s; }
+    .gallery-card:hover { transform: translateY(-2px); }
+    .gallery-card .g-img { width: 100%; aspect-ratio: 1; background: var(--stone-200); display: flex; align-items: center; justify-content: center; color: var(--stone-400); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px; }
+    .gallery-card .g-title { font-size: 15px; color: var(--stone-800); margin-bottom: 2px; }
+    .gallery-card .g-size { font-size: 12px; color: var(--stone-500); }
+    .gallery-card .g-price { font-size: 14px; color: var(--accent); margin-top: 4px; }
+    .gallery-card.sold .g-img { position: relative; }
+    .gallery-card.sold .g-img::after { content: 'SOLD'; position: absolute; bottom: 12px; right: 12px; background: rgba(0,0,0,0.65); color: rgba(255,255,255,0.85); font-size: 11px; letter-spacing: 3px; padding: 6px 14px; }
+    .gallery-card.sold .g-title { color: var(--stone-400); }
+    .gallery-card.sold .g-price { color: var(--sold-mute); }
+    .gallery-section-hidden { display: none; }
+    .lightbox { display: none; position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.92); align-items: center; justify-content: center; flex-direction: column; }
+    .lightbox.open { display: flex; }
+    .lightbox-close { position: absolute; top: 24px; right: 24px; background: none; border: none; color: white; font-size: 28px; cursor: pointer; }
+    .lightbox-img { width: 80vw; max-width: 700px; aspect-ratio: 4/3; background: var(--stone-300); display: flex; align-items: center; justify-content: center; color: var(--stone-500); font-size: 13px; letter-spacing: 2px; }
+    .lightbox-info { text-align: center; margin-top: 20px; color: white; }
+    .lightbox-info h3 { font-size: 22px; font-weight: 400; margin-bottom: 6px; }
+    .lightbox-info p { font-size: 14px; color: rgba(255,255,255,0.6); }
+    .lightbox-buy { display: inline-block; margin-top: 16px; padding: 12px 32px; border: 1.5px solid white; color: white; text-decoration: none; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; transition: all 0.3s; }
+    .lightbox-buy:hover { background: white; color: var(--stone-900); }
+    #bio { background: var(--warm-white); }
+    .bio-layout { display: grid; grid-template-columns: 1fr 1.2fr; gap: 60px; align-items: start; }
+    @media (max-width: 768px) { .bio-layout { grid-template-columns: 1fr; gap: 40px; } }
+    .bio-photo { width: 100%; aspect-ratio: 3/4; background: var(--stone-200); display: flex; align-items: center; justify-content: center; color: var(--stone-400); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+    .bio-text p { font-size: 16px; line-height: 1.9; color: var(--stone-600); margin-bottom: 20px; }
+    .bio-text .shows-heading { font-size: 18px; color: var(--stone-800); margin-top: 40px; margin-bottom: 16px; }
+    .bio-text .show-list { list-style: none; padding: 0; }
+    .bio-text .show-list li { font-size: 14px; color: var(--stone-500); padding: 6px 0; border-bottom: 1px solid var(--stone-100); }
+    #contact { background: var(--stone-50); }
+    .contact-form { max-width: 520px; }
+    .form-group { margin-bottom: 24px; }
+    .form-group label { display: block; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--stone-500); margin-bottom: 8px; }
+    .form-group input, .form-group textarea { width: 100%; padding: 14px 16px; border: 1px solid var(--stone-300); background: white; font-family: Georgia, serif; font-size: 15px; color: var(--stone-800); outline: none; transition: border-color 0.2s; }
+    .form-group input:focus, .form-group textarea:focus { border-color: var(--stone-600); }
+    .form-group textarea { resize: vertical; min-height: 140px; }
+    .form-submit { padding: 14px 40px; border: 1.5px solid var(--stone-800); background: var(--stone-800); color: white; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; cursor: pointer; font-family: Georgia, serif; transition: all 0.3s; }
+    .form-submit:hover { background: transparent; color: var(--stone-800); }
+    footer { padding: 40px 24px; text-align: center; border-top: 1px solid var(--stone-200); }
+    .footer-links { display: flex; gap: 24px; justify-content: center; margin-bottom: 16px; }
+    .footer-links a { font-size: 13px; color: var(--stone-500); text-decoration: none; letter-spacing: 1px; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--stone-800); }
+    .footer-copy { font-size: 12px; color: var(--stone-400); letter-spacing: 1px; }
+    .divider { width: 40px; height: 1.5px; background: var(--stone-300); margin: 24px 0; }
+  </style>
+</head>
+<body>
+<nav id="nav"><div class="nav-inner"><a href="#home" class="nav-logo">Susan Grant</a><ul class="nav-links"><li><a href="#home">Home</a></li><li><a href="#gallery">Gallery</a></li><li><a href="#bio">Bio</a></li><li><a href="#contact">Contact</a></li></ul><button class="hamburger" id="hamburger" aria-label="Menu"><span></span><span></span><span></span></button></div></nav>
+<div class="mobile-menu" id="mobileMenu"><a href="#home" onclick="closeMenu()">Home</a><a href="#gallery" onclick="closeMenu()">Gallery</a><a href="#bio" onclick="closeMenu()">Bio</a><a href="#contact" onclick="closeMenu()">Contact</a></div>
+<section class="hero" id="home"><div class="hero-image"><span class="hero-placeholder">Hero — Lake Superior painting</span></div><div class="hero-content"><h1>Susan Grant</h1><p class="tagline">Paintings of the Upper Peninsula</p><a href="#gallery" class="cta">View Available Work</a></div></section>
+<section class="bio-teaser"><div class="section-inner"><p>My joy is painting local landscapes that are familiar to me through mountain biking, kayaking, hiking, and cross-country skiing. These outdoor activities reflect the Upper Peninsula's independent culture and rugged natural habitats.</p><div class="divider"></div><p style="font-size:14px;color:var(--stone-400);letter-spacing:1px;">My goal as an artist is to capture for you the mood and music of nature before it disappears.</p></div></section>
+<section><div class="section-inner"><p class="section-label">Recent Work</p><div class="teaser-grid"><div class="teaser-card"><div class="card-img">Sunrise</div><div class="card-info"><div class="card-title">Sunrise</div><div class="card-detail">30" x 40", Oil</div><div class="card-price">$550</div></div></div><div class="teaser-card"><div class="card-img">Nessie's Place</div><div class="card-info"><div class="card-title">Nessie's Place — Scotland</div><div class="card-detail">Oil</div><div class="card-price">$900</div></div></div><div class="teaser-card"><div class="card-img">Autumn Run</div><div class="card-info"><div class="card-title">Autumn Run</div><div class="card-detail">24" x 36"</div><div class="card-price">$375</div></div></div></div><a href="#gallery" class="see-all">See All Work</a></div></section>
+<section id="gallery"><div class="section-inner"><p class="section-label">Gallery</p><h2 class="section-title">The Collection</h2><div class="gallery-tabs"><button class="gallery-tab active" onclick="switchGallery('available')">Available</button><button class="gallery-tab" onclick="switchGallery('sold')">Sold / Archive</button></div><div class="filter-row"><button class="filter-btn active" onclick="filterGallery('all',this)">All</button><button class="filter-btn" onclick="filterGallery('landscape',this)">Landscapes</button><button class="filter-btn" onclick="filterGallery('water',this)">Water</button><button class="filter-btn" onclick="filterGallery('wildlife',this)">Wildlife</button><button class="filter-btn" onclick="filterGallery('winter',this)">Winter</button></div>
+<div id="gallery-available" class="gallery-grid">
+<div class="gallery-card" data-cat="water" onclick="openLightbox('Sunrise','30&quot; x 40&quot;, Oil','$550')"><div class="g-img">Sunrise</div><div class="g-title">Sunrise</div><div class="g-size">30" x 40", Oil</div><div class="g-price">$550</div></div>
+<div class="gallery-card" data-cat="landscape" onclick="openLightbox('Nessie\'s Place — Scotland','','$900')"><div class="g-img">Nessie's Place</div><div class="g-title">Nessie's Place — Scotland</div><div class="g-size"></div><div class="g-price">$900</div></div>
+<div class="gallery-card" data-cat="water" onclick="openLightbox('Lake Superior','24&quot; x 36&quot;','$400')"><div class="g-img">Lake Superior</div><div class="g-title">Lake Superior</div><div class="g-size">24" x 36"</div><div class="g-price">$400</div></div>
+<div class="gallery-card" data-cat="water" onclick="openLightbox('Wetmore Landing','24&quot; x 30&quot;','$400')"><div class="g-img">Wetmore Landing</div><div class="g-title">Wetmore Landing</div><div class="g-size">24" x 30"</div><div class="g-price">$400</div></div>
+<div class="gallery-card" data-cat="water" onclick="openLightbox('Sunset','36&quot; x 24&quot;','$400')"><div class="g-img">Sunset</div><div class="g-title">Sunset</div><div class="g-size">36" x 24"</div><div class="g-price">$400</div></div>
+<div class="gallery-card" data-cat="landscape" onclick="openLightbox('Autumn Run','24&quot; x 36&quot;','$375')"><div class="g-img">Autumn Run</div><div class="g-title">Autumn Run</div><div class="g-size">24" x 36"</div><div class="g-price">$375</div></div>
+<div class="gallery-card" data-cat="landscape" onclick="openLightbox('Autumn Framed','Framed','$350')"><div class="g-img">Autumn Framed</div><div class="g-title">Autumn Framed</div><div class="g-size">Framed</div><div class="g-price">$350</div></div>
+<div class="gallery-card" data-cat="winter" onclick="openLightbox('Winter\'s Day','24&quot; x 30&quot;','$300')"><div class="g-img">Winter's Day</div><div class="g-title">Winter's Day</div><div class="g-size">24" x 30"</div><div class="g-price">$300</div></div>
+<div class="gallery-card" data-cat="water" onclick="openLightbox('Lake Superior','36&quot; x 24&quot;','$300')"><div class="g-img">Lake Superior</div><div class="g-title">Lake Superior</div><div class="g-size">36" x 24"</div><div class="g-price">$300</div></div>
+<div class="gallery-card" data-cat="water" onclick="openLightbox('Sunset 1','11&quot; x 12&quot;, White Frame','$275')"><div class="g-img">Sunset 1</div><div class="g-title">Sunset 1</div><div class="g-size">11" x 12", White Frame</div><div class="g-price">$275</div></div>
+<div class="gallery-card" data-cat="water" onclick="openLightbox('Sunset 2','12&quot; x 16&quot;, White Frame','$275')"><div class="g-img">Sunset 2</div><div class="g-title">Sunset 2</div><div class="g-size">12" x 16", White Frame</div><div class="g-price">$275</div></div>
+<div class="gallery-card" data-cat="water" onclick="openLightbox('Sunset 3','12&quot; x 16&quot;','$275')"><div class="g-img">Sunset 3</div><div class="g-title">Sunset 3</div><div class="g-size">12" x 16"</div><div class="g-price">$275</div></div>
+<div class="gallery-card" data-cat="water" onclick="openLightbox('Sunset on the Lake','12&quot; x 16&quot;','$250')"><div class="g-img">Sunset on the Lake</div><div class="g-title">Sunset on the Lake</div><div class="g-size">12" x 16"</div><div class="g-price">$250</div></div>
+<div class="gallery-card" data-cat="winter" onclick="openLightbox('UP Winter #2','11&quot; x 14&quot;','$200')"><div class="g-img">UP Winter #2</div><div class="g-title">UP Winter #2</div><div class="g-size">11" x 14"</div><div class="g-price">$200</div></div>
+<div class="gallery-card" data-cat="water" onclick="openLightbox('Summer Time','12&quot; x 18&quot;','$200')"><div class="g-img">Summer Time</div><div class="g-title">Summer Time</div><div class="g-size">12" x 18"</div><div class="g-price">$200</div></div>
+<div class="gallery-card" data-cat="water" onclick="openLightbox('Lake Superior','12&quot; x 16&quot;, Framed','$200')"><div class="g-img">Lake Superior</div><div class="g-title">Lake Superior</div><div class="g-size">12" x 16", Framed</div><div class="g-price">$200</div></div>
+<div class="gallery-card" data-cat="landscape" onclick="openLightbox('A Calm Morning','20&quot; x 16&quot;','$175')"><div class="g-img">A Calm Morning</div><div class="g-title">A Calm Morning</div><div class="g-size">20" x 16"</div><div class="g-price">$175</div></div>
+<div class="gallery-card" data-cat="landscape" onclick="openLightbox('Blue Birches','18&quot; x 24&quot;, Acrylic','$165')"><div class="g-img">Blue Birches</div><div class="g-title">Blue Birches</div><div class="g-size">18" x 24", Acrylic</div><div class="g-price">$165</div></div>
+<div class="gallery-card" data-cat="landscape" onclick="openLightbox('Birch Trees','','$165')"><div class="g-img">Birch Trees</div><div class="g-title">Birch Trees</div><div class="g-size"></div><div class="g-price">$165</div></div>
+<div class="gallery-card" data-cat="landscape" onclick="openLightbox('Birches','','$165')"><div class="g-img">Birches</div><div class="g-title">Birches</div><div class="g-size"></div><div class="g-price">$165</div></div>
+<div class="gallery-card" data-cat="water" onclick="openLightbox('Calm Day','16&quot; x 18&quot;, Oil','$150')"><div class="g-img">Calm Day</div><div class="g-title">Calm Day</div><div class="g-size">16" x 18", Oil</div><div class="g-price">$150</div></div>
+<div class="gallery-card" data-cat="water" onclick="openLightbox('Summer Time','16&quot; x 20&quot;','$150')"><div class="g-img">Summer Time</div><div class="g-title">Summer Time</div><div class="g-size">16" x 20"</div><div class="g-price">$150</div></div>
+<div class="gallery-card" data-cat="winter" onclick="openLightbox('Ice Pillars','20&quot; x 16&quot;','$150')"><div class="g-img">Ice Pillars</div><div class="g-title">Ice Pillars</div><div class="g-size">20" x 16"</div><div class="g-price">$150</div></div>
+<div class="gallery-card" data-cat="water" onclick="openLightbox('Presque Isle','16&quot; x 20&quot;','$150')"><div class="g-img">Presque Isle</div><div class="g-title">Presque Isle</div><div class="g-size">16" x 20"</div><div class="g-price">$150</div></div>
+<div class="gallery-card" data-cat="landscape" onclick="openLightbox('A Northern Lights Sky','','$150')"><div class="g-img">Northern Lights</div><div class="g-title">A Northern Lights Sky</div><div class="g-size"></div><div class="g-price">$150</div></div>
+<div class="gallery-card" data-cat="landscape" onclick="openLightbox('Bending Tree','10&quot; x 20&quot;','$100')"><div class="g-img">Bending Tree</div><div class="g-title">Bending Tree</div><div class="g-size">10" x 20"</div><div class="g-price">$100</div></div>
+<div class="gallery-card" data-cat="wildlife" onclick="openLightbox('Blue Jays','11&quot; x 14&quot;','$100')"><div class="g-img">Blue Jays</div><div class="g-title">Blue Jays</div><div class="g-size">11" x 14"</div><div class="g-price">$100</div></div>
+<div class="gallery-card" data-cat="landscape" onclick="openLightbox('The Goldenrods','10&quot; x 20&quot;','$100')"><div class="g-img">The Goldenrods</div><div class="g-title">The Goldenrods</div><div class="g-size">10" x 20"</div><div class="g-price">$100</div></div>
+<div class="gallery-card" data-cat="wildlife" onclick="openLightbox('Blue Heron','10&quot; x 10&quot;','$85')"><div class="g-img">Blue Heron</div><div class="g-title">Blue Heron</div><div class="g-size">10" x 10"</div><div class="g-price">$85</div></div>
+<div class="gallery-card" data-cat="wildlife" onclick="openLightbox('Chickadees','','$85')"><div class="g-img">Chickadees</div><div class="g-title">Chickadees</div><div class="g-size"></div><div class="g-price">$85</div></div>
+</div>
+<div id="gallery-sold" class="gallery-grid gallery-section-hidden">
+<div class="gallery-card sold" data-cat="landscape"><div class="g-img">Flowerings</div><div class="g-title">Flowerings</div><div class="g-size"></div><div class="g-price">Sold</div></div>
+<div class="gallery-card sold" data-cat="winter"><div class="g-img">UP Winter #1</div><div class="g-title">UP Winter #1</div><div class="g-size"></div><div class="g-price">Sold</div></div>
+<div class="gallery-card sold" data-cat="water"><div class="g-img">Presque Isle</div><div class="g-title">Presque Isle</div><div class="g-size"></div><div class="g-price">Sold</div></div>
+<div class="gallery-card sold" data-cat="water"><div class="g-img">Sunset</div><div class="g-title">Sunset</div><div class="g-size"></div><div class="g-price">Sold</div></div>
+<div class="gallery-card sold" data-cat="water"><div class="g-img">Sailing</div><div class="g-title">Sailing</div><div class="g-size"></div><div class="g-price">Sold</div></div>
+<div class="gallery-card sold" data-cat="water"><div class="g-img">Lake Superior</div><div class="g-title">Lake Superior</div><div class="g-size"></div><div class="g-price">Sold</div></div>
+<div class="gallery-card sold" data-cat="wildlife"><div class="g-img">Red Cardinals</div><div class="g-title">Red Cardinals</div><div class="g-size"></div><div class="g-price">Sold</div></div>
+<div class="gallery-card sold" data-cat="wildlife"><div class="g-img">Northern Red Cardinal</div><div class="g-title">Northern Red Cardinal</div><div class="g-size"></div><div class="g-price">Sold</div></div>
+<div class="gallery-card sold" data-cat="wildlife"><div class="g-img">Northern Cardinal</div><div class="g-title">Northern Cardinal</div><div class="g-size"></div><div class="g-price">Sold</div></div>
+<div class="gallery-card sold" data-cat="winter"><div class="g-img">Winter Grays</div><div class="g-title">Winter Grays</div><div class="g-size"></div><div class="g-price">Sold</div></div>
+<div class="gallery-card sold" data-cat="water"><div class="g-img">Waves</div><div class="g-title">Waves</div><div class="g-size"></div><div class="g-price">Sold</div></div>
+<div class="gallery-card sold" data-cat="landscape"><div class="g-img">Summer</div><div class="g-title">Summer</div><div class="g-size"></div><div class="g-price">Sold</div></div>
+<div class="gallery-card sold" data-cat="water"><div class="g-img">Sunrise</div><div class="g-title">Sunrise</div><div class="g-size"></div><div class="g-price">Sold</div></div>
+</div></div></section>
+<section id="bio"><div class="section-inner"><p class="section-label">About</p><h2 class="section-title">Meet the Artist</h2><div class="bio-layout"><div class="bio-photo">Candid photo — outdoors or painting</div><div class="bio-text">
+<p>My career began as a professional dancer. Now, I enjoy watching my paintbrush dance across a landscape canvas reflecting the music of rustling wind through fall trees, rushing water down a rock-strewn stream, echoing vistas over Lake Superior, and cracking twigs in a snow-covered forest.</p>
+<p>As a dancer, I traveled around the world with the opportunity to visit museums, explore the world of art, study masterworks, interact with local artists, and collect museum books.</p>
+<p>Moving back to the Upper Peninsula of Michigan I fell in love again with the natural beauty of my birthplace. With serious help from my daughter, an artist, I began painting with acrylics, then worked briefly with oil paints. Water-based oil paints offered a more environmentally friendly alternative, so I now paint exclusively in that medium.</p>
+<p>My joy is painting local landscapes that are familiar to me through mountain biking, kayaking, hiking, and cross-country skiing. These outdoor activities reflect the Upper Peninsula's independent culture and rugged natural habitats, which are both slowly giving way to technology and urbanization.</p>
+<p>My goal as an artist is to capture for you the mood and music of nature before it disappears.</p>
+<h3 class="shows-heading">Shows &amp; Exhibits</h3>
+<ul class="show-list">
+<li>Presque Isle Art Fair, 2023, 2024</li>
+<li>City of Marquette Art Week, 2015 – 2024</li>
+<li>Art on the Mountain, 2023, 2024</li>
+<li>Cozee Pop Up Shows, 2024</li>
+<li>The Outback Art Fair, Marquette, 2018 – 2024</li>
+<li>Winter Charm Art Exhibit, MACC, 2018 – 2025</li>
+<li>Lake Superior Art Association Members Show, 2017 – 2025</li>
+<li>Graci Gallery, Marquette, July 2021</li>
+<li>Wintergreen Hill Gallery, Marquette, June 2021</li>
+<li>Bonifas Art Center, Member Show, 2020</li>
+<li>Holiday Art Sale, Marquette Regional History Center, 2017 – 2018</li>
+<li>North of the 45th Parallel, DeVos Art Museum at NMU, 2017</li>
+<li>Peter White Library, Art from the UP, 2016</li>
+<li>Vertin Gallery, Calumet, 2017 – 2018</li>
+<li>The Fair Clinic, 1414 Fair Ave., Suite 344 — Ongoing</li>
+</ul></div></div></div></section>
+<section id="contact"><div class="section-inner"><p class="section-label">Get in Touch</p><h2 class="section-title">Contact</h2><div class="contact-form"><div class="form-group"><label for="name">Name</label><input type="text" id="name" placeholder="Your name"></div><div class="form-group"><label for="email">Email</label><input type="email" id="email" placeholder="your@email.com"></div><div class="form-group"><label for="message">Message</label><textarea id="message" placeholder="I'm interested in..."></textarea></div><button class="form-submit" type="button">Send Message</button></div></div></section>
+<footer><div class="footer-links"><a href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a><a href="mailto:susangrantart@gmail.com">Email</a></div><p class="footer-copy">&copy; 2026 Susan Grant Art</p></footer>
+<div class="lightbox" id="lightbox"><button class="lightbox-close" onclick="closeLightbox()">&times;</button><div class="lightbox-img" id="lb-img">Painting</div><div class="lightbox-info"><h3 id="lb-title"></h3><p id="lb-detail"></p><a href="mailto:susangrantart@gmail.com?subject=Inquiry%20about%20painting" class="lightbox-buy" id="lb-buy">Inquire to Buy</a></div></div>
+<script>
+const hamburger=document.getElementById('hamburger'),mobileMenu=document.getElementById('mobileMenu');
+hamburger.addEventListener('click',()=>{hamburger.classList.toggle('open');mobileMenu.classList.toggle('open');});
+function closeMenu(){hamburger.classList.remove('open');mobileMenu.classList.remove('open');}
+let lastScroll=0;window.addEventListener('scroll',()=>{const nav=document.getElementById('nav'),s=window.scrollY;if(s>lastScroll&&s>100)nav.classList.add('hidden');else nav.classList.remove('hidden');lastScroll=s;});
+function switchGallery(tab){document.querySelectorAll('.gallery-tab').forEach(t=>t.classList.remove('active'));event.target.classList.add('active');document.getElementById('gallery-available').classList.toggle('gallery-section-hidden',tab!=='available');document.getElementById('gallery-sold').classList.toggle('gallery-section-hidden',tab!=='sold');}
+function filterGallery(cat,btn){document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');const g=document.querySelector('.gallery-grid:not(.gallery-section-hidden)');g.querySelectorAll('.gallery-card').forEach(c=>{c.style.display=(cat==='all'||c.dataset.cat===cat)?'':'none';});}
+function openLightbox(t,d,p){document.getElementById('lb-title').textContent=t;document.getElementById('lb-detail').textContent=d+(p?' — '+p:'');document.getElementById('lb-buy').href='mailto:susangrantart@gmail.com?subject=Inquiry: '+encodeURIComponent(t);document.getElementById('lightbox').classList.add('open');document.body.style.overflow='hidden';}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('open');document.body.style.overflow='';}
+document.getElementById('lightbox').addEventListener('click',e=>{if(e.target===document.getElementById('lightbox'))closeLightbox();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLightbox();});
+</script>
+</body>
+</html>
