@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useLocation } from "wouter";
+import { useLocation, Redirect } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -166,7 +166,7 @@ export default function AdminPage() {
   };
 
   if (!user || (user.role !== "admin" && user.username !== "dev")) {
-    return null;
+    return <Redirect to="/" />;
   }
 
   return (
