@@ -38,10 +38,6 @@ export type TranslationKey =
   | "settings.loggedIn"
   | "settings.signOut"
   | "settings.signingOut"
-  | "settings.uiStyle"
-  | "settings.uiStyle.default"
-  | "settings.uiStyle.notebook"
-  | "settings.uiStyle.magicAmber"
   // Common
   | "common.save"
   | "common.cancel"
@@ -270,10 +266,6 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "settings.loggedIn": "Logged in",
     "settings.signOut": "Sign Out",
     "settings.signingOut": "Signing out...",
-    "settings.uiStyle": "UI Style",
-    "settings.uiStyle.default": "Default",
-    "settings.uiStyle.notebook": "Notebook",
-    "settings.uiStyle.magicAmber": "Magic Amber Crystal",
     // Common
     "common.save": "Save",
     "common.cancel": "Cancel",
@@ -499,10 +491,6 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "settings.loggedIn": "Angemeldet",
     "settings.signOut": "Abmelden",
     "settings.signingOut": "Abmeldung läuft...",
-    "settings.uiStyle": "UI-Stil",
-    "settings.uiStyle.default": "Standard",
-    "settings.uiStyle.notebook": "Notizbuch",
-    "settings.uiStyle.magicAmber": "Magisches Bernstein Kristall",
     // Common
     "common.save": "Speichern",
     "common.cancel": "Abbrechen",
@@ -728,10 +716,6 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "settings.loggedIn": "Conectado",
     "settings.signOut": "Cerrar Sesión",
     "settings.signingOut": "Cerrando sesión...",
-    "settings.uiStyle": "Estilo de UI",
-    "settings.uiStyle.default": "Predeterminado",
-    "settings.uiStyle.notebook": "Cuaderno",
-    "settings.uiStyle.magicAmber": "Cristal Ámbar Mágico",
     // Common
     "common.save": "Guardar",
     "common.cancel": "Cancelar",

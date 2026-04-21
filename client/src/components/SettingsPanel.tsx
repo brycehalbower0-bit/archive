@@ -25,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User, Mail, HelpCircle, Shield, Languages, Gamepad2, Book, Palette, Film, ExternalLink } from "lucide-react";
+import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User, Mail, HelpCircle, Shield, Languages, Gamepad2, Book, Film, ExternalLink } from "lucide-react";
 import "./SettingsPanel.css";
 import { useLocation } from "wouter";
 import { Switch } from "@/components/ui/switch";

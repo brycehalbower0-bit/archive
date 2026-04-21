@@ -138,11 +138,6 @@
   text-transform: capitalize;
 }
 
-.game-page__content--notebook-z {
-  position: relative;
-  z-index: 10;
-}
-
 .game-page__back-icon {
   height: 1rem;
   width: 1rem;

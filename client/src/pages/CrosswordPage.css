@@ -137,8 +137,3 @@
   margin-left: 0.5rem;
   text-transform: capitalize;
 }
-
-.game-page__content--notebook-z {
-  position: relative;
-  z-index: 10;
-}
