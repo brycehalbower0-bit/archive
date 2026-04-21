@@ -11,7 +11,6 @@ import { Wallet, Calendar, Filter, PieChart, ArrowLeft } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Account, Category, SubCategory, Transaction } from "@shared/schema";
-import { NotebookBudgetLayout } from "./components/NotebookBudgetLayout";
 import { BudgetSummaryCards } from "@/components/budget/BudgetSummaryCards";
 import { DeleteConfirmDialog } from "@/components/budget/DeleteConfirmDialog";
 import type { DeleteTarget } from "@/components/budget/DeleteConfirmDialog";
@@ -29,12 +28,7 @@ export default function BudgetPage() {
   useDocumentTitle("Budget");
   const { user } = useAuth();
   const { toast } = useToast();
-  const { t, uiStyle } = usePreferences();
-
-  // Notebook theme layout
-  if (uiStyle === "notebook") {
-    return <NotebookBudgetLayout />;
-  }
+  const { t } = usePreferences();
 
   const isMobile = useIsMobile();
   const [, navigate] = useLocation();

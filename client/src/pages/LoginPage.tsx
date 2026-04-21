@@ -26,7 +26,7 @@ export default function LoginPage() {
   const { login, signup, loginWithGoogle, refetch: refetchUser } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
-  const { t, uiStyle } = usePreferences();
+  const { t } = usePreferences();
 
   // Handle OAuth callback - use ref to prevent double execution
   const [hasProcessedCode, setHasProcessedCode] = useState(false);

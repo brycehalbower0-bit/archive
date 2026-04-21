@@ -16,16 +16,10 @@ import { Calendar as CalendarIcon, ArrowLeft, Plus, ChevronLeft, ChevronRight, C
 import { Calendar } from "@/components/ui/calendar";
 import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, isSameMonth, isSameDay, addMonths, subMonths, parseISO } from "date-fns";
 import type { CalendarEvent } from "@shared/schema";
-import { NotebookCalendarLayout } from "./components/NotebookCalendarLayout";
 
 export default function CalendarPage() {
   const { user } = useAuth();
-  const { t, uiStyle } = usePreferences();
-
-  // Notebook theme layout
-  if (uiStyle === "notebook") {
-    return <NotebookCalendarLayout />;
-  }
+  const { t } = usePreferences();
   const { toast } = useToast();
   const [, navigate] = useLocation();
 

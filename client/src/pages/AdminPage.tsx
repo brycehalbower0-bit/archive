@@ -419,36 +419,6 @@ export default function AdminPage() {
           ) : (
             <div className="admin-page__permissions-body">
               <div>
-                <h3 className="admin-page__permissions-section-title">UI Styles</h3>
-                <div className="admin-page__permissions-list">
-                  {["uiStyle:notebook", "uiStyle:magic-amber"].map((feature) => {
-                    const key = feature as FeaturePermissionType;
-                    const perm = userPermissions?.find((p) => p.feature === key);
-                    const checked = perm?.granted ?? false;
-                    return (
-                      <label key={feature} className="admin-page__permissions-label">
-                        <Checkbox
-                          checked={checked}
-                          onCheckedChange={async (value) => {
-                            const updated = await apiRequest(
-                              api.permissions.adminUpdateForUser.method,
-                              api.permissions.adminUpdateForUser.path.replace(":id", String(selectedUser.id)),
-                              { permissions: { [key]: !!value } }
-                            );
-                            if (updated.ok) {
-                              const data = await updated.json() as FeaturePermission[];
-                              setUserPermissions(data);
-                            }
-                          }}
-                        />
-                        <span>{feature === "uiStyle:notebook" ? "Notebook" : "Magic Amber"}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
                 <h3 className="admin-page__permissions-section-title">Tools</h3>
                 <p className="admin-page__permissions-hint">
                   Tools are available by default. Uncheck to revoke access for this user.

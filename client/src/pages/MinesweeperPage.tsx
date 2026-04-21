@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
-import { usePreferences } from "@/contexts/PreferencesContext";
-import { cn } from "@/lib/utils";
 import { useGameStats } from "@/hooks/use-game-stats";
 import { useGameSession, useStartGameSession, useMakeGameMove, useGetGameHint } from "@/hooks/use-game-session";
 import { Button } from "@/components/ui/button";
@@ -53,7 +51,6 @@ export default function MinesweeperPage() {
   useDocumentTitle("Minesweeper");
   const [, navigate] = useLocation();
   const { user } = useAuth();
-  const { uiStyle } = usePreferences();
   const { data: stats } = useGameStats();
   const { toast } = useToast();
   const [sessionId, setSessionId] = useState<number | null>(null);
@@ -864,9 +861,7 @@ export default function MinesweeperPage() {
                 )}
               </div>
             </CardHeader>
-            <CardContent className={cn(
-              uiStyle === "notebook" && "minesweeper-game-content"
-            )}>
+            <CardContent>
               <MinesweeperGame
                 session={session}
                 onMove={handleMove}

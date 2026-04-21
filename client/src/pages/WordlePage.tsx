@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
-import { usePreferences } from "@/contexts/PreferencesContext";
 import { useGameStats } from "@/hooks/use-game-stats";
 import { useGameSession, useStartGameSession, useMakeGameMove, useGetGameHint } from "@/hooks/use-game-session";
 import { Button } from "@/components/ui/button";
@@ -17,7 +16,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@shared/routes";
-import { cn } from "@/lib/utils";
 import type { GameType, Difficulty } from "@shared/schema";
 import "./WordlePage.css";
 
@@ -36,7 +34,6 @@ export default function WordlePage() {
   const { data: stats } = useGameStats();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { uiStyle } = usePreferences();
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [showCompletionDialog, setShowCompletionDialog] = useState(false);
   const [lastGameResult, setLastGameResult] = useState<{ won: boolean; attempts: number } | null>(null);
@@ -149,7 +146,7 @@ export default function WordlePage() {
         {/* Stats */}
         {gameStats && (
           <div className="wordle-page__stats-grid">
-            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
+            <Card>
               <CardHeader className="card-header-tight">
                 <CardTitle className="wordle-page__stat-label">Games Played</CardTitle>
               </CardHeader>
@@ -157,7 +154,7 @@ export default function WordlePage() {
                 <div className="wordle-page__stat-value">{gameStats.totalGames}</div>
               </CardContent>
             </Card>
-            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
+            <Card>
               <CardHeader className="card-header-tight">
                 <CardTitle className="wordle-page__stat-label">
                   <Flame className="icon-xs" />
@@ -196,7 +193,7 @@ export default function WordlePage() {
 
         {/* Settings Panel */}
         <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
-          <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
+          <Card>
             <CollapsibleTrigger className="wordle-page__settings-trigger">
               <CardHeader className="wordle-page__settings-trigger">
                 <CardTitle className="wordle-page__settings-title">
@@ -260,7 +257,7 @@ export default function WordlePage() {
         {!session && (
           <div className="wordle-page__play-grid">
             {/* Daily Mode */}
-            <Card className={cn(uiStyle === "notebook" && "nb-pasted nb-photo-corner")}>
+            <Card>
               <CardHeader>
                 <CardTitle className="wordle-page__play-card-title">
                   <CalendarDays className="icon-sm" />
@@ -284,7 +281,7 @@ export default function WordlePage() {
             </Card>
 
             {/* Practice Mode */}
-            <Card className={cn(uiStyle === "notebook" && "nb-pasted nb-photo-corner")}>
+            <Card>
               <CardHeader>
                 <CardTitle className="wordle-page__play-card-title">
                   <BookOpen className="icon-sm" />
@@ -312,7 +309,7 @@ export default function WordlePage() {
 
         {/* Game Component */}
         {session && (
-          <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
+          <Card>
             <CardHeader>
               <div className="wordle-page__game-header">
                 <CardTitle>

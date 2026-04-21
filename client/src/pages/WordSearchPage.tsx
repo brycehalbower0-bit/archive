@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
-import { usePreferences } from "@/contexts/PreferencesContext";
 import { useGameStats } from "@/hooks/use-game-stats";
 import { useGameSession, useStartGameSession, useMakeGameMove, useGetGameHint } from "@/hooks/use-game-session";
 import { Button } from "@/components/ui/button";
@@ -15,7 +14,6 @@ import { ArrowLeft, Play, Trophy, Flame, CalendarDays, BookOpen, Settings, Chevr
 import WordSearchGame from "@/components/games/WordSearchGame";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
 import type { GameType, Difficulty } from "@shared/schema";
 import "./WordSearchPage.css";
 
@@ -33,7 +31,6 @@ export default function WordSearchPage() {
   const { user } = useAuth();
   const { data: stats } = useGameStats();
   const { toast } = useToast();
-  const { uiStyle } = usePreferences();
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [showCompletionDialog, setShowCompletionDialog] = useState(false);
   const [lastGameResult, setLastGameResult] = useState<{ won: boolean; attempts: number } | null>(null);
@@ -135,15 +132,15 @@ export default function WordSearchPage() {
 
         {gameStats && (
           <div className="game-page__stats-grid">
-            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}><CardHeader className="card-header-tight"><CardTitle className="game-page__stat-label">Games Played</CardTitle></CardHeader><CardContent><div className="game-page__stat-value">{gameStats.totalGames}</div></CardContent></Card>
-            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}><CardHeader className="card-header-tight"><CardTitle className="game-page__stat-label"><Flame className="icon-xs" />Current Streak</CardTitle></CardHeader><CardContent><div className="game-page__stat-value">{gameStats.currentStreak}</div></CardContent></Card>
-            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}><CardHeader className="card-header-tight"><CardTitle className="game-page__stat-label"><Trophy className="icon-xs" />Max Streak</CardTitle></CardHeader><CardContent><div className="game-page__stat-value">{gameStats.maxStreak}</div></CardContent></Card>
-            <Card className={cn(uiStyle === "notebook" && "nb-pasted")}><CardHeader className="card-header-tight"><CardTitle className="game-page__stat-label">Win Rate</CardTitle></CardHeader><CardContent><div className="game-page__stat-value">{gameStats.totalGames > 0 ? Math.round((gameStats.gamesWon / gameStats.totalGames) * 100) : 0}%</div></CardContent></Card>
+            <Card><CardHeader className="card-header-tight"><CardTitle className="game-page__stat-label">Games Played</CardTitle></CardHeader><CardContent><div className="game-page__stat-value">{gameStats.totalGames}</div></CardContent></Card>
+            <Card><CardHeader className="card-header-tight"><CardTitle className="game-page__stat-label"><Flame className="icon-xs" />Current Streak</CardTitle></CardHeader><CardContent><div className="game-page__stat-value">{gameStats.currentStreak}</div></CardContent></Card>
+            <Card><CardHeader className="card-header-tight"><CardTitle className="game-page__stat-label"><Trophy className="icon-xs" />Max Streak</CardTitle></CardHeader><CardContent><div className="game-page__stat-value">{gameStats.maxStreak}</div></CardContent></Card>
+            <Card><CardHeader className="card-header-tight"><CardTitle className="game-page__stat-label">Win Rate</CardTitle></CardHeader><CardContent><div className="game-page__stat-value">{gameStats.totalGames > 0 ? Math.round((gameStats.gamesWon / gameStats.totalGames) * 100) : 0}%</div></CardContent></Card>
           </div>
         )}
 
         <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
-          <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
+          <Card>
             <CollapsibleTrigger className="game-page__settings-trigger">
               <CardHeader className="game-page__settings-header">
                 <CardTitle className="game-page__settings-title">
@@ -201,11 +198,11 @@ export default function WordSearchPage() {
 
         {!session && (
           <div className="game-page__start-grid">
-            <Card className={cn(uiStyle === "notebook" && "nb-pasted nb-photo-corner")}>
+            <Card>
               <CardHeader><CardTitle className="game-page__start-card-title"><CalendarDays className="icon-sm" />Daily Puzzle</CardTitle><CardDescription>Play today's unique puzzle.</CardDescription></CardHeader>
               <CardContent><Button className="game-page__start-button" size="lg" onClick={() => handleStartGame('daily')} disabled={startGame.isPending}><Play className="icon-xs" />Play Daily</Button></CardContent>
             </Card>
-            <Card className={cn(uiStyle === "notebook" && "nb-pasted nb-photo-corner")}>
+            <Card>
               <CardHeader><CardTitle className="game-page__start-card-title"><BookOpen className="icon-sm" />Practice Mode</CardTitle><CardDescription>Practice with unlimited puzzles.</CardDescription></CardHeader>
               <CardContent><Button className="game-page__start-button" size="lg" variant="outline" onClick={() => handleStartGame('practice')} disabled={startGame.isPending}><Play className="icon-xs" />Start Practice</Button></CardContent>
             </Card>
@@ -213,7 +210,7 @@ export default function WordSearchPage() {
         )}
 
         {session && (
-          <Card className={cn(uiStyle === "notebook" && "nb-pasted")}>
+          <Card>
             <CardHeader>
               <div className="game-page__play-header">
                 <CardTitle>
@@ -229,7 +226,7 @@ export default function WordSearchPage() {
                 )}
               </div>
             </CardHeader>
-            <CardContent className={cn(uiStyle === "notebook" && "game-page__content--notebook-z")}>
+            <CardContent>
               <WordSearchGame 
                 session={session} 
                 onMove={handleMove}

@@ -22,16 +22,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Todo } from "@shared/schema";
-import { NotebookTodoLayout } from "./components/NotebookTodoLayout";
 
 export default function TodoListPage() {
   const { user } = useAuth();
-  const { t, uiStyle } = usePreferences();
-
-  // Notebook theme layout
-  if (uiStyle === "notebook") {
-    return <NotebookTodoLayout />;
-  }
+  const { t } = usePreferences();
   const { toast } = useToast();
   const [, navigate] = useLocation();
 

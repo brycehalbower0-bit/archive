@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { usePreferences, type ThemeMode, type UIScale, type UIStyle } from "@/contexts/PreferencesContext";
+import { usePreferences, type ThemeMode, type UIScale } from "@/contexts/PreferencesContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFeaturePermissions } from "@/contexts/FeaturePermissionsContext";
 import { useToolSettings } from "@/contexts/ToolSettingsContext";
@@ -27,7 +27,6 @@ import {
 } from "@/components/ui/select";
 import { Settings, Sun, Moon, Monitor, RotateCcw, Download, Upload, FileJson, FileSpreadsheet, LogOut, User, Mail, HelpCircle, Shield, Languages, Gamepad2, Book, Palette, Film, ExternalLink } from "lucide-react";
 import "./SettingsPanel.css";
-import { getUIStyleDisplayName, getAllUIStyles } from "@/lib/ui-styles/factory";
 import { useLocation } from "wouter";
 import { Switch } from "@/components/ui/switch";
 import { apiRequest } from "@/lib/queryClient";
@@ -38,17 +37,11 @@ export function SettingsPanel() {
     themeMode,
     uiScale,
     language,
-    uiStyle,
-    customColors,
     transitionsEnabled,
-    notebookPreferences,
     setThemeMode,
     setUIScale,
     setLanguage,
-    setUIStyle,
-    setCustomColors,
     setTransitionsEnabled,
-    setNotebookPreferences,
     resetToDefaults,
     t,
   } = usePreferences();
@@ -62,14 +55,6 @@ export function SettingsPanel() {
   const [, setLocation] = useLocation();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   
-  // Theme Inspector state (admin only)
-  const [themeInspectorEnabled, setThemeInspectorEnabled] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('theme-inspector-enabled');
-      return stored === 'true';
-    }
-    return false;
-  });
   const pageContext = usePageContext();
   
   // Budget import/export state
@@ -134,48 +119,6 @@ export function SettingsPanel() {
   };
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importFormat, setImportFormat] = useState<"json" | "csv">("json");
-
-  const [localColors, setLocalColors] = useState({
-    primary: customColors?.primary || "",
-    accent: customColors?.accent || "",
-    background: customColors?.background || "",
-  });
-
-  useEffect(() => {
-    setLocalColors({
-      primary: customColors?.primary || "",
-      accent: customColors?.accent || "",
-      background: customColors?.background || "",
-    });
-  }, [customColors]);
-
-  const handleApplyColors = () => {
-    const validPrimary = isValidHSL(localColors.primary) ? localColors.primary.trim() : "";
-    const validAccent = isValidHSL(localColors.accent) ? localColors.accent.trim() : "";
-    const validBackground = isValidHSL(localColors.background) ? localColors.background.trim() : "";
-    
-    const hasValidColors = validPrimary || validAccent || validBackground;
-    if (hasValidColors) {
-      setCustomColors({
-        primary: validPrimary,
-        accent: validAccent,
-        background: validBackground,
-      });
-    } else {
-      setCustomColors(null);
-    }
-  };
-
-  const handleResetColors = () => {
-    setLocalColors({ primary: "", accent: "", background: "" });
-    setCustomColors(null);
-  };
-
-  const isValidHSL = (value: string) => {
-    if (!value) return true;
-    const hslPattern = /^\d{1,3}\s+\d{1,3}%\s+\d{1,3}%$/;
-    return hslPattern.test(value.trim());
-  };
 
   const exportToJSON = () => {
     if (!items || items.length === 0) {
@@ -744,122 +687,6 @@ export function SettingsPanel() {
               </div>
             </div>
 
-            <div className="settings-panel__field">
-              <Label htmlFor="ui-style">{t("settings.uiStyle") || "UI Style"}</Label>
-              <Select
-                value={uiStyle}
-                onValueChange={(value) => setUIStyle(value as import("@/contexts/PreferencesContext").UIStyle)}
-              >
-                <SelectTrigger id="ui-style" data-testid="select-ui-style">
-                  <SelectValue placeholder="Select UI Style" />
-                </SelectTrigger>
-                <SelectContent>
-                  {getAllUIStyles().map((style) => (
-                    <SelectItem key={style} value={style}>
-                      {getUIStyleDisplayName(style)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Notebook Theme Settings - Only visible when notebook theme is active and user has permission */}
-            {uiStyle === "notebook" && hasPermission("feature:notebookPreferences") && (
-              <div className="settings-panel__subsection">
-                <div className="settings-panel__field">
-                  <Label className="settings-panel__subsection-heading">Notebook Theme Options</Label>
-                  <p className="settings-panel__section-desc">
-                    Customize the notebook paper appearance
-                  </p>
-                </div>
-
-                <div className="settings-panel__section">
-                  {/* Paper Grain Toggle */}
-                  <div className="settings-panel__toggle-row">
-                    <div className="settings-panel__toggle-label-group">
-                      <Label htmlFor="notebook-grain">Paper Grain</Label>
-                      <p className="settings-panel__toggle-sub">
-                        Add subtle paper texture
-                      </p>
-                    </div>
-                    <Switch
-                      id="notebook-grain"
-                      checked={notebookPreferences.grain}
-                      onCheckedChange={(checked) => {
-                        setNotebookPreferences({
-                          ...notebookPreferences,
-                          grain: checked,
-                        });
-                      }}
-                    />
-                  </div>
-
-                  {/* Lines Type Selector */}
-                  <div className="settings-panel__field">
-                    <Label htmlFor="notebook-lines">Paper Lines</Label>
-                    <Select
-                      value={notebookPreferences.lines}
-                      onValueChange={(value: 'ruled' | 'dotted' | 'none') => {
-                        setNotebookPreferences({
-                          ...notebookPreferences,
-                          lines: value,
-                        });
-                      }}
-                    >
-                      <SelectTrigger id="notebook-lines">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="ruled">Ruled Lines</SelectItem>
-                        <SelectItem value="dotted">Dotted Grid</SelectItem>
-                        <SelectItem value="none">None</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Margin Line Toggle */}
-                  <div className="settings-panel__toggle-row">
-                    <div className="settings-panel__toggle-label-group">
-                      <Label htmlFor="notebook-margin">Margin Line</Label>
-                      <p className="settings-panel__toggle-sub">
-                        Show vertical margin line
-                      </p>
-                    </div>
-                    <Switch
-                      id="notebook-margin"
-                      checked={notebookPreferences.margin}
-                      onCheckedChange={(checked) => {
-                        setNotebookPreferences({
-                          ...notebookPreferences,
-                          margin: checked,
-                        });
-                      }}
-                    />
-                  </div>
-
-                  {/* Sticky Notes Toggle */}
-                  <div className="settings-panel__toggle-row">
-                    <div className="settings-panel__toggle-label-group">
-                      <Label htmlFor="notebook-sticky-notes">Sticky Notes</Label>
-                      <p className="settings-panel__toggle-sub">
-                        Make tool cards look like sticky notes
-                      </p>
-                    </div>
-                    <Switch
-                      id="notebook-sticky-notes"
-                      checked={notebookPreferences.stickyNotes}
-                      onCheckedChange={(checked) => {
-                        setNotebookPreferences({
-                          ...notebookPreferences,
-                          stickyNotes: checked,
-                        });
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
             {hasPermission("feature:transitions") && (
               <div className="settings-panel__field">
                 <div className="settings-panel__toggle-row">
@@ -871,31 +698,6 @@ export function SettingsPanel() {
                     id="transitions-enabled"
                     checked={transitionsEnabled}
                     onCheckedChange={(checked) => setTransitionsEnabled(checked)}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Theme Inspector Toggle - Admin Only, gated by permission */}
-            {(user?.role === "admin" || user?.username === "dev") && hasPermission("feature:themeInspector") && (
-              <div className="settings-panel__subsection">
-                <div className="settings-panel__toggle-row">
-                  <div className="settings-panel__toggle-label-group">
-                    <Label htmlFor="theme-inspector-enabled" className="settings-panel__shield-label">
-                      <Shield style={{ height: "1rem", width: "1rem" }} />
-                      Theme Inspector
-                    </Label>
-                    <p className="settings-panel__toggle-sub">Debug theme settings and styles (admin only)</p>
-                  </div>
-                  <Switch
-                    id="theme-inspector-enabled"
-                    checked={themeInspectorEnabled}
-                    onCheckedChange={(checked) => {
-                      setThemeInspectorEnabled(checked);
-                      localStorage.setItem('theme-inspector-enabled', checked.toString());
-                      // Notify parent component via event or context
-                      window.dispatchEvent(new CustomEvent('theme-inspector-toggle', { detail: checked }));
-                    }}
                   />
                 </div>
               </div>
@@ -939,104 +741,6 @@ export function SettingsPanel() {
               </Select>
             </div>
           </div>
-
-          <Separator />
-
-          {hasPermission("feature:customColors") && (
-          <div className="settings-panel__section">
-            <h3 className="settings-panel__section-heading">
-              {t("settings.customColors")}
-            </h3>
-            <p className="settings-panel__section-desc">
-              {t("settings.customColors.description")}
-            </p>
-
-            <div className="settings-panel__section">
-              <div className="settings-panel__color-field">
-                <Label htmlFor="primary-color">{t("settings.customColors.primary")}</Label>
-                <div className="settings-panel__color-input-row">
-                  <Input
-                    id="primary-color"
-                    placeholder="220 90% 56%"
-                    value={localColors.primary}
-                    onChange={(e) =>
-                      setLocalColors((prev) => ({ ...prev, primary: e.target.value }))
-                    }
-                    data-testid="input-color-primary"
-                    className={!isValidHSL(localColors.primary) ? "border-destructive" : ""}
-                  />
-                  {localColors.primary && isValidHSL(localColors.primary) && (
-                    <div
-                      className="settings-panel__color-swatch"
-                      style={{ backgroundColor: `hsl(${localColors.primary})` }}
-                    />
-                  )}
-                </div>
-              </div>
-
-              <div className="settings-panel__color-field">
-                <Label htmlFor="accent-color">{t("settings.customColors.accent")}</Label>
-                <div className="settings-panel__color-input-row">
-                  <Input
-                    id="accent-color"
-                    placeholder="160 60% 45%"
-                    value={localColors.accent}
-                    onChange={(e) =>
-                      setLocalColors((prev) => ({ ...prev, accent: e.target.value }))
-                    }
-                    data-testid="input-color-accent"
-                    className={!isValidHSL(localColors.accent) ? "border-destructive" : ""}
-                  />
-                  {localColors.accent && isValidHSL(localColors.accent) && (
-                    <div
-                      className="settings-panel__color-swatch"
-                      style={{ backgroundColor: `hsl(${localColors.accent})` }}
-                    />
-                  )}
-                </div>
-              </div>
-
-              <div className="settings-panel__color-field">
-                <Label htmlFor="background-color">{t("settings.customColors.background")}</Label>
-                <div className="settings-panel__color-input-row">
-                  <Input
-                    id="background-color"
-                    placeholder="0 0% 100%"
-                    value={localColors.background}
-                    onChange={(e) =>
-                      setLocalColors((prev) => ({ ...prev, background: e.target.value }))
-                    }
-                    data-testid="input-color-background"
-                    className={!isValidHSL(localColors.background) ? "border-destructive" : ""}
-                  />
-                  {localColors.background && isValidHSL(localColors.background) && (
-                    <div
-                      className="settings-panel__color-swatch"
-                      style={{ backgroundColor: `hsl(${localColors.background})` }}
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="settings-panel__color-actions">
-              <Button
-                onClick={handleApplyColors}
-                className="settings-panel__color-apply-btn"
-                data-testid="button-apply-colors"
-              >
-                {t("settings.customColors.apply")}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={handleResetColors}
-                data-testid="button-reset-colors"
-              >
-                {t("settings.customColors.reset")}
-              </Button>
-            </div>
-          </div>
-          )}
 
           <Separator />
 

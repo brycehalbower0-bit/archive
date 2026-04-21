@@ -2,7 +2,6 @@ import "./MathPuzzlePage.css";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
-import { usePreferences } from "@/contexts/PreferencesContext";
 import { useGameStats } from "@/hooks/use-game-stats";
 import { useGameSession, useStartGameSession, useMakeGameMove, useGetGameHint } from "@/hooks/use-game-session";
 import { Button } from "@/components/ui/button";
@@ -16,7 +15,6 @@ import { ArrowLeft, Play, Trophy, Flame, Target, Settings, ChevronDown, ChevronU
 import MathPuzzleGame from "@/components/games/MathPuzzleGame";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
 import type { GameType, Difficulty } from "@shared/schema";
 
 interface GameSettings {
@@ -33,7 +31,6 @@ export default function MathPuzzlePage() {
   const { user } = useAuth();
   const { data: stats } = useGameStats();
   const { toast } = useToast();
-  const { uiStyle } = usePreferences();
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [showCompletionDialog, setShowCompletionDialog] = useState(false);
   const [lastGameResult, setLastGameResult] = useState<{ won: boolean; attempts: number } | null>(null);
@@ -287,7 +284,7 @@ export default function MathPuzzlePage() {
                 )}
               </div>
             </CardHeader>
-            <CardContent className={cn(uiStyle === "notebook" && "game-page__content--notebook-z")}>
+            <CardContent>
               <MathPuzzleGame
                 session={session}
                 onMove={handleMove}

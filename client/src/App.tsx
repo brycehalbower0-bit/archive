@@ -32,13 +32,8 @@ import MemoryGamePage from "@/pages/MemoryGamePage";
 import MinesweeperPage from "@/pages/MinesweeperPage";
 import LibraryPage from "@/pages/LibraryPage";
 import NotFound from "@/pages/not-found";
-import ThemePlaygroundPage from "@/pages/ThemePlaygroundPage";
-import MagicAmberPlayground from "@/pages/MagicAmberPlayground";
-import NotebookPlayground from "@/pages/NotebookPlayground";
 import { Loader2 } from "lucide-react";
 import { useRoute, useLocation } from "wouter";
-import { ThemeInspector } from "@/components/ThemeInspector";
-import { useState, useEffect } from "react";
 import { useFeaturePermissions } from "@/contexts/FeaturePermissionsContext";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
@@ -142,23 +137,6 @@ function AppContentInner() {
   const { hasPermission } = useFeaturePermissions();
 
   const canAccess = (feature: Parameters<typeof hasPermission>[0]) => !user || hasPermission(feature);
-  const [themeInspectorEnabled, setThemeInspectorEnabled] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('theme-inspector-enabled') === 'true';
-    }
-    return false;
-  });
-
-  useEffect(() => {
-    const handleToggle = (e: CustomEvent<boolean>) => {
-      setThemeInspectorEnabled(e.detail);
-    };
-
-    window.addEventListener('theme-inspector-toggle', handleToggle as EventListener);
-    return () => {
-      window.removeEventListener('theme-inspector-toggle', handleToggle as EventListener);
-    };
-  }, []);
 
   return (
     <>
@@ -167,16 +145,6 @@ function AppContentInner() {
           <div className="app-settings-trigger">
             <SettingsPanel />
           </div>
-        )}
-        {(user?.role === "admin" || user?.username === "dev") && hasPermission("feature:themeInspector") && (
-          <ThemeInspector
-            enabled={themeInspectorEnabled}
-            onClose={() => {
-              setThemeInspectorEnabled(false);
-              localStorage.setItem('theme-inspector-enabled', 'false');
-              window.dispatchEvent(new CustomEvent('theme-inspector-toggle', { detail: false }));
-            }}
-          />
         )}
         <PageTransition>
           <Switch>
@@ -200,17 +168,6 @@ function AppContentInner() {
           <Route path="/games" component={() => canAccess("tool:wordle") ? <ProtectedRoute component={GamesPage} /> : <NotFound />} />
           <Route path="/item/:id" component={() => <ProtectedRoute component={ItemDetailPage} />} />
           <Route path="/admin" component={() => <ProtectedRoute component={AdminPage} />} />
-          {user && (user.role === 'tester' || user.role === 'admin') && (
-            <>
-              <Route path="/theme-playground" component={() => <ProtectedRoute component={ThemePlaygroundPage} />} />
-              {import.meta.env.DEV && (
-                <>
-                  <Route path="/magic-amber-playground" component={() => <ProtectedRoute component={MagicAmberPlayground} />} />
-                  <Route path="/notebook-playground" component={() => <ProtectedRoute component={NotebookPlayground} />} />
-                </>
-              )}
-            </>
-          )}
           <Route path="/login" component={LoginPage} />
           <Route component={NotFound} />
           </Switch>

@@ -3,7 +3,6 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { GameSession } from "@shared/schema";
 import { CompletionIndicator } from "./CompletionIndicator";
-import { usePreferences } from "@/contexts/PreferencesContext";
 import { cn } from "@/lib/utils";
 import "./WordSearchGame.css";
 
@@ -31,8 +30,6 @@ interface WordSearchGameProps {
 }
 
 export default function WordSearchGame({ session, onMove, disabled }: WordSearchGameProps) {
-  const { uiStyle } = usePreferences();
-  const isNotebookTheme = uiStyle === "notebook";
   const rawState = session.state as any;
   // Handle foundWords - it might be a Set, array, or object from JSON
   const foundWordsSet = rawState.foundWords instanceof Set
@@ -314,10 +311,7 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
   return (
     <div className="word-search-game">
       {/* Word List */}
-      <Card className={cn(
-        "word-search-word-list",
-        isNotebookTheme && "nb-pasted"
-      )}>
+      <Card className="word-search-word-list">
         <h3 className="word-search-word-list__title">Words to Find:</h3>
         <div className="word-search-word-list__words">
           {state.words.map((word, index) => {
@@ -340,15 +334,9 @@ export default function WordSearchGame({ session, onMove, disabled }: WordSearch
 
       {/* Grid */}
       <div className="word-search-grid-wrapper">
-        <Card className={cn(
-          "word-search-grid-card",
-          isNotebookTheme && "nb-pasted nb-photo-corner"
-        )}>
+        <Card className="word-search-grid-card">
           <div
-            className={cn(
-              "word-search-grid",
-              isNotebookTheme && "relative"
-            )}
+            className="word-search-grid"
             style={{ gridTemplateColumns: `repeat(${state.gridSize}, minmax(0, 1fr))` }}
             onMouseUp={handleCellMouseUp}
             onMouseLeave={handleCellMouseUp}

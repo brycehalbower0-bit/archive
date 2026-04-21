@@ -3,12 +3,9 @@ import type { ReactNode } from "react";
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
-import { usePreferences } from "@/contexts/PreferencesContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { MagicToolsLayout } from "./components/MagicToolsLayout";
-import { NotebookToolsLayout } from "./components/NotebookToolsLayout";
 import { useFeaturePermissions } from "@/contexts/FeaturePermissionsContext";
 import { apiRequest } from "@/lib/queryClient";
 import type { FeaturePermissionType } from "@shared/schema";
@@ -173,7 +170,6 @@ export default function ToolsLandingPage() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const { user } = useAuth();
-  const { uiStyle, notebookPreferences } = usePreferences();
   const { hasPermission } = useFeaturePermissions();
 
   const [quickAccessIds, setQuickAccessIds] = useState<string[]>(DEFAULT_QUICK_ACCESS_IDS);
@@ -262,17 +258,6 @@ export default function ToolsLandingPage() {
     }
   };
 
-  // Magic Amber UI Mode
-  if (uiStyle === "magic-amber") {
-    return <MagicToolsLayout />;
-  }
-
-  // Notebook UI Mode
-  if (uiStyle === "notebook") {
-    return <NotebookToolsLayout />;
-  }
-
-  // Default UI
   return (
     <div className="tools-landing">
       <div className="tools-landing__inner">

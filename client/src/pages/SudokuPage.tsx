@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
-import { usePreferences } from "@/contexts/PreferencesContext";
 import { useGameStats } from "@/hooks/use-game-stats";
 import { useGameSession, useStartGameSession, useMakeGameMove, useGetGameHint } from "@/hooks/use-game-session";
 import { Button } from "@/components/ui/button";
@@ -15,7 +14,6 @@ import { ArrowLeft, Play, Trophy, Flame, Target, Settings, ChevronDown, ChevronU
 import SudokuGame from "@/components/games/SudokuGame";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
 import type { GameType, Difficulty } from "@shared/schema";
 import "./SudokuPage.css";
 
@@ -33,7 +31,6 @@ export default function SudokuPage() {
   const { user } = useAuth();
   const { data: stats } = useGameStats();
   const { toast } = useToast();
-  const { uiStyle } = usePreferences();
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [showCompletionDialog, setShowCompletionDialog] = useState(false);
   const [lastGameResult, setLastGameResult] = useState<{ won: boolean; attempts: number } | null>(null);
@@ -229,7 +226,7 @@ export default function SudokuPage() {
                 )}
               </div>
             </CardHeader>
-            <CardContent className={cn(uiStyle === "notebook" && "game-page__content--notebook-z")}>
+            <CardContent>
               <SudokuGame 
                 session={session} 
                 onMove={handleMove}
