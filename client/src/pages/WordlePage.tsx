@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ArrowLeft, Play, Trophy, Flame, Target, Settings, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowLeft, Play, Trophy, Flame, CalendarDays, BookOpen, Settings, ChevronDown, ChevronUp } from "lucide-react";
 import WordleGame from "@/components/games/WordleGame";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
@@ -263,7 +263,7 @@ export default function WordlePage() {
             <Card className={cn(uiStyle === "notebook" && "nb-pasted nb-photo-corner")}>
               <CardHeader>
                 <CardTitle className="wordle-page__play-card-title">
-                  <Target className="icon-sm" />
+                  <CalendarDays className="icon-sm" />
                   Daily Puzzle
                 </CardTitle>
                 <CardDescription>
@@ -287,7 +287,7 @@ export default function WordlePage() {
             <Card className={cn(uiStyle === "notebook" && "nb-pasted nb-photo-corner")}>
               <CardHeader>
                 <CardTitle className="wordle-page__play-card-title">
-                  <Target className="icon-sm" />
+                  <BookOpen className="icon-sm" />
                   Practice Mode
                 </CardTitle>
                 <CardDescription>

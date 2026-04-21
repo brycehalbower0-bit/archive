@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Package, Loader2 } from "lucide-react";
+import { UserCircle, Loader2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { usePreferences } from "@/contexts/PreferencesContext";
@@ -177,7 +177,7 @@ export default function LoginPage() {
         <CardHeader className="login-page__card-header">
           <div className="login-page__icon-wrapper">
             <div className="login-page__icon-circle">
-              <Package className="login-page__package-icon" />
+              <UserCircle className="login-page__package-icon" />
             </div>
           </div>
           <CardTitle className="login-page__title">{t("auth.appTitle")}</CardTitle>

@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ArrowLeft, Play, Trophy, Flame, Target, Settings, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowLeft, Play, Trophy, Flame, CalendarDays, BookOpen, Settings, ChevronDown, ChevronUp } from "lucide-react";
 import CrosswordGame from "@/components/games/CrosswordGame";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
@@ -202,11 +202,11 @@ export default function CrosswordPage() {
         {!session && (
           <div className="game-page__start-grid">
             <Card>
-              <CardHeader><CardTitle className="game-page__start-card-title"><Target className="icon-sm" />Daily Puzzle</CardTitle><CardDescription>Play today's unique puzzle.</CardDescription></CardHeader>
+              <CardHeader><CardTitle className="game-page__start-card-title"><CalendarDays className="icon-sm" />Daily Puzzle</CardTitle><CardDescription>Play today's unique puzzle.</CardDescription></CardHeader>
               <CardContent><Button className="game-page__start-button" size="lg" onClick={() => handleStartGame('daily')} disabled={startGame.isPending}><Play className="icon-xs" />Play Daily</Button></CardContent>
             </Card>
             <Card>
-              <CardHeader><CardTitle className="game-page__start-card-title"><Target className="icon-sm" />Practice Mode</CardTitle><CardDescription>Practice with unlimited puzzles.</CardDescription></CardHeader>
+              <CardHeader><CardTitle className="game-page__start-card-title"><BookOpen className="icon-sm" />Practice Mode</CardTitle><CardDescription>Practice with unlimited puzzles.</CardDescription></CardHeader>
               <CardContent><Button className="game-page__start-button" size="lg" variant="outline" onClick={() => handleStartGame('practice')} disabled={startGame.isPending}><Play className="icon-xs" />Start Practice</Button></CardContent>
             </Card>
           </div>
