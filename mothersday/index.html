@@ -1014,6 +1014,24 @@
   let fadingOut3 = false;
   let fadeTimer = null;
 
+  // Let the browser natively loop track 4 — calling .play() from an 'ended'
+  // handler is blocked by mobile autoplay policy in some browsers.
+  track4.loop = true;
+
+  // Mobile (iOS Safari, mobile Chrome) only unlocks an <audio> element for
+  // programmatic playback if .play() runs inside a user gesture. The entrance
+  // click only plays track 1, so later .play() calls on tracks 2-4 (fired
+  // from setInterval callbacks) get rejected with NotAllowedError. Prime
+  // them here while we're still in the gesture: play muted, then pause.
+  function primeTrack(t) {
+    t.muted = true;
+    const p = t.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => { t.pause(); try { t.currentTime = 0; } catch(e) {} t.muted = false; })
+       .catch(() => { t.muted = false; });
+    }
+  }
+
   // Attach the entrance click handler FIRST and defensively so it always works,
   // even if anything after this line throws.
   if (entrance) {
@@ -1021,6 +1039,7 @@
       entrance.classList.add('hide');
       setTimeout(() => entrance.remove(), 1500);
       if (musicToggle) musicToggle.classList.add('visible');
+      [track2, track3, track4].forEach(t => { try { primeTrack(t); } catch(e) {} });
       try { startMusic(); } catch (err) { console.error('startMusic failed:', err); }
     });
   }
@@ -1081,12 +1100,6 @@
     });
   }
 
-  // Track 4 loops back to 1:33 if it ever reaches the natural end
-  track4.addEventListener('ended', () => {
-    track4.currentTime = TRACK4_START;
-    track4.play().catch(() => {});
-  });
-
   function crossfade() {
     // Phase 1: fade track 1 all the way out, then pause it
     fadeAudio(track1, track1.volume, 0, FADE_MS, () => {
@@ -1121,10 +1134,7 @@
     const seekAndPlay = () => {
       try { track1.currentTime = TRACK1_START; } catch(e) {}
       track1.volume = 1;
-      track1.play().catch(err => {
-        console.error('Audio play failed:', err);
-        alert("Couldn't play song.mp3.\n\nMake sure both song files are in the same folder as this page.");
-      });
+      track1.play().catch(err => console.error('Track 1 play failed:', err));
     };
     if (track1.readyState >= 1) {
       seekAndPlay();
