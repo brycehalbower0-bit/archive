@@ -61,8 +61,11 @@ export async function registerRoutes(
 
   // Serve Mother's Day site (public, no auth required)
   const mothersDayPath = join(process.cwd(), "mothersday");
-  // Redirect /Mom to /Mom/ so relative asset URLs in index.html resolve correctly.
-  app.get("/Mom", (_req, res) => {
+  // Express's default non-strict routing makes app.get("/Mom") match both
+  // "/Mom" AND "/Mom/", so an unconditional redirect creates a loop. Only
+  // redirect the slash-less form; let "/Mom/" fall through to express.static.
+  app.get("/Mom", (req, res, next) => {
+    if (req.path.endsWith("/")) return next();
     res.redirect(301, "/Mom/");
   });
   app.use("/Mom", express.static(mothersDayPath));
