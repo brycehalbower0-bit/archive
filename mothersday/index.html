@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Happy Mother's Day, Mom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Dancing+Script:wght@500;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blush: #f8e1e4;
+    --cream: #fdfaf6;
+    --dusty-rose: #d4a5a5;
+    --rose-deep: #b07480;
+    --sage: #b5c4b1;
+    --burgundy: #8e2c3e;
+    --gold: #c9a876;
+    --ink: #3d2c30;
+    --ink-soft: #6b5560;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Lato', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* Floating petals background */
+  .petals {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .petal {
+    position: absolute;
+    top: -40px;
+    width: 18px;
+    height: 18px;
+    background: radial-gradient(ellipse at center, var(--dusty-rose), var(--blush) 70%, transparent);
+    border-radius: 80% 20% 80% 20%;
+    opacity: 0.55;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    0%   { transform: translateY(-10vh) translateX(0) rotate(0deg);   opacity: 0; }
+    10%  { opacity: 0.55; }
+    100% { transform: translateY(110vh) translateX(80px) rotate(360deg); opacity: 0; }
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 60px 24px;
+    background:
+      radial-gradient(ellipse at top, var(--blush) 0%, transparent 60%),
+      radial-gradient(ellipse at bottom, #f3eae0 0%, transparent 60%),
+      var(--cream);
+    z-index: 1;
+  }
+  .hero .ornament {
+    width: 90px;
+    margin-bottom: 28px;
+    opacity: 0.75;
+  }
+  .hero h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 500;
+    font-style: italic;
+    font-size: clamp(2.8rem, 7vw, 5.5rem);
+    color: var(--burgundy);
+    letter-spacing: 0.5px;
+    line-height: 1.05;
+    margin-bottom: 16px;
+  }
+  .hero h1 .accent {
+    font-family: 'Dancing Script', cursive;
+    font-style: normal;
+    color: var(--rose-deep);
+    font-size: 1.15em;
+    display: inline-block;
+  }
+  .hero .date {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    margin-top: 28px;
+  }
+  .hero .scroll-hint {
+    margin-top: 60px;
+    font-size: 0.8rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    animation: bob 2.5s ease-in-out infinite;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); opacity: 0.6; }
+    50%      { transform: translateY(8px); opacity: 1; }
+  }
+
+  /* Section base */
+  section.block {
+    position: relative;
+    z-index: 1;
+    padding: 100px 24px;
+    max-width: 880px;
+    margin: 0 auto;
+  }
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 500;
+    font-style: italic;
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    color: var(--burgundy);
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .section-sub {
+    text-align: center;
+    color: var(--ink-soft);
+    font-style: italic;
+    font-family: 'Cormorant Garamond', serif;
+    margin-bottom: 50px;
+    font-size: 1.1rem;
+  }
+  .divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 12px auto 40px;
+    gap: 14px;
+    color: var(--gold);
+  }
+  .divider .line {
+    height: 1px;
+    width: 60px;
+    background: var(--gold);
+    opacity: 0.6;
+  }
+
+  /* LETTER */
+  .letter {
+    background: #fff;
+    padding: 56px 48px;
+    border-radius: 4px;
+    box-shadow: 0 30px 80px -30px rgba(142, 44, 62, 0.18);
+    border: 1px solid rgba(201, 168, 118, 0.25);
+    position: relative;
+  }
+  .letter::before, .letter::after {
+    content: "";
+    position: absolute;
+    width: 50px; height: 50px;
+    border: 1px solid var(--gold);
+    opacity: 0.6;
+  }
+  .letter::before { top: 14px; left: 14px; border-right: none; border-bottom: none; }
+  .letter::after  { bottom: 14px; right: 14px; border-left: none; border-top: none; }
+  .letter p {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.25rem;
+    color: var(--ink);
+    margin-bottom: 22px;
+  }
+  .letter p:first-child::first-letter {
+    font-family: 'Dancing Script', cursive;
+    font-size: 3.4rem;
+    color: var(--burgundy);
+    float: left;
+    line-height: 1;
+    padding: 6px 10px 0 0;
+  }
+  .letter .signature {
+    font-family: 'Dancing Script', cursive;
+    font-size: 2rem;
+    color: var(--burgundy);
+    text-align: right;
+    margin-top: 30px;
+  }
+
+  /* PHOTO CAROUSEL */
+  .carousel-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    aspect-ratio: 4 / 5;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px -25px rgba(142, 44, 62, 0.3);
+    background: linear-gradient(135deg, var(--blush), var(--cream));
+  }
+  .carousel-frame {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    border: 12px solid #fff;
+    box-shadow: inset 0 0 0 1px var(--gold);
+  }
+  .slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 1.8s ease;
+    overflow: hidden;
+  }
+  .slide.active { opacity: 1; }
+  .slide-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transform-origin: center center;
+  }
+  /* Ken Burns — transform-origin set inline per image to match the focal point */
+  .slide.active .slide-img.kb-in  { animation: kb-zoom-in  var(--hold-time, 7s) ease-out both; }
+  .slide.active .slide-img.kb-out { animation: kb-zoom-out var(--hold-time, 7s) ease-out both; }
+
+  @keyframes kb-zoom-in  { from { transform: scale(1.00); } to { transform: scale(1.18); } }
+  @keyframes kb-zoom-out { from { transform: scale(1.18); } to { transform: scale(1.00); } }
+  .placeholder-slide {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px;
+    color: var(--rose-deep);
+  }
+  .placeholder-slide svg { width: 70px; opacity: 0.6; margin-bottom: 16px; }
+  .placeholder-slide h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 500;
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+  }
+  .placeholder-slide p { font-size: 0.95rem; opacity: 0.85; }
+
+  .carousel-controls {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 28px;
+  }
+  .btn {
+    font-family: 'Lato', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 14px 28px;
+    background: transparent;
+    color: var(--burgundy);
+    border: 1px solid var(--burgundy);
+    border-radius: 0;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+  .btn:hover {
+    background: var(--burgundy);
+    color: var(--cream);
+    transform: translateY(-2px);
+  }
+  .btn.subtle {
+    border-color: var(--ink-soft);
+    color: var(--ink-soft);
+    font-size: 0.75rem;
+    padding: 10px 20px;
+  }
+  .btn.subtle:hover { background: var(--ink-soft); color: var(--cream); }
+  .dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--dusty-rose);
+    opacity: 0.4;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .dot.active { opacity: 1; transform: scale(1.4); background: var(--burgundy); }
+
+  /* SONGS */
+  .songs-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    margin-top: 20px;
+  }
+  .song-card {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    background: #fff;
+    padding: 22px 26px;
+    border-radius: 4px;
+    border: 1px solid rgba(201, 168, 118, 0.2);
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.4s ease;
+    cursor: pointer;
+    box-shadow: 0 10px 30px -15px rgba(142, 44, 62, 0.12);
+  }
+  .song-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 20px 40px -15px rgba(142, 44, 62, 0.25);
+    border-color: var(--gold);
+  }
+  .song-icon {
+    flex-shrink: 0;
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--blush), var(--dusty-rose));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    transition: transform 0.4s;
+  }
+  .song-card:hover .song-icon { transform: scale(1.1) rotate(8deg); }
+  .song-icon svg { width: 22px; height: 22px; fill: #fff; margin-left: 3px; }
+  .song-info { flex: 1; min-width: 0; }
+  .song-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: var(--burgundy);
+    margin-bottom: 2px;
+  }
+  .song-artist { font-size: 0.85rem; color: var(--ink-soft); margin-bottom: 6px; letter-spacing: 1px; }
+  .song-vibe { font-style: italic; font-family: 'Cormorant Garamond', serif; color: var(--ink); font-size: 1rem; }
+  .song-meta {
+    flex-shrink: 0;
+    text-align: right;
+    font-size: 0.7rem;
+    letter-spacing: 1.5px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+
+  /* THINGS I LOVE */
+  .reveal-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 18px;
+    margin-top: 30px;
+  }
+  .heart-card {
+    background: #fff;
+    padding: 28px 22px;
+    border-radius: 4px;
+    text-align: center;
+    border: 1px solid rgba(201, 168, 118, 0.2);
+    transition: transform 0.5s, box-shadow 0.5s;
+    box-shadow: 0 8px 24px -12px rgba(142, 44, 62, 0.12);
+  }
+  .heart-card:hover {
+    transform: translateY(-6px) rotate(-1deg);
+    box-shadow: 0 20px 40px -15px rgba(142, 44, 62, 0.25);
+  }
+  .heart-card .icon {
+    color: var(--rose-deep);
+    font-size: 1.5rem;
+    margin-bottom: 12px;
+  }
+  .heart-card h4 {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--burgundy);
+    font-size: 1.25rem;
+    margin-bottom: 8px;
+  }
+  .heart-card p { font-size: 0.92rem; color: var(--ink-soft); }
+
+  /* CLOSING */
+  .closing {
+    text-align: center;
+    padding: 100px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+  .closing .quote {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    color: var(--ink);
+    max-width: 640px;
+    margin: 0 auto 30px;
+    line-height: 1.5;
+  }
+  .closing .with-love {
+    font-family: 'Dancing Script', cursive;
+    color: var(--burgundy);
+    font-size: 2.4rem;
+    margin-top: 20px;
+  }
+  .closing .signed-name {
+    font-family: 'Dancing Script', cursive;
+    color: var(--rose-deep);
+    font-size: 2.2rem;
+    margin-top: 6px;
+    letter-spacing: 1px;
+  }
+  .gift-link {
+    display: inline-block;
+    margin: 28px auto 14px;
+    padding: 4px 6px 8px;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: clamp(1.1rem, 3vw, 1.45rem);
+    color: var(--burgundy);
+    text-decoration: none;
+    border-bottom: 1px solid var(--dusty-rose);
+    transition: all 0.35s ease;
+  }
+  .gift-link:hover {
+    color: var(--rose-deep);
+    border-bottom-color: var(--burgundy);
+    transform: translateY(-1px);
+  }
+  .gift-link svg {
+    width: 16px;
+    height: 16px;
+    vertical-align: -3px;
+    margin-right: 8px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+  footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+
+  /* Reveal on scroll */
+  .fade-in {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 1s ease, transform 1s ease;
+  }
+  .fade-in.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* SVG floral SVGs */
+  .floral-divider {
+    display: block;
+    margin: 0 auto 40px;
+    width: 140px;
+    color: var(--rose-deep);
+    opacity: 0.7;
+  }
+
+  /* ==================== RESPONSIVE ==================== */
+
+  /* Tablet & smaller */
+  @media (max-width: 900px) {
+    section.block { padding: 80px 22px; }
+    .carousel-wrap { max-width: 540px; }
+  }
+
+  /* Phones */
+  @media (max-width: 600px) {
+    section.block { padding: 64px 18px; }
+
+    /* Hero */
+    .hero { padding: 40px 18px; }
+    .hero h1 { font-size: clamp(2.2rem, 9vw, 3.6rem); line-height: 1.08; }
+    .hero .ornament { width: 72px; margin-bottom: 22px; }
+    .hero .date { letter-spacing: 3px; }
+    .hero .scroll-hint { margin-top: 44px; letter-spacing: 2px; }
+
+    /* Entrance overlay */
+    .entrance .ornament { width: 78px; margin-bottom: 24px; }
+    .entrance h2 { font-size: clamp(1.7rem, 8vw, 2.6rem); margin-bottom: 10px; }
+    .entrance .for-you { font-size: 1.4rem; margin-bottom: 30px; }
+    .entrance .begin-btn { padding: 14px 28px; font-size: 0.72rem; letter-spacing: 4px; }
+    .entrance:hover .begin-btn { letter-spacing: 5px; }
+    .entrance .note { letter-spacing: 2px; margin-top: 22px; }
+
+    /* Section titles */
+    .section-title { font-size: clamp(1.7rem, 6vw, 2.2rem); }
+    .section-sub { font-size: 1rem; margin-bottom: 36px; }
+
+    /* Letter */
+    .letter { padding: 36px 22px; }
+    .letter p { font-size: 1.1rem; }
+    .letter .signature { font-size: 1.7rem; }
+    .letter::before, .letter::after { width: 36px; height: 36px; }
+
+    /* Carousel — keep it readable, not too tall */
+    .carousel-wrap { aspect-ratio: 4 / 5; max-width: 100%; }
+    .carousel-frame { border-width: 8px; }
+    .dot { width: 10px; height: 10px; }   /* bigger tap target */
+
+    /* Songs */
+    .song-card { flex-wrap: wrap; padding: 18px 20px; gap: 16px; }
+    .song-icon { width: 44px; height: 44px; }
+    .song-title { font-size: 1.2rem; }
+    .song-vibe { font-size: 0.95rem; }
+    .song-meta { width: 100%; text-align: left; padding-left: 60px; font-size: 0.65rem; }
+
+    /* Heart cards */
+    .reveal-grid { gap: 14px; }
+    .heart-card { padding: 22px 18px; }
+    .heart-card h4 { font-size: 1.15rem; }
+    .heart-card p { font-size: 0.9rem; }
+
+    /* Closing */
+    .closing { padding: 70px 18px 60px; }
+    .closing .quote { font-size: clamp(1.2rem, 4.5vw, 1.7rem); }
+    .closing .with-love { font-size: 2rem; }
+    .closing .signed-name { font-size: 1.7rem; }
+
+    /* Music toggle stays out of the way and is easy to tap */
+    .music-toggle { bottom: 16px; right: 16px; width: 44px; height: 44px; }
+  }
+
+  /* Very small phones */
+  @media (max-width: 380px) {
+    section.block { padding: 54px 14px; }
+    .hero { padding: 30px 14px; }
+    .letter { padding: 30px 18px; }
+    .song-card { padding: 16px 16px; }
+    .song-title { font-size: 1.1rem; }
+    .song-meta { padding-left: 0; }
+    .heart-card { padding: 20px 14px; }
+  }
+
+  /* Phone in landscape (low height) — keep hero & entrance fitting on screen */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .hero { min-height: 100vh; padding: 24px 24px; }
+    .hero .ornament { width: 54px; margin-bottom: 12px; }
+    .hero h1 { font-size: clamp(1.8rem, 6vh, 2.6rem); margin-bottom: 8px; }
+    .hero .date { margin-top: 14px; }
+    .hero .scroll-hint { margin-top: 22px; }
+
+    .entrance .ornament { width: 56px; margin-bottom: 14px; }
+    .entrance h2 { font-size: 1.8rem; margin-bottom: 6px; }
+    .entrance .for-you { font-size: 1.2rem; margin-bottom: 18px; }
+    .entrance .begin-btn { padding: 10px 22px; }
+    .entrance .note { margin-top: 16px; }
+
+    .carousel-wrap { aspect-ratio: 16 / 10; max-width: 70vh; }
+  }
+
+  /* Prevent any chance of horizontal scroll from animated children */
+  html, body { max-width: 100%; overflow-x: hidden; }
+
+  /* Entrance overlay */
+  .entrance {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background:
+      radial-gradient(ellipse at top, var(--blush) 0%, transparent 60%),
+      radial-gradient(ellipse at bottom, #f3eae0 0%, transparent 60%),
+      var(--cream);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    cursor: pointer;
+    transition: opacity 1.4s ease;
+  }
+  .entrance.hide {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .entrance .ornament {
+    width: 110px;
+    margin-bottom: 36px;
+    opacity: 0.85;
+    animation: gentle-pulse 3.4s ease-in-out infinite;
+  }
+  @keyframes gentle-pulse {
+    0%, 100% { transform: scale(1);    opacity: 0.8; }
+    50%      { transform: scale(1.06); opacity: 1; }
+  }
+  .entrance h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    color: var(--burgundy);
+    margin-bottom: 14px;
+  }
+  .entrance .for-you {
+    font-family: 'Dancing Script', cursive;
+    font-size: 1.7rem;
+    color: var(--rose-deep);
+    margin-bottom: 40px;
+  }
+  .entrance .begin-btn {
+    display: inline-block;
+    font-family: 'Lato', sans-serif;
+    font-size: 0.78rem;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: var(--burgundy);
+    border: 1px solid var(--burgundy);
+    padding: 16px 38px;
+    transition: all 0.4s;
+  }
+  .entrance:hover .begin-btn {
+    background: var(--burgundy);
+    color: var(--cream);
+    letter-spacing: 7px;
+  }
+  .entrance .note {
+    margin-top: 30px;
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    opacity: 0.55;
+  }
+
+  /* Hidden audio elements — no visual */
+  #bg-audio, #bg-audio2, #bg-audio3, #bg-audio4 { display: none; }
+
+  /* Floating mute toggle */
+  .music-toggle {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--dusty-rose);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10001;
+    box-shadow: 0 8px 24px -8px rgba(142, 44, 62, 0.3);
+    transition: transform 0.3s, opacity 0.3s;
+  }
+  .music-toggle.visible { display: flex; }
+  .music-toggle:hover { transform: scale(1.1); }
+  .music-toggle svg { width: 20px; height: 20px; fill: var(--burgundy); }
+  .music-toggle .icon-muted { display: none; }
+  .music-toggle.muted .icon-on    { display: none; }
+  .music-toggle.muted .icon-muted { display: block; }
+  .music-toggle.muted { background: rgba(255,255,255,0.7); }
+
+</style>
+</head>
+<body>
+
+<!-- Entrance overlay — must click to enter (browser autoplay policy + nicer reveal) -->
+<div class="entrance" id="entrance">
+  <svg class="ornament" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#b07480" stroke-width="1.2" fill="none">
+      <path d="M50 20 Q35 35 50 50 Q65 35 50 20 Z" fill="#f8e1e4"/>
+      <path d="M50 50 Q35 65 50 80 Q65 65 50 50 Z" fill="#f8e1e4"/>
+      <path d="M20 50 Q35 35 50 50 Q35 65 20 50 Z" fill="#f8e1e4"/>
+      <path d="M50 50 Q65 35 80 50 Q65 65 50 50 Z" fill="#f8e1e4"/>
+      <circle cx="50" cy="50" r="6" fill="#c9a876"/>
+    </g>
+  </svg>
+  <h2>For You, Mom</h2>
+  <div class="for-you">a little something</div>
+  <div class="begin-btn">Press to Begin</div>
+  <div class="note">turn your sound on</div>
+</div>
+
+<!-- Background music: Man at the Garden → Hey Mama → Dear Mama → Count Me Out -->
+<audio id="bg-audio"  src="song.mp3"  preload="auto"></audio>
+<audio id="bg-audio2" src="song2.mp3" preload="auto"></audio>
+<audio id="bg-audio3" src="song3.mp3" preload="auto"></audio>
+<audio id="bg-audio4" src="song4.mp3" preload="auto"></audio>
+
+<!-- Floating mute toggle (appears after entry) -->
+<div class="music-toggle" id="music-toggle" title="Mute / unmute music">
+  <svg class="icon-on" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+  <svg class="icon-muted" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+</div>
+
+<div class="petals" id="petals"></div>
+
+<!-- HERO -->
+<section class="hero">
+  <svg class="ornament" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#b07480" stroke-width="1.2" fill="none">
+      <path d="M50 20 Q35 35 50 50 Q65 35 50 20 Z" fill="#f8e1e4"/>
+      <path d="M50 50 Q35 65 50 80 Q65 65 50 50 Z" fill="#f8e1e4"/>
+      <path d="M20 50 Q35 35 50 50 Q35 65 20 50 Z" fill="#f8e1e4"/>
+      <path d="M50 50 Q65 35 80 50 Q65 65 50 50 Z" fill="#f8e1e4"/>
+      <circle cx="50" cy="50" r="6" fill="#c9a876"/>
+    </g>
+  </svg>
+  <h1>Happy Mother's Day,<br/><span class="accent">Mom</span></h1>
+  <div class="date">May 10, 2026</div>
+  <div class="scroll-hint">scroll for you ↓</div>
+</section>
+
+<!-- LETTER -->
+<section class="block fade-in">
+  <h2 class="section-title">A Letter</h2>
+  <div class="divider"><span class="line"></span>♡<span class="line"></span></div>
+  <div class="letter">
+    <p>Mom — I know it wasn't easy. I know you were fighting your own battles while still trying to show up for me, and I get that now in a way I couldn't when I was a kid. You told me you loved me a thousand times. You told me you were proud of me even when I didn't believe I'd earned it. You made sure I had what I needed for school. You trusted me to figure out who I was on my own, and that meant more than you'll ever know.</p>
+    <p>You raised us while carrying things we didn't even know you were carrying. You didn't have to be perfect — you just had to keep showing up, and you did. The plates of food at midnight. The version of yourself you put on hold so we could have what we did. The quiet things you'll never take credit for. Most of what's good in me started with you. You did better than you think you did.</p>
+    <p>I love you. I'm proud of you too. Today, and always.</p>
+    <div class="signature">— Your son</div>
+  </div>
+</section>
+
+<!-- PHOTOS -->
+<section class="block fade-in">
+  <h2 class="section-title">Us</h2>
+  <p class="section-sub">a few moments worth holding onto</p>
+
+  <div class="carousel-wrap" id="carousel">
+    <div class="carousel-frame"></div>
+    <div class="slide active placeholder-slide" id="placeholder">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+        <rect x="3" y="5" width="18" height="14" rx="2"/>
+        <circle cx="8.5" cy="10.5" r="1.5"/>
+        <path d="m21 15-5-5L5 21"/>
+      </svg>
+      <h3>Photos loading…</h3>
+    </div>
+  </div>
+
+  <div class="dots" id="dots"></div>
+</section>
+
+<!-- SONGS -->
+<section class="block fade-in">
+  <h2 class="section-title">The Songs Playing</h2>
+  <p class="section-sub">in order — tap any one to find it</p>
+  <svg class="floral-divider" viewBox="0 0 140 30" fill="currentColor">
+    <circle cx="70" cy="15" r="4"/>
+    <circle cx="62" cy="15" r="2.5" opacity="0.7"/>
+    <circle cx="78" cy="15" r="2.5" opacity="0.7"/>
+    <circle cx="55" cy="15" r="1.5" opacity="0.5"/>
+    <circle cx="85" cy="15" r="1.5" opacity="0.5"/>
+    <line x1="0"  y1="15" x2="48" y2="15" stroke="currentColor" stroke-width="0.5" opacity="0.4"/>
+    <line x1="92" y1="15" x2="140" y2="15" stroke="currentColor" stroke-width="0.5" opacity="0.4"/>
+  </svg>
+
+  <div class="songs-grid">
+
+    <a class="song-card" target="_blank" rel="noopener"
+       href="https://www.youtube.com/results?search_query=Kendrick+Lamar+Man+at+the+Garden">
+      <div class="song-icon">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <div class="song-info">
+        <div class="song-title">Man at the Garden</div>
+        <div class="song-artist">KENDRICK LAMAR</div>
+      </div>
+      <div class="song-meta">first<br/>find it →</div>
+    </a>
+
+    <a class="song-card" target="_blank" rel="noopener"
+       href="https://www.youtube.com/results?search_query=Kanye+West+Hey+Mama">
+      <div class="song-icon">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <div class="song-info">
+        <div class="song-title">Hey Mama</div>
+        <div class="song-artist">KANYE WEST</div>
+      </div>
+      <div class="song-meta">second<br/>find it →</div>
+    </a>
+
+    <a class="song-card" target="_blank" rel="noopener"
+       href="https://www.youtube.com/results?search_query=2Pac+Dear+Mama">
+      <div class="song-icon">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <div class="song-info">
+        <div class="song-title">Dear Mama</div>
+        <div class="song-artist">2PAC</div>
+      </div>
+      <div class="song-meta">third<br/>find it →</div>
+    </a>
+
+    <a class="song-card" target="_blank" rel="noopener"
+       href="https://www.youtube.com/results?search_query=Kendrick+Lamar+Count+Me+Out">
+      <div class="song-icon">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <div class="song-info">
+        <div class="song-title">Count Me Out</div>
+        <div class="song-artist">KENDRICK LAMAR</div>
+      </div>
+      <div class="song-meta">fourth<br/>find it →</div>
+    </a>
+
+  </div>
+</section>
+
+<!-- THINGS I LOVE -->
+<section class="block fade-in">
+  <h2 class="section-title">A Few Things I Love About You</h2>
+  <div class="divider"><span class="line"></span>♡<span class="line"></span></div>
+  <div class="reveal-grid">
+    <div class="heart-card">
+      <div class="icon">♡</div>
+      <h4>Your Words</h4>
+      <p>"I love you." "I'm proud of you." You said both — long before I'd done anything to earn either one.</p>
+    </div>
+    <div class="heart-card">
+      <div class="icon">☼</div>
+      <h4>Quiet Sacrifice</h4>
+      <p>You did the work and never pointed to it. We're still figuring out how much you carried alone.</p>
+    </div>
+    <div class="heart-card">
+      <div class="icon">✦</div>
+      <h4>The Trust</h4>
+      <p>You let me make my own calls before I knew what I was doing. That trust shaped me more than any rule could have.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CLOSING -->
+<section class="closing fade-in">
+  <p class="quote">"Whatever I am — wherever I get to — there is a quiet line back to you."</p>
+  <div class="with-love">with all my love</div>
+
+  <a class="gift-link" href="https://www.amazon.com/g/2XX6LMWYZ4PHAM?t=SvL&amp;asin=B0GXLQN72R" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24">
+      <polyline points="20 12 20 22 4 22 4 12"/>
+      <rect x="2" y="7" width="20" height="5"/>
+      <line x1="12" y1="22" x2="12" y2="7"/>
+      <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/>
+      <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>
+    </svg>
+    "there's a little something else for you"
+  </a>
+
+  <div class="signed-name">— Bryce H</div>
+</section>
+
+<footer>made with love · mother's day 2026</footer>
+
+<script>
+  // ---------- Floating petals ----------
+  (function makePetals() {
+    const wrap = document.getElementById('petals');
+    const N = 18;
+    for (let i = 0; i < N; i++) {
+      const p = document.createElement('div');
+      p.className = 'petal';
+      const left = Math.random() * 100;
+      const dur  = 12 + Math.random() * 14;
+      const delay = Math.random() * -20;
+      const size = 10 + Math.random() * 18;
+      p.style.left = left + 'vw';
+      p.style.width = size + 'px';
+      p.style.height = size + 'px';
+      p.style.animationDuration = dur + 's';
+      p.style.animationDelay = delay + 's';
+      wrap.appendChild(p);
+    }
+  })();
+
+  // ---------- Fade in on scroll ----------
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('.fade-in').forEach(el => io.observe(el));
+
+  // ---------- Photo carousel ----------
+  const carousel = document.getElementById('carousel');
+  const placeholder = document.getElementById('placeholder');
+  const dotsWrap = document.getElementById('dots');
+
+  let photos = [];
+  let current = 0;
+  let timer = null;
+  const HOLD_SECONDS = 6;
+
+  // Curated photos with per-image focal points (focusX/Y as %) and zoom direction.
+  // 'in' = camera pushes toward the focus; 'out' = camera pulls back from the focus.
+  const PRESET_PHOTOS = [
+    { src: 'photos/IMG_3774.jpg', focusX: 50, focusY: 38, zoom: 'in'  }, // three kids on the couch
+    { src: 'photos/IMG_3775.jpg', focusX: 40, focusY: 28, zoom: 'out' }, // family at the overlook
+    { src: 'photos/IMG_3776.jpg', focusX: 28, focusY: 33, zoom: 'in'  }, // mom + sister + grandma
+    { src: 'photos/IMG_3777.jpg', focusX: 30, focusY: 33, zoom: 'out' }, // backseat driving moment
+    { src: 'photos/IMG_3778.jpg', focusX: 40, focusY: 38, zoom: 'in'  }, // orange-shirt portrait
+    { src: 'photos/IMG_3779.jpg', focusX: 50, focusY: 30, zoom: 'out' }, // little man in the white suit
+    { src: 'photos/IMG_3781.jpg', focusX: 57, focusY: 20, zoom: 'in'  }, // mom + son on the bench
+    { src: 'photos/IMG_3782.jpg', focusX: 57, focusY: 30, zoom: 'out' }, // graduation with mom
+    { src: 'photos/IMG_3783.jpg', focusX: 40, focusY: 47, zoom: 'in'  }, // hat-and-glasses selfie
+  ];
+
+  function render() {
+    carousel.querySelectorAll('.slide:not(#placeholder)').forEach(s => s.remove());
+    dotsWrap.innerHTML = '';
+
+    if (photos.length === 0) {
+      placeholder.style.display = 'flex';
+      placeholder.classList.add('active');
+      return;
+    }
+    placeholder.style.display = 'none';
+    placeholder.classList.remove('active');
+
+    photos.forEach((p, i) => {
+      const slide = document.createElement('div');
+      slide.className = 'slide' + (i === current ? ' active' : '');
+      const img = document.createElement('img');
+      img.className = 'slide-img kb-' + (p.zoom || 'in');
+      img.style.transformOrigin = (p.focusX ?? 50) + '% ' + (p.focusY ?? 50) + '%';
+      img.src = p.src;
+      img.alt = '';
+      slide.appendChild(img);
+      carousel.appendChild(slide);
+
+      const dot = document.createElement('span');
+      dot.className = 'dot' + (i === current ? ' active' : '');
+      dot.addEventListener('click', () => { current = i; updateActive(); resetTimer(); });
+      dotsWrap.appendChild(dot);
+    });
+  }
+  function updateActive() {
+    const slides = carousel.querySelectorAll('.slide:not(#placeholder)');
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    // Restart Ken Burns animation on the now-active slide
+    const active = slides[current];
+    if (active) {
+      const img = active.querySelector('.slide-img');
+      if (img) {
+        img.style.animation = 'none';
+        void img.offsetWidth;        // force reflow
+        img.style.animation = '';
+      }
+    }
+    dotsWrap.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === current));
+  }
+  function next() {
+    if (photos.length < 2) return;
+    current = (current + 1) % photos.length;
+    updateActive();
+  }
+  function prev() {
+    if (photos.length < 2) return;
+    current = (current - 1 + photos.length) % photos.length;
+    updateActive();
+  }
+
+  function resetTimer() {
+    if (timer) clearInterval(timer);
+    if (photos.length > 1) timer = setInterval(next, HOLD_SECONDS * 1000);
+  }
+
+  document.documentElement.style.setProperty('--hold-time', HOLD_SECONDS + 's');
+
+  photos = PRESET_PHOTOS.slice();
+  render();
+  resetTimer();
+
+  // ---------- Entrance overlay + background music ----------
+  // Track 1: Man at the Garden — 2:37, fades out at 2:42.75
+  // Track 2: Hey Mama          — 0:30, fades out and stops at 1:55
+  // Track 3: Dear Mama         — 1:09, fades out and stops at 2:32
+  // Track 4: Count Me Out      — 1:33, fades in after Dear Mama, plays through (loops back to 1:33)
+  const TRACK1_START = 157;    // 2:37
+  const TRACK1_FADE  = 162.75; // 2:42.75 — Kendrick fade-out begins
+  const TRACK2_START = 30;     // 0:30
+  const TRACK2_END   = 115;    // 1:55 — Hey Mama fade-out finishes
+  const TRACK3_START = 69;     // 1:09 — Dear Mama starts
+  const TRACK3_END   = 152;    // 2:32 — Dear Mama fade-out finishes
+  const TRACK4_START = 93;     // 1:33 — Count Me Out starts
+  const FADE_MS      = 2500;   // fade-in duration
+  const FADEOUT_MS   = 2500;   // fade-out duration
+
+  const entrance    = document.getElementById('entrance');
+  const musicToggle = document.getElementById('music-toggle');
+  const track1 = document.getElementById('bg-audio');
+  const track2 = document.getElementById('bg-audio2');
+  const track3 = document.getElementById('bg-audio3');
+  const track4 = document.getElementById('bg-audio4');
+
+  let isMuted = false;
+  let crossfaded = false;
+  let fadingOut = false;
+  let fadingOut3 = false;
+  let fadeTimer = null;
+
+  // Attach the entrance click handler FIRST and defensively so it always works,
+  // even if anything after this line throws.
+  if (entrance) {
+    entrance.addEventListener('click', () => {
+      entrance.classList.add('hide');
+      setTimeout(() => entrance.remove(), 1500);
+      if (musicToggle) musicToggle.classList.add('visible');
+      try { startMusic(); } catch (err) { console.error('startMusic failed:', err); }
+    });
+  }
+  if (musicToggle) {
+    musicToggle.addEventListener('click', () => {
+      isMuted = !isMuted;
+      [track1, track2, track3, track4].forEach(t => { if (t) t.muted = isMuted; });
+      musicToggle.classList.toggle('muted', isMuted);
+      musicToggle.title = isMuted ? 'Unmute music' : 'Mute music';
+    });
+  }
+
+  // Trigger the crossfade when track 1 reaches 2:45
+  track1.addEventListener('timeupdate', () => {
+    if (!crossfaded && track1.currentTime >= TRACK1_FADE) {
+      crossfaded = true;
+      crossfade();
+    }
+  });
+
+  // Trigger the fade-out when track 2 nears 1:55
+  track2.addEventListener('timeupdate', () => {
+    if (!fadingOut && track2.currentTime >= TRACK2_END - FADEOUT_MS / 1000) {
+      fadingOut = true;
+      fadeOutTrack2();
+    }
+  });
+
+  function fadeOutTrack2() {
+    fadeAudio(track2, track2.volume, 0, FADEOUT_MS, () => {
+      track2.pause();
+      // Chain into track 3 (Dear Mama) starting at 1:09
+      try { track3.currentTime = TRACK3_START; } catch(e) {}
+      track3.volume = 0;
+      track3.muted = isMuted;
+      track3.play().catch(err => console.error('Track 3 play failed:', err));
+      fadeAudio(track3, 0, 1, FADE_MS);
+    });
+  }
+
+  // Trigger Dear Mama fade-out when it nears 2:34
+  track3.addEventListener('timeupdate', () => {
+    if (!fadingOut3 && track3.currentTime >= TRACK3_END - FADEOUT_MS / 1000) {
+      fadingOut3 = true;
+      fadeOutTrack3();
+    }
+  });
+
+  function fadeOutTrack3() {
+    fadeAudio(track3, track3.volume, 0, FADEOUT_MS, () => {
+      track3.pause();
+      // Chain into track 4 (Count Me Out) starting at 1:33
+      try { track4.currentTime = TRACK4_START; } catch(e) {}
+      track4.volume = 0;
+      track4.muted = isMuted;
+      track4.play().catch(err => console.error('Track 4 play failed:', err));
+      fadeAudio(track4, 0, 1, FADE_MS);
+    });
+  }
+
+  // Track 4 loops back to 1:33 if it ever reaches the natural end
+  track4.addEventListener('ended', () => {
+    track4.currentTime = TRACK4_START;
+    track4.play().catch(() => {});
+  });
+
+  function crossfade() {
+    // Phase 1: fade track 1 all the way out, then pause it
+    fadeAudio(track1, track1.volume, 0, FADE_MS, () => {
+      track1.pause();
+      // Phase 2: start track 2 at 0:30 silent, then fade it in
+      try { track2.currentTime = TRACK2_START; } catch(e) {}
+      track2.volume = 0;
+      track2.muted = isMuted;
+      track2.play().catch(err => console.error('Track 2 play failed:', err));
+      fadeAudio(track2, 0, 1, FADE_MS);
+    });
+  }
+
+  function fadeAudio(el, from, to, durationMs, onComplete) {
+    const steps = 40;
+    const stepMs = durationMs / steps;
+    let i = 0;
+    if (fadeTimer) clearInterval(fadeTimer);
+    fadeTimer = setInterval(() => {
+      i++;
+      const t = i / steps;
+      el.volume = Math.max(0, Math.min(1, from + (to - from) * t));
+      if (i >= steps) {
+        clearInterval(fadeTimer);
+        el.volume = to;
+        if (onComplete) onComplete();
+      }
+    }, stepMs);
+  }
+
+  function startMusic() {
+    const seekAndPlay = () => {
+      try { track1.currentTime = TRACK1_START; } catch(e) {}
+      track1.volume = 1;
+      track1.play().catch(err => {
+        console.error('Audio play failed:', err);
+        alert("Couldn't play song.mp3.\n\nMake sure both song files are in the same folder as this page.");
+      });
+    };
+    if (track1.readyState >= 1) {
+      seekAndPlay();
+    } else {
+      track1.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+    }
+  }
+
+</script>
+
+</body>
+</html>

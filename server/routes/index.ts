@@ -59,6 +59,14 @@ export async function registerRoutes(
     res.sendFile(join(publicPath, "privacy.html"));
   });
 
+  // Serve Mother's Day site (public, no auth required)
+  const mothersDayPath = join(process.cwd(), "mothersday");
+  // Redirect /Mom to /Mom/ so relative asset URLs in index.html resolve correctly.
+  app.get("/Mom", (_req, res) => {
+    res.redirect(301, "/Mom/");
+  });
+  app.use("/Mom", express.static(mothersDayPath));
+
   logger.info("[STORAGE] File-based storage initialized with role-based access control");
 
   return httpServer;
