@@ -1024,11 +1024,16 @@
   // from setInterval callbacks) get rejected with NotAllowedError. Prime
   // them here while we're still in the gesture: play muted, then pause.
   function primeTrack(t) {
+    // Both volume=0 and muted=true: muted alone occasionally leaks a blip on
+    // a fresh element before the flag flushes; volume=0 covers that on
+    // Android. Leave them set — crossfade/fadeOut explicitly reset volume
+    // and muted on each track before play(), so no restoration needed here.
+    t.volume = 0;
     t.muted = true;
     const p = t.play();
     if (p && typeof p.then === 'function') {
-      p.then(() => { t.pause(); try { t.currentTime = 0; } catch(e) {} t.muted = false; })
-       .catch(() => { t.muted = false; });
+      p.then(() => { try { t.pause(); t.currentTime = 0; } catch(e) {} })
+       .catch(() => {});
     }
   }
 
