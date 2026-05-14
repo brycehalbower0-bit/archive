@@ -149,7 +149,7 @@
 
 <section><div class="section-inner">
   <p class="section-label">Recent Work</p>
-  <div class="teaser-grid" id="teaser-grid"></div>
+  <div class="teaser-grid" id="teaser-grid"><!--SSR:TEASER--></div>
   <a href="#gallery" class="see-all">See All Work</a>
 </div></section>
 
@@ -160,10 +160,10 @@
     <button class="gallery-tab active" onclick="switchGallery('available')">Available</button>
     <button class="gallery-tab" onclick="switchGallery('sold')">Sold / Archive</button>
   </div>
-  <div class="filter-row" id="filter-row"></div>
-  <div id="gallery-status" class="gallery-status">Loading paintings…</div>
-  <div id="gallery-available" class="gallery-grid"></div>
-  <div id="gallery-sold" class="gallery-grid gallery-section-hidden"></div>
+  <div class="filter-row" id="filter-row"><!--SSR:FILTERS--></div>
+  <!--SSR:STATUS-->
+  <div id="gallery-available" class="gallery-grid"><!--SSR:AVAILABLE--></div>
+  <div id="gallery-sold" class="gallery-grid gallery-section-hidden"><!--SSR:SOLD--></div>
 </div></section>
 
 <section id="bio"><div class="section-inner"><p class="section-label">About</p><h2 class="section-title">Meet the Artist</h2><div class="bio-layout"><div class="bio-photo"><img src="/susangrant/bio.jpg" alt="Susan Grant" loading="lazy"></div><div class="bio-text">
@@ -181,7 +181,6 @@
 <div class="lightbox" id="lightbox"><button class="lightbox-close" onclick="closeLightbox()">&times;</button><div class="lightbox-img" id="lb-img"></div><div class="lightbox-info"><h3 id="lb-title"></h3><p id="lb-detail"></p><div id="lb-actions"></div></div></div>
 
 <script>
-// ---------- Static handlers (preserved) ----------
 const hamburger = document.getElementById('hamburger');
 const mobileMenu = document.getElementById('mobileMenu');
 hamburger.addEventListener('click', () => { hamburger.classList.toggle('open'); mobileMenu.classList.toggle('open'); });
@@ -276,134 +275,6 @@ document.getElementById('lightbox').addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeLightbox();
 });
-
-// ---------- Catalog rendering (new) ----------
-async function loadCatalog() {
-  const status = document.getElementById('gallery-status');
-  const teaserEl = document.getElementById('teaser-grid');
-  const filterRow = document.getElementById('filter-row');
-  const availableEl = document.getElementById('gallery-available');
-  const soldEl = document.getElementById('gallery-sold');
-
-  try {
-    const res = await fetch('/api/susangrant/catalog', { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const payload = await res.json();
-    const items = Array.isArray(payload.items) ? payload.items : [];
-    const categories = Array.isArray(payload.categories) ? payload.categories : [];
-
-    if (items.length === 0) {
-      status.textContent = 'New paintings coming soon.';
-      return;
-    }
-
-    status.style.display = 'none';
-
-    const available = items.filter(i => i.available);
-    const sold = items.filter(i => !i.available);
-
-    // Teaser: first 3 available items
-    available.slice(0, 3).forEach(item => teaserEl.appendChild(buildTeaserCard(item)));
-
-    // Gallery
-    available.forEach(item => availableEl.appendChild(buildGalleryCard(item, false)));
-    sold.forEach(item => soldEl.appendChild(buildGalleryCard(item, true)));
-
-    // Filter buttons — derived from data, so empty categories don't render
-    filterRow.appendChild(buildFilterButton('all', 'All', true));
-    categories.forEach(cat => filterRow.appendChild(buildFilterButton(cat, cat, false)));
-  } catch (err) {
-    console.error('Catalog load failed:', err);
-    status.textContent = "Couldn't load the gallery — refresh to try again.";
-  }
-}
-
-function buildTeaserCard(item) {
-  const card = document.createElement('div');
-  card.className = 'teaser-card';
-
-  const imgWrap = document.createElement('div');
-  imgWrap.className = 'card-img';
-  if (item.imageUrl) {
-    const img = document.createElement('img');
-    img.src = item.imageUrl;
-    img.alt = item.title;
-    img.loading = 'lazy';
-    imgWrap.appendChild(img);
-  }
-  card.appendChild(imgWrap);
-
-  const info = document.createElement('div');
-  info.className = 'card-info';
-
-  const title = document.createElement('div');
-  title.className = 'card-title';
-  title.textContent = item.title;
-  info.appendChild(title);
-
-  if (item.description) {
-    const detail = document.createElement('div');
-    detail.className = 'card-detail';
-    detail.textContent = item.description;
-    info.appendChild(detail);
-  }
-
-  const price = document.createElement('div');
-  price.className = 'card-price';
-  price.textContent = item.formattedPrice;
-  info.appendChild(price);
-
-  card.appendChild(info);
-  return card;
-}
-
-function buildGalleryCard(item, sold) {
-  const card = document.createElement('div');
-  card.className = 'gallery-card' + (sold ? ' sold' : '');
-  if (item.category) card.dataset.cat = item.category;
-
-  if (!sold) {
-    card.addEventListener('click', () => openLightbox(card));
-  }
-
-  const imgWrap = document.createElement('div');
-  imgWrap.className = 'g-img';
-  if (item.imageUrl) {
-    const img = document.createElement('img');
-    img.src = item.imageUrl;
-    img.alt = item.title;
-    img.loading = 'lazy';
-    imgWrap.appendChild(img);
-  }
-  card.appendChild(imgWrap);
-
-  const title = document.createElement('div');
-  title.className = 'g-title';
-  title.textContent = item.title;
-  card.appendChild(title);
-
-  const size = document.createElement('div');
-  size.className = 'g-size';
-  size.textContent = item.description || '';
-  card.appendChild(size);
-
-  const price = document.createElement('div');
-  price.className = 'g-price';
-  price.textContent = sold ? 'Sold' : item.formattedPrice;
-  card.appendChild(price);
-
-  return card;
-}
-
-function buildFilterButton(cat, label, active) {
-  const btn = document.createElement('button');
-  btn.className = 'filter-btn' + (active ? ' active' : '');
-  btn.textContent = label;
-  btn.addEventListener('click', () => filterGallery(cat, btn));
-  return btn;
-}
-
-loadCatalog();
 </script>
 </body>
 </html>

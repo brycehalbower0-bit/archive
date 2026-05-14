@@ -63,6 +63,15 @@ const envSchema = z
     SQUARE_ACCESS_TOKEN: optionalString,
     SQUARE_LOCATION_ID: optionalString,
 
+    // Susan Grant dashboard admin password. Triggers the dashboard auth flow
+    // off the public site's copyright click. Min 12 chars so it isn't trivially
+    // brute-forceable in combination with the login rate-limit.
+    SUSANGRANT_DASHPASS: z
+      .string()
+      .trim()
+      .min(12, "SUSANGRANT_DASHPASS must be at least 12 characters")
+      .optional(),
+
     ALLOWED_ORIGINS: optionalString,
 
     PORT: z
