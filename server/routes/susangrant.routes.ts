@@ -13,6 +13,7 @@ import { rateLimit } from "../rateLimit";
  *
  * Public:
  *   GET /api/susangrant/catalog        JSON catalog (cached)
+ *   POST /api/susangrant/checkout      create a Square-hosted checkout link
  *   GET /susangrant                    SSR'd gallery HTML
  *   GET /susangrant/bio.jpg            bio photo (uploaded /data version wins, falls back to bundled)
  *
@@ -20,11 +21,11 @@ import { rateLimit } from "../rateLimit";
  *   POST /api/susangrant/admin/login   rate-limited password login
  *   POST /api/susangrant/admin/logout  destroys session
  *   GET  /api/susangrant/admin/me      auth status
- *   GET  /api/susangrant/admin/bio     read bio paragraphs
- *   PUT  /api/susangrant/admin/bio     overwrite bio paragraphs
+ *   GET  /api/susangrant/admin/bio     read artist statement and bio paragraphs
+ *   PUT  /api/susangrant/admin/bio     overwrite artist statement and bio paragraphs
  *   POST /api/susangrant/admin/bio/image  multipart upload, single image
- *   PUT  /api/susangrant/admin/items/:id  edit title / description / price; writes back to Square Catalog
- *   GET  /susangrant/dashboard         the dashboard page (auth checked client-side)
+ *   PUT  /api/susangrant/admin/items/:id  edit title / description / price plus local availability/category metadata
+ *   GET  /susangrant/dashboard         the dashboard page (server-side admin session required)
  */
 
 declare module "express-session" {
@@ -41,9 +42,26 @@ interface NormalizedItem {
   description: string | null;
   formattedPrice: string;
   priceCents: number;
+  variationId: string | null;
   imageUrl: string | null;
   category: string | null;
   available: boolean;
+  onHand: number | null;
+  printsAvailable: boolean;
+  updatedAt: string | null;
+}
+
+interface CatalogItemMeta {
+  category?: string | null;
+  available?: boolean;
+  onHand?: number | null;
+  printsAvailable?: boolean;
+  updatedAt?: string;
+}
+
+interface CatalogMeta {
+  categories: string[];
+  items: Record<string, CatalogItemMeta>;
 }
 
 interface CatalogResponse {
@@ -133,6 +151,8 @@ async function fetchCatalog(): Promise<CatalogResponse> {
     }
   }
 
+  const meta = await readCatalogMeta();
+
   const normalized: NormalizedItem[] = items
     .filter((obj) => obj.type === "ITEM" && obj.itemData)
     .map((obj) => {
@@ -151,11 +171,13 @@ async function fetchCatalog(): Promise<CatalogResponse> {
         ? categoriesById.get(firstCategoryId)
         : undefined;
 
-      const variationId = data.variations?.[0]?.id;
+      const variationId = data.variations?.[0]?.id ?? null;
       const stockCount = variationId
         ? inventoryByVariation.get(variationId)
         : undefined;
-      const available = stockCount === undefined ? true : stockCount > 0;
+      const itemMeta = meta.items[obj.id] ?? {};
+      const onHand = itemMeta.onHand ?? stockCount ?? null;
+      const available = itemMeta.available ?? (onHand === null ? true : onHand > 0);
 
       return {
         id: obj.id,
@@ -163,14 +185,22 @@ async function fetchCatalog(): Promise<CatalogResponse> {
         description: data.description ?? null,
         formattedPrice: formatPrice(priceCents),
         priceCents,
+        variationId,
         imageUrl,
-        category: categoryName ?? null,
+        category: itemMeta.category ?? categoryName ?? null,
         available,
+        onHand,
+        printsAvailable: itemMeta.printsAvailable ?? false,
+        updatedAt: itemMeta.updatedAt ?? null,
       };
     });
 
   const categories = Array.from(
-    new Set(normalized.map((i) => i.category).filter((c): c is string => Boolean(c)))
+    new Set([
+      ...DEFAULT_CATEGORIES,
+      ...meta.categories,
+      ...normalized.map((i) => i.category).filter((c): c is string => Boolean(c)),
+    ])
   ).sort();
 
   const payload: CatalogResponse = { items: normalized, categories };
@@ -184,9 +214,16 @@ async function fetchCatalog(): Promise<CatalogResponse> {
 
 const SUSANGRANT_DATA_DIR = path.join(DATA_DIR, "susangrant");
 const BIO_CONTENT_PATH = path.join(SUSANGRANT_DATA_DIR, "content.json");
+const CATALOG_META_PATH = path.join(SUSANGRANT_DATA_DIR, "catalog-meta.json");
 const BIO_IMAGE_EXTS = ["jpg", "jpeg", "png", "webp"] as const;
+const DEFAULT_CATEGORIES = ["Lakes and Rivers", "Forests", "Golf Courses", "Trains"];
 
 // Defaults are the original copy that shipped in susangrant.html.
+const DEFAULT_ARTIST_STATEMENT = [
+  "My joy is painting local landscapes that are familiar to me through mountain biking, kayaking, hiking, and cross-country skiing. These outdoor activities reflect the Upper Peninsula's independent culture and rugged natural habitats.",
+  "My goal as an artist is to capture for you the mood and music of nature before it disappears.",
+];
+
 const DEFAULT_BIO_PARAGRAPHS = [
   "My career began as a professional dancer. Now, I enjoy watching my paintbrush dance across a landscape canvas reflecting the music of rustling wind through fall trees, rushing water down a rock-strewn stream, echoing vistas over Lake Superior, and cracking twigs in a snow-covered forest.",
   "As a dancer, I traveled around the world with the opportunity to visit museums, explore the world of art, study masterworks, interact with local artists, and collect museum books.",
@@ -195,23 +232,69 @@ const DEFAULT_BIO_PARAGRAPHS = [
   "My goal as an artist is to capture for you the mood and music of nature before it disappears.",
 ];
 
-async function readBio(): Promise<{ paragraphs: string[] }> {
+interface SusanGrantContent {
+  artistStatement: string[];
+  paragraphs: string[];
+}
+
+function normalizeParagraphs(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.map((p) => (typeof p === "string" ? p.trim() : "")).filter(Boolean)
+    : [];
+}
+
+async function readBio(): Promise<SusanGrantContent> {
   try {
     const text = await fs.readFile(BIO_CONTENT_PATH, "utf-8");
     const parsed = JSON.parse(text);
-    if (Array.isArray(parsed?.paragraphs)) {
-      const paragraphs = parsed.paragraphs.filter((p: unknown): p is string => typeof p === "string");
-      if (paragraphs.length > 0) return { paragraphs };
-    }
+    const paragraphs = normalizeParagraphs(parsed?.paragraphs);
+    const artistStatement = normalizeParagraphs(parsed?.artistStatement);
+    return {
+      artistStatement: artistStatement.length > 0 ? artistStatement : DEFAULT_ARTIST_STATEMENT,
+      paragraphs: paragraphs.length > 0 ? paragraphs : DEFAULT_BIO_PARAGRAPHS,
+    };
   } catch {
     // No content.json yet — use defaults.
   }
-  return { paragraphs: DEFAULT_BIO_PARAGRAPHS };
+  return { artistStatement: DEFAULT_ARTIST_STATEMENT, paragraphs: DEFAULT_BIO_PARAGRAPHS };
 }
 
-async function writeBio(content: { paragraphs: string[] }): Promise<void> {
+async function writeBio(content: SusanGrantContent): Promise<void> {
   await fs.mkdir(SUSANGRANT_DATA_DIR, { recursive: true });
   await fs.writeFile(BIO_CONTENT_PATH, JSON.stringify(content, null, 2), "utf-8");
+}
+
+async function readCatalogMeta(): Promise<CatalogMeta> {
+  try {
+    const text = await fs.readFile(CATALOG_META_PATH, "utf-8");
+    const parsed = JSON.parse(text);
+    const categories = Array.isArray(parsed?.categories)
+      ? parsed.categories.filter((c: unknown): c is string => typeof c === "string" && c.trim().length > 0)
+      : [];
+    const items: Record<string, CatalogItemMeta> = {};
+    if (parsed?.items && typeof parsed.items === "object") {
+      for (const [id, meta] of Object.entries(parsed.items as Record<string, unknown>)) {
+        if (!meta || typeof meta !== "object") continue;
+        const src = meta as Record<string, unknown>;
+        items[id] = {
+          category: typeof src.category === "string" ? src.category : src.category === null ? null : undefined,
+          available: typeof src.available === "boolean" ? src.available : undefined,
+          onHand: typeof src.onHand === "number" && Number.isInteger(src.onHand) && src.onHand >= 0 ? src.onHand : src.onHand === null ? null : undefined,
+          printsAvailable: typeof src.printsAvailable === "boolean" ? src.printsAvailable : undefined,
+          updatedAt: typeof src.updatedAt === "string" ? src.updatedAt : undefined,
+        };
+      }
+    }
+    return { categories, items };
+  } catch {
+    return { categories: [], items: {} };
+  }
+}
+
+async function writeCatalogMeta(meta: CatalogMeta): Promise<void> {
+  const categories = Array.from(new Set([...DEFAULT_CATEGORIES, ...meta.categories].map((c) => c.trim()).filter(Boolean))).sort();
+  await fs.mkdir(SUSANGRANT_DATA_DIR, { recursive: true });
+  await fs.writeFile(CATALOG_META_PATH, JSON.stringify({ ...meta, categories }, null, 2), "utf-8");
 }
 
 /** Returns the absolute path of the uploaded bio image if any /data variant exists. */
@@ -257,10 +340,11 @@ function renderGalleryCard(item: NormalizedItem, sold: boolean): string {
   const imgTag = item.imageUrl
     ? `<img src="${escapeHtml(item.imageUrl)}" alt="${title}" loading="lazy">`
     : "";
-  const onClick = sold ? "" : ` onclick="openLightbox(this)"`;
   const priceText = sold ? "Sold" : escapeHtml(item.formattedPrice);
   const soldClass = sold ? " sold" : "";
-  return `<div class="gallery-card${soldClass}"${cat}${onClick}><div class="g-img">${imgTag}</div><div class="g-title">${title}</div><div class="g-size">${desc}</div><div class="g-price">${priceText}</div></div>`;
+  const buyBadge = !sold ? `<span class="g-badge buy">Buy</span>` : "";
+  const printsBadge = item.printsAvailable ? `<span class="g-badge prints">Prints</span>` : "";
+  return `<div class="gallery-card${soldClass}"${cat} data-item-id="${escapeHtml(item.id)}" data-variation-id="${escapeHtml(item.variationId ?? "")}" data-buy="${sold ? "false" : "true"}" onclick="openLightbox(this)"><div class="g-img">${imgTag}${buyBadge}${printsBadge}</div><div class="g-title">${title}</div><div class="g-size">${desc}</div><div class="g-price">${priceText}</div></div>`;
 }
 
 function renderFilterButton(value: string, label: string, active: boolean): string {
@@ -274,19 +358,21 @@ function renderBioParagraphs(paragraphs: string[]): string {
 
 // ---- Template loading -------------------------------------------------------
 
-function resolveTemplatePath(name: "susangrant" | "susangrant-dashboard"): string {
+function resolveSusanSitePath(name: "index" | "dashboard" | "hero" | "bio"): string {
   const isProd = process.env.NODE_ENV === "production";
-  const fileName = `${name}.html`;
-  return isProd
-    ? path.resolve(process.cwd(), "dist/public", fileName)
-    : path.resolve(process.cwd(), "client/public", fileName);
+  const root = isProd
+    ? path.resolve(process.cwd(), "dist/client/susan_site")
+    : path.resolve(process.cwd(), "client/susan_site");
+  if (name === "hero") return path.join(root, "assets/hero.jpg");
+  if (name === "bio") return path.join(root, "assets/bio.jpg");
+  return path.join(root, `${name}.html`);
 }
 
 async function loadGalleryTemplate(): Promise<string> {
   if (templateCache && Date.now() - templateCache.readAt < CACHE_TTL_MS) {
     return templateCache.html;
   }
-  const html = await fs.readFile(resolveTemplatePath("susangrant"), "utf-8");
+  const html = await fs.readFile(resolveSusanSitePath("index"), "utf-8");
   templateCache = { html, readAt: Date.now() };
   return html;
 }
@@ -353,6 +439,69 @@ export function registerSusanGrantRoutes(app: Express): void {
     }
   });
 
+  // ==================== Public: Square checkout ====================
+  app.post("/api/susangrant/checkout", rateLimit(30, 60 * 1000), async (req: Request, res: Response) => {
+    const client = buildClient();
+    const locationId = process.env.SQUARE_LOCATION_ID;
+    if (!client || !locationId) {
+      return res.status(503).json({ message: "Square checkout is not configured on this server." });
+    }
+
+    const itemId = req.body?.itemId;
+    if (typeof itemId !== "string" || itemId.length === 0) {
+      return res.status(400).json({ message: "itemId is required" });
+    }
+
+    try {
+      const { items } = await fetchCatalog();
+      const item = items.find((candidate) => candidate.id === itemId);
+      if (!item) {
+        return res.status(404).json({ message: "Painting not found" });
+      }
+      if (!item.available) {
+        return res.status(409).json({ message: "This painting is already marked sold." });
+      }
+      if (!item.variationId) {
+        return res.status(409).json({ message: "This painting is missing a Square product variation." });
+      }
+
+      const { result } = await client.checkoutApi.createPaymentLink({
+        idempotencyKey: randomBytes(16).toString("hex"),
+        description: `Susan Grant Art purchase: ${item.title}`,
+        order: {
+          locationId,
+          referenceId: `susangrant:${item.id}`,
+          source: { name: "Susan Grant Art website" },
+          lineItems: [
+            {
+              name: item.title,
+              quantity: "1",
+              catalogObjectId: item.variationId,
+              basePriceMoney: { amount: BigInt(item.priceCents), currency: "USD" },
+              metadata: { susangrant_item_id: item.id },
+            },
+          ],
+        },
+        checkoutOptions: {
+          askForShippingAddress: true,
+          merchantSupportEmail: "susangrantart@gmail.com",
+          allowTipping: false,
+        },
+        paymentNote: `Susan Grant Art purchase: ${item.title}`,
+      });
+
+      const url = result.paymentLink?.url ?? result.paymentLink?.longUrl;
+      if (!url) {
+        return res.status(502).json({ message: "Square did not return a checkout URL." });
+      }
+      res.set("Cache-Control", "no-store");
+      res.json({ url });
+    } catch (err) {
+      logger.error("[SUSANGRANT] Square checkout link creation failed:", err);
+      res.status(500).json({ message: "Could not start Square checkout. Please try again or contact Susan." });
+    }
+  });
+
   // ==================== Public: SSR gallery ====================
   app.get(["/susangrant", "/susangrant/"], async (_req: Request, res: Response) => {
     let template: string;
@@ -368,6 +517,7 @@ export function registerSusanGrantRoutes(app: Express): void {
     let availableHtml = "";
     let soldHtml = "";
     let statusHtml = "";
+    let statementHtml = "";
     let bioHtml = "";
 
     try {
@@ -389,14 +539,18 @@ export function registerSusanGrantRoutes(app: Express): void {
           ...categories.map((c) => renderFilterButton(c, c, false)),
         ].join("");
       }
+      statementHtml = renderBioParagraphs(bio.artistStatement);
       bioHtml = renderBioParagraphs(bio.paragraphs);
     } catch (err) {
       logger.error("[SUSANGRANT] SSR catalog fetch failed:", err);
       statusHtml = `<div class="gallery-status">Couldn't load the gallery — refresh to try again.</div>`;
       // Bio still renders from defaults even when catalog fails.
       try {
-        bioHtml = renderBioParagraphs((await readBio()).paragraphs);
+        const fallbackBio = await readBio();
+        statementHtml = renderBioParagraphs(fallbackBio.artistStatement);
+        bioHtml = renderBioParagraphs(fallbackBio.paragraphs);
       } catch {
+        statementHtml = renderBioParagraphs(DEFAULT_ARTIST_STATEMENT);
         bioHtml = renderBioParagraphs(DEFAULT_BIO_PARAGRAPHS);
       }
     }
@@ -405,6 +559,7 @@ export function registerSusanGrantRoutes(app: Express): void {
       .replace("<!--SSR:TEASER-->", teaserHtml)
       .replace("<!--SSR:FILTERS-->", filtersHtml)
       .replace("<!--SSR:STATUS-->", statusHtml)
+      .replace("<!--SSR:ARTIST_STATEMENT-->", statementHtml)
       .replace("<!--SSR:AVAILABLE-->", availableHtml)
       .replace("<!--SSR:SOLD-->", soldHtml)
       .replace("<!--SSR:BIO-->", bioHtml);
@@ -413,22 +568,44 @@ export function registerSusanGrantRoutes(app: Express): void {
     res.type("html").send(html);
   });
 
+  app.get("/susangrant/hero.jpg", (_req, res) => {
+    res.set("Cache-Control", "public, max-age=86400");
+    res.sendFile(resolveSusanSitePath("hero"));
+  });
+
   // ==================== Public: bio image ====================
   // Prefer an admin-uploaded image in /data; otherwise fall through to
   // express.static which serves the bundled default at /susangrant/bio.jpg.
-  app.get("/susangrant/bio.jpg", async (_req, res, next) => {
+  app.get("/susangrant/bio.jpg", async (_req, res) => {
     const uploaded = await findUploadedBioImage();
     if (!uploaded) {
-      return next();
+      res.set("Cache-Control", "public, max-age=86400");
+      return res.sendFile(resolveSusanSitePath("bio"));
     }
     res.set("Cache-Control", "no-store"); // updates should be visible immediately
     res.sendFile(uploaded);
   });
 
+  app.get("/susangrant/bio-default.jpg", (_req, res) => {
+    res.set("Cache-Control", "public, max-age=86400");
+    res.sendFile(resolveSusanSitePath("bio"));
+  });
+
   // ==================== Dashboard page ====================
-  app.get("/susangrant/dashboard", async (_req, res) => {
+  app.get(["/dashboard", "/susangrant-dashboard.html"], (req, res) => {
+    if (req.session.susangrantAdmin) {
+      return res.redirect(302, "/susangrant/dashboard");
+    }
+    return res.redirect(302, "/susangrant");
+  });
+
+  app.get("/susangrant/dashboard", async (req, res) => {
+    if (!req.session.susangrantAdmin) {
+      return res.redirect(302, "/susangrant");
+    }
     try {
-      const html = await fs.readFile(resolveTemplatePath("susangrant-dashboard"), "utf-8");
+      const html = await fs.readFile(resolveSusanSitePath("dashboard"), "utf-8");
+      res.set("Cache-Control", "no-store");
       res.type("html").send(html);
     } catch (err) {
       logger.error("[SUSANGRANT] Failed to read dashboard template:", err);
@@ -486,21 +663,22 @@ export function registerSusanGrantRoutes(app: Express): void {
   });
 
   app.put("/api/susangrant/admin/bio", requireAdmin, async (req, res) => {
-    const paragraphs = req.body?.paragraphs;
-    if (!Array.isArray(paragraphs) || !paragraphs.every((p) => typeof p === "string")) {
-      return res.status(400).json({ message: "paragraphs must be an array of strings" });
+    const paragraphs = normalizeParagraphs(req.body?.paragraphs);
+    const artistStatement = normalizeParagraphs(req.body?.artistStatement);
+    if (!Array.isArray(req.body?.paragraphs) || !Array.isArray(req.body?.artistStatement)) {
+      return res.status(400).json({ message: "artistStatement and paragraphs must be arrays of strings" });
     }
-    if (paragraphs.length === 0) {
-      return res.status(400).json({ message: "At least one paragraph required" });
+    if (artistStatement.length === 0 || paragraphs.length === 0) {
+      return res.status(400).json({ message: "Artist statement and bio each need at least one paragraph" });
     }
-    if (paragraphs.length > 20) {
-      return res.status(400).json({ message: "Too many paragraphs (max 20)" });
+    if (artistStatement.length > 10 || paragraphs.length > 20) {
+      return res.status(400).json({ message: "Too many paragraphs" });
     }
-    if (paragraphs.some((p) => p.length > 5000)) {
+    if ([...artistStatement, ...paragraphs].some((paragraph) => paragraph.length > 5000)) {
       return res.status(400).json({ message: "Paragraph too long (max 5000 chars each)" });
     }
-    await writeBio({ paragraphs });
-    logger.info("[SUSANGRANT] Bio paragraphs updated");
+    await writeBio({ artistStatement, paragraphs });
+    logger.info("[SUSANGRANT] Artist statement and bio paragraphs updated");
     res.json({ ok: true });
   });
 
@@ -556,6 +734,10 @@ export function registerSusanGrantRoutes(app: Express): void {
       title?: unknown;
       description?: unknown;
       priceCents?: unknown;
+      category?: unknown;
+      available?: unknown;
+      onHand?: unknown;
+      printsAvailable?: unknown;
     };
 
     if (body.title !== undefined && (typeof body.title !== "string" || !body.title.trim())) {
@@ -571,6 +753,22 @@ export function registerSusanGrantRoutes(app: Express): void {
         body.priceCents < 0)
     ) {
       return res.status(400).json({ message: "priceCents must be a non-negative integer" });
+    }
+    if (body.category !== undefined && body.category !== null && typeof body.category !== "string") {
+      return res.status(400).json({ message: "category must be a string or null" });
+    }
+    if (body.available !== undefined && typeof body.available !== "boolean") {
+      return res.status(400).json({ message: "available must be a boolean" });
+    }
+    if (
+      body.onHand !== undefined &&
+      body.onHand !== null &&
+      (typeof body.onHand !== "number" || !Number.isInteger(body.onHand) || body.onHand < 0)
+    ) {
+      return res.status(400).json({ message: "onHand must be a non-negative integer or null" });
+    }
+    if (body.printsAvailable !== undefined && typeof body.printsAvailable !== "boolean") {
+      return res.status(400).json({ message: "printsAvailable must be a boolean" });
     }
 
     try {
@@ -606,17 +804,46 @@ export function registerSusanGrantRoutes(app: Express): void {
         }
       }
 
-      const idempotencyKey = randomBytes(16).toString("hex");
-      const upsertResp = await client.catalogApi.upsertCatalogObject({
-        idempotencyKey,
-        object: { ...current, itemData },
-      });
+      const hasSquareChanges =
+        body.title !== undefined ||
+        body.description !== undefined ||
+        body.priceCents !== undefined;
+      let updatedId = itemId;
+      if (hasSquareChanges) {
+        const idempotencyKey = randomBytes(16).toString("hex");
+        const upsertResp = await client.catalogApi.upsertCatalogObject({
+          idempotencyKey,
+          object: { ...current, itemData },
+        });
+        updatedId = upsertResp.result.catalogObject?.id ?? itemId;
+      }
+
+      if (
+        body.category !== undefined ||
+        body.available !== undefined ||
+        body.onHand !== undefined ||
+        body.printsAvailable !== undefined
+      ) {
+        const meta = await readCatalogMeta();
+        const existing = meta.items[itemId] ?? {};
+        const next: CatalogItemMeta = { ...existing, updatedAt: new Date().toISOString() };
+        if (body.category !== undefined) {
+          const category = typeof body.category === "string" ? body.category.trim() : null;
+          next.category = category || null;
+          if (category) meta.categories = Array.from(new Set([...meta.categories, category]));
+        }
+        if (typeof body.available === "boolean") next.available = body.available;
+        if (body.onHand !== undefined) next.onHand = body.onHand === null ? null : (body.onHand as number);
+        if (typeof body.printsAvailable === "boolean") next.printsAvailable = body.printsAvailable;
+        meta.items[itemId] = next;
+        await writeCatalogMeta(meta);
+      }
 
       invalidateCatalogCache();
       logger.info(`[SUSANGRANT] Updated item ${itemId}`);
       res.json({
         ok: true,
-        id: upsertResp.result.catalogObject?.id ?? itemId,
+        id: updatedId,
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

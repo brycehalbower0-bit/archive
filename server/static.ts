@@ -12,9 +12,9 @@ export function serveStatic(app: Express) {
 
   app.use(express.static(distPath));
 
-  // serve privacy policy without auth
+  // Serve Misfit Games privacy policy without auth.
   app.get("/privacy", (_req, res) => {
-    res.sendFile(path.resolve(distPath, "privacy.html"));
+    res.sendFile(path.resolve(process.cwd(), "dist/client/misfit_games/privacy.html"));
   });
 
   // /susangrant is served by registerSusanGrantRoutes (SSR with live catalog).

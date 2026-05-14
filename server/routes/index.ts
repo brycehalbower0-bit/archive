@@ -55,10 +55,12 @@ export async function registerRoutes(
   // Serve static files from funnies101 directory (CSS, JS, etc.)
   app.use("/funnies", express.static(funniesPath));
 
-  // Serve privacy policy (public, no auth required)
-  const publicPath = join(process.cwd(), "public");
+  // Serve Misfit Games privacy policy (public, no auth required)
+  const misfitGamesPath = process.env.NODE_ENV === "production"
+    ? join(process.cwd(), "dist", "client", "misfit_games")
+    : join(process.cwd(), "client", "misfit_games");
   app.get("/privacy", (_req, res) => {
-    res.sendFile(join(publicPath, "privacy.html"));
+    res.sendFile(join(misfitGamesPath, "privacy.html"));
   });
 
   // Serve Mother's Day site (public, no auth required)
