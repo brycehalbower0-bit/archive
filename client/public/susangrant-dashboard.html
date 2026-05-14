@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>Dashboard — Susan Grant</title>
+  <meta name="description" content="Password-protected prototype dashboard for managing Susan Grant Art bio content and painting catalog details.">
   <style>
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
     :root {
@@ -88,6 +89,7 @@
     .painting-card .sold-tag { color: var(--err); font-weight: 600; }
 
     .loading { text-align: center; color: var(--stone-500); padding: 80px 28px; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
   </style>
 </head>
 <body>
@@ -119,7 +121,7 @@
       <div class="btn-row">
         <button class="btn btn-ghost" id="add-paragraph" type="button">+ Add Paragraph</button>
         <button class="btn" id="save-bio" type="button">Save Bio</button>
-        <span class="status" id="bio-status"></span>
+        <span class="status" id="bio-status" aria-live="polite"></span>
       </div>
     </section>
 
@@ -129,10 +131,11 @@
       <div class="bio-photo-edit">
         <img id="bio-preview" src="/susangrant/bio.jpg" alt="Current bio photo">
         <div>
+          <label class="sr-only" for="bio-file">Choose bio photo</label>
           <input type="file" id="bio-file" accept="image/jpeg,image/png,image/webp">
           <div class="btn-row">
             <button class="btn" id="upload-bio" type="button">Upload</button>
-            <span class="status" id="bio-img-status"></span>
+            <span class="status" id="bio-img-status" aria-live="polite"></span>
           </div>
         </div>
       </div>
@@ -208,11 +211,20 @@ document.getElementById('logout').addEventListener('click', async () => {
 const paragraphsEl = document.getElementById('bio-paragraphs');
 const bioStatus = document.getElementById('bio-status');
 
+let paragraphId = 0;
+
 function paragraphRow(text) {
   const row = document.createElement('div');
   row.className = 'bio-paragraph';
+  const label = document.createElement('label');
+  label.className = 'sr-only';
   const ta = document.createElement('textarea');
+  paragraphId += 1;
+  ta.id = 'bio-paragraph-' + paragraphId;
+  label.htmlFor = ta.id;
+  label.textContent = 'Bio paragraph ' + paragraphId;
   ta.value = text;
+  row.appendChild(label);
   row.appendChild(ta);
   const rm = document.createElement('button');
   rm.type = 'button';
@@ -327,10 +339,19 @@ function paintingCard(item) {
   const meta = document.createElement('div');
   meta.className = 'meta-line';
   const catText = item.category ? item.category : '—';
-  const availTxt = item.available
-    ? 'Available'
-    : '<span class="sold-tag">Sold</span>';
-  meta.innerHTML = catText + '<span class="dot">·</span>' + availTxt;
+  meta.appendChild(document.createTextNode(catText));
+  const dot = document.createElement('span');
+  dot.className = 'dot';
+  dot.textContent = '·';
+  meta.appendChild(dot);
+  if (item.available) {
+    meta.appendChild(document.createTextNode('Available'));
+  } else {
+    const sold = document.createElement('span');
+    sold.className = 'sold-tag';
+    sold.textContent = 'Sold';
+    meta.appendChild(sold);
+  }
   body.appendChild(meta);
 
   const titleField = document.createElement('div');
@@ -339,6 +360,8 @@ function paintingCard(item) {
   titleLbl.textContent = 'Title';
   const titleInput = document.createElement('input');
   titleInput.type = 'text';
+  titleInput.id = 'painting-title-' + item.id;
+  titleLbl.htmlFor = titleInput.id;
   titleInput.value = item.title || '';
   titleField.appendChild(titleLbl);
   titleField.appendChild(titleInput);
@@ -349,6 +372,8 @@ function paintingCard(item) {
   const descLbl = document.createElement('label');
   descLbl.textContent = 'Description / Size';
   const descInput = document.createElement('textarea');
+  descInput.id = 'painting-desc-' + item.id;
+  descLbl.htmlFor = descInput.id;
   descInput.value = item.description || '';
   descInput.rows = 2;
   descField.appendChild(descLbl);
@@ -361,6 +386,8 @@ function paintingCard(item) {
   priceLbl.textContent = 'Price (USD)';
   const priceInput = document.createElement('input');
   priceInput.type = 'number';
+  priceInput.id = 'painting-price-' + item.id;
+  priceLbl.htmlFor = priceInput.id;
   priceInput.step = '0.01';
   priceInput.min = '0';
   priceInput.value = (item.priceCents / 100).toFixed(2);
@@ -376,6 +403,7 @@ function paintingCard(item) {
   saveBtn.textContent = 'Save';
   const status = document.createElement('span');
   status.className = 'status';
+  status.setAttribute('aria-live', 'polite');
   btnRow.appendChild(saveBtn);
   btnRow.appendChild(status);
   body.appendChild(btnRow);
@@ -435,13 +463,21 @@ async function loadPaintings() {
     const data = await jsonFetch('/api/susangrant/catalog');
     const items = (data && data.items) || [];
     if (items.length === 0) {
-      paintingsList.innerHTML = '<div class="loading">No paintings yet — add some in Square first.</div>';
+      paintingsList.textContent = '';
+      const empty = document.createElement('div');
+      empty.className = 'loading';
+      empty.textContent = 'No paintings yet — add some in Square first.';
+      paintingsList.appendChild(empty);
       return;
     }
     paintingsList.textContent = '';
     items.forEach(item => paintingsList.appendChild(paintingCard(item)));
   } catch (err) {
-    paintingsList.innerHTML = '<div class="loading">Could not load paintings: ' + (err.message || 'unknown error') + '</div>';
+    paintingsList.textContent = '';
+    const error = document.createElement('div');
+    error.className = 'loading';
+    error.textContent = 'Could not load paintings: ' + (err.message || 'unknown error');
+    paintingsList.appendChild(error);
   }
 }
 </script>
