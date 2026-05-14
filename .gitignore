@@ -9,5 +9,7 @@ data/
 .env
 .env.local
 .env.*.local
-.claude/worktrees/
+.claude/
+.claire/
+CLAUDE.md
 Archival/
