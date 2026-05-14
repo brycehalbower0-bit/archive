@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Susan Grant — Paintings of the Upper Peninsula</title>
+  <meta name="description" content="Explore Susan Grant's Upper Peninsula landscape paintings, available originals, sold archive pieces, and artist bio.">
   <style>
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
     :root {
@@ -136,7 +137,7 @@
     .footer-links { display: flex; gap: 20px; justify-content: center; margin-bottom: 12px; }
     .footer-links a { font-size: 12px; color: var(--stone-600); text-decoration: none; letter-spacing: 1px; transition: color 0.2s; }
     .footer-links a:hover { color: var(--stone-700); }
-    .footer-copy { font-size: 11px; color: var(--stone-500); letter-spacing: 1px; cursor: pointer; user-select: none; }
+    .footer-copy { background: none; border: 0; font-family: Georgia, serif; font-size: 11px; color: var(--stone-500); letter-spacing: 1px; cursor: pointer; user-select: none; }
     .footer-copy:hover { color: var(--stone-700); }
 
     /* LOGIN MODAL */
@@ -154,11 +155,12 @@
     .login-modal-btn.primary:hover { background: transparent; color: var(--stone-700); }
     .login-modal-btn.secondary { background: transparent; color: var(--stone-700); }
     .login-modal-btn.secondary:hover { background: var(--stone-700); color: white; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
   </style>
 </head>
 <body>
-<nav id="nav"><div class="nav-inner"><a href="#home" class="nav-logo">Susan Grant</a><ul class="nav-links"><li><a href="#home">Home</a></li><li><a href="#gallery">Gallery</a></li><li><a href="#bio">Bio</a></li><li><a href="#contact">Contact</a></li></ul><button class="hamburger" id="hamburger" aria-label="Menu"><span></span><span></span><span></span></button></div></nav>
-<div class="mobile-menu" id="mobileMenu"><a href="#home" onclick="closeMenu()">Home</a><a href="#gallery" onclick="closeMenu()">Gallery</a><a href="#bio" onclick="closeMenu()">Bio</a><a href="#contact" onclick="closeMenu()">Contact</a></div>
+<nav id="nav"><div class="nav-inner"><a href="#home" class="nav-logo">Susan Grant</a><ul class="nav-links"><li><a href="#home">Home</a></li><li><a href="#gallery">Gallery</a></li><li><a href="#bio">Bio</a></li><li><a href="#contact">Contact</a></li></ul><button class="hamburger" id="hamburger" type="button" aria-label="Open navigation menu" aria-controls="mobileMenu" aria-expanded="false"><span></span><span></span><span></span></button></div></nav>
+<div class="mobile-menu" id="mobileMenu" aria-hidden="true"><a href="#home" onclick="closeMenu()">Home</a><a href="#gallery" onclick="closeMenu()">Gallery</a><a href="#bio" onclick="closeMenu()">Bio</a><a href="#contact" onclick="closeMenu()">Contact</a></div>
 
 <section class="hero" id="home"><div class="hero-image"></div><div class="hero-content"><h1>Susan Grant</h1><p class="tagline">Paintings of the Upper Peninsula</p><a href="#gallery" class="cta">View Available Work</a></div></section>
 
@@ -174,29 +176,30 @@
   <p class="section-label">Gallery</p>
   <h2 class="section-title">The Collection</h2>
   <div class="gallery-tabs">
-    <button class="gallery-tab active" onclick="switchGallery('available')">Available</button>
-    <button class="gallery-tab" onclick="switchGallery('sold')">Sold / Archive</button>
+    <button class="gallery-tab active" type="button" aria-selected="true" aria-controls="gallery-available" onclick="switchGallery('available', this)">Available</button>
+    <button class="gallery-tab" type="button" aria-selected="false" aria-controls="gallery-sold" onclick="switchGallery('sold', this)">Sold / Archive</button>
   </div>
   <div class="filter-row" id="filter-row"><!--SSR:FILTERS--></div>
   <!--SSR:STATUS-->
-  <div id="gallery-available" class="gallery-grid"><!--SSR:AVAILABLE--></div>
-  <div id="gallery-sold" class="gallery-grid gallery-section-hidden"><!--SSR:SOLD--></div>
+  <div id="gallery-available" class="gallery-grid" role="tabpanel"><!--SSR:AVAILABLE--></div>
+  <div id="gallery-sold" class="gallery-grid gallery-section-hidden" role="tabpanel"><!--SSR:SOLD--></div>
 </div></section>
 
 <section id="bio"><div class="section-inner"><p class="section-label">About</p><h2 class="section-title">Meet the Artist</h2><div class="bio-layout"><div class="bio-photo"><img src="/susangrant/bio.jpg" alt="Susan Grant" loading="lazy"></div><div class="bio-text"><!--SSR:BIO--></div></div></div></section>
 
-<section id="contact"><div class="section-inner"><p class="section-label">Get in Touch</p><h2 class="section-title">Contact</h2><div class="contact-form"><div class="form-group"><label for="c-name">Name</label><input type="text" id="c-name" placeholder="Your name"></div><div class="form-group"><label for="c-email">Email</label><input type="email" id="c-email" placeholder="your@email.com"></div><div class="form-group"><label for="c-msg">Message</label><textarea id="c-msg" placeholder="I'm interested in..."></textarea></div><button class="form-submit" type="button">Send Message</button></div></div></section>
+<section id="contact"><div class="section-inner"><p class="section-label">Get in Touch</p><h2 class="section-title">Contact</h2><div class="contact-form"><div class="form-group"><label for="c-name">Name</label><input type="text" id="c-name" placeholder="Your name"></div><div class="form-group"><label for="c-email">Email</label><input type="email" id="c-email" placeholder="your@email.com"></div><div class="form-group"><label for="c-msg">Message</label><textarea id="c-msg" placeholder="I'm interested in..."></textarea></div><button class="form-submit" id="contact-submit" type="button">Send Message</button></div></div></section>
 
-<footer><div class="footer-links"><a href="mailto:susangrantart@gmail.com">Email</a></div><p class="footer-copy" id="footer-copy" title="Admin">&copy; 2026 Susan Grant Art</p></footer>
+<footer><div class="footer-links"><a href="mailto:susangrantart@gmail.com">Email</a></div><button class="footer-copy" id="footer-copy" type="button" title="Admin sign in" aria-label="Open admin sign in">&copy; 2026 Susan Grant Art</button></footer>
 
-<div class="lightbox" id="lightbox"><button class="lightbox-close" onclick="closeLightbox()">&times;</button><div class="lightbox-img" id="lb-img"></div><div class="lightbox-info"><h3 id="lb-title"></h3><p id="lb-detail"></p><div id="lb-actions"></div></div></div>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lb-title" aria-hidden="true"><button class="lightbox-close" type="button" aria-label="Close artwork details" onclick="closeLightbox()">&times;</button><div class="lightbox-img" id="lb-img"></div><div class="lightbox-info"><h3 id="lb-title"></h3><p id="lb-detail"></p><div id="lb-actions"></div></div></div>
 
-<div class="login-modal" id="login-modal" role="dialog" aria-modal="true" aria-label="Admin login">
+<div class="login-modal" id="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-title" aria-describedby="login-error" aria-hidden="true">
   <div class="login-modal-box">
     <div class="login-modal-label">Dashboard</div>
-    <div class="login-modal-title">Sign in</div>
+    <h2 class="login-modal-title" id="login-title">Sign in</h2>
+    <label class="sr-only" for="login-password">Password</label>
     <input type="password" id="login-password" autocomplete="current-password" placeholder="Password" />
-    <div class="login-modal-error" id="login-error"></div>
+    <div class="login-modal-error" id="login-error" role="alert"></div>
     <div class="login-modal-actions">
       <button class="login-modal-btn secondary" id="login-cancel" type="button">Cancel</button>
       <button class="login-modal-btn primary" id="login-submit" type="button">Sign In</button>
@@ -207,8 +210,15 @@
 <script>
 const hamburger = document.getElementById('hamburger');
 const mobileMenu = document.getElementById('mobileMenu');
-hamburger.addEventListener('click', () => { hamburger.classList.toggle('open'); mobileMenu.classList.toggle('open'); });
-function closeMenu() { hamburger.classList.remove('open'); mobileMenu.classList.remove('open'); }
+function setMenuOpen(isOpen) {
+  hamburger.classList.toggle('open', isOpen);
+  mobileMenu.classList.toggle('open', isOpen);
+  hamburger.setAttribute('aria-expanded', String(isOpen));
+  hamburger.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+  mobileMenu.setAttribute('aria-hidden', String(!isOpen));
+}
+hamburger.addEventListener('click', () => setMenuOpen(!mobileMenu.classList.contains('open')));
+function closeMenu() { setMenuOpen(false); }
 
 let lastScroll = 0;
 window.addEventListener('scroll', () => {
@@ -217,9 +227,12 @@ window.addEventListener('scroll', () => {
   lastScroll = s;
 });
 
-function switchGallery(tab) {
-  document.querySelectorAll('.gallery-tab').forEach(t => t.classList.remove('active'));
-  event.target.classList.add('active');
+function switchGallery(tab, trigger) {
+  document.querySelectorAll('.gallery-tab').forEach(t => {
+    const selected = t === trigger;
+    t.classList.toggle('active', selected);
+    t.setAttribute('aria-selected', String(selected));
+  });
   document.getElementById('gallery-available').classList.toggle('gallery-section-hidden', tab !== 'available');
   document.getElementById('gallery-sold').classList.toggle('gallery-section-hidden', tab !== 'sold');
 }
@@ -284,12 +297,18 @@ function openLightbox(card) {
     printsNote.textContent = 'Prints and cards also available for this piece.';
     actions.appendChild(printsNote);
   }
-  document.getElementById('lightbox').classList.add('open');
+  const lightbox = document.getElementById('lightbox');
+  lightbox.classList.add('open');
+  lightbox.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
+  const closeBtn = lightbox.querySelector('.lightbox-close');
+  if (closeBtn) closeBtn.focus();
 }
 
 function closeLightbox() {
-  document.getElementById('lightbox').classList.remove('open');
+  const lightbox = document.getElementById('lightbox');
+  lightbox.classList.remove('open');
+  lightbox.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
 }
 
@@ -301,6 +320,20 @@ document.addEventListener('keydown', e => {
     closeLightbox();
     closeLoginModal();
   }
+});
+
+
+document.getElementById('contact-submit').addEventListener('click', () => {
+  const name = document.getElementById('c-name').value.trim();
+  const email = document.getElementById('c-email').value.trim();
+  const message = document.getElementById('c-msg').value.trim();
+  const body = [
+    name ? 'Name: ' + name : '',
+    email ? 'Email: ' + email : '',
+    message ? 'Message: ' + message : '',
+  ].filter(Boolean).join('\n\n');
+  const subject = encodeURIComponent('Susan Grant Art inquiry');
+  window.location.href = 'mailto:susangrantart@gmail.com?subject=' + subject + '&body=' + encodeURIComponent(body);
 });
 
 // ---------- Login modal (opened by clicking the footer copyright) ----------
@@ -323,6 +356,7 @@ function openLoginModal() {
   loginError.textContent = '';
   loginPassword.value = '';
   loginModal.classList.add('open');
+  loginModal.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
   setTimeout(() => loginPassword.focus(), 50);
 }
@@ -330,6 +364,7 @@ function openLoginModal() {
 function closeLoginModal() {
   if (!loginModal.classList.contains('open')) return;
   loginModal.classList.remove('open');
+  loginModal.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
 }
 
