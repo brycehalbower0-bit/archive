@@ -12,6 +12,7 @@ import { registerGamesRoutes } from "./games.routes";
 import { registerLeaderboardRoutes } from "./leaderboard.routes";
 import { registerMoviesRoutes } from "./movies.routes";
 import { registerPermissionsRoutes } from "./permissions.routes";
+import { registerSusanGrantRoutes } from "./susangrant.routes";
 
 import { logger } from '../lib/logger';
 export async function registerRoutes(
@@ -43,6 +44,7 @@ export async function registerRoutes(
   registerLeaderboardRoutes(app);
   registerMoviesRoutes(app);
   registerPermissionsRoutes(app);
+  registerSusanGrantRoutes(app);
 
   // Serve funnies101 site
   const { join } = await import("path");
