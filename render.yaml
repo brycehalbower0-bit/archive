@@ -39,6 +39,9 @@ services:
     # explicitly for clarity.
     autoDeploy: true
     envVars:
+      # Secrets (Square credentials, Google OAuth) live in the "grant"
+      # env group — manage values in the Render dashboard.
+      - fromGroup: grant
       # Ensure production mode is used so static files are
       # served.  Without this the server will attempt to run
       # the development Vite middleware, which isn’t available

@@ -56,6 +56,13 @@ const envSchema = z
     GOOGLE_CLIENT_ID: optionalString,
     GOOGLE_CLIENT_SECRET: optionalString,
 
+    // Square — Susan Grant art site. All four are a bundle: either all set
+    // or all absent. Partial configuration silently breaks the integration.
+    SQUARE_ENVIRONMENT: z.enum(["sandbox", "production"]).optional(),
+    SQUARE_APP_ID: optionalString,
+    SQUARE_ACCESS_TOKEN: optionalString,
+    SQUARE_LOCATION_ID: optionalString,
+
     ALLOWED_ORIGINS: optionalString,
 
     PORT: z
@@ -106,6 +113,27 @@ const envSchema = z
             "FRONTEND_URL is required when Google OAuth is configured; it is used to build the redirect_uri",
         });
       }
+    }
+  })
+  .superRefine((env, ctx) => {
+    const squareSet = Boolean(
+      env.SQUARE_ENVIRONMENT ||
+      env.SQUARE_APP_ID ||
+      env.SQUARE_ACCESS_TOKEN ||
+      env.SQUARE_LOCATION_ID
+    );
+    if (!squareSet) return;
+    const missing: Array<keyof typeof env> = [];
+    if (!env.SQUARE_ENVIRONMENT) missing.push("SQUARE_ENVIRONMENT");
+    if (!env.SQUARE_APP_ID) missing.push("SQUARE_APP_ID");
+    if (!env.SQUARE_ACCESS_TOKEN) missing.push("SQUARE_ACCESS_TOKEN");
+    if (!env.SQUARE_LOCATION_ID) missing.push("SQUARE_LOCATION_ID");
+    for (const key of missing) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [key],
+        message: `${key} is required when any SQUARE_* variable is set`,
+      });
     }
   });
 
