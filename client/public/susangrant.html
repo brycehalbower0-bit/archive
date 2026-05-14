@@ -136,7 +136,24 @@
     .footer-links { display: flex; gap: 20px; justify-content: center; margin-bottom: 12px; }
     .footer-links a { font-size: 12px; color: var(--stone-600); text-decoration: none; letter-spacing: 1px; transition: color 0.2s; }
     .footer-links a:hover { color: var(--stone-700); }
-    .footer-copy { font-size: 11px; color: var(--stone-500); letter-spacing: 1px; }
+    .footer-copy { font-size: 11px; color: var(--stone-500); letter-spacing: 1px; cursor: pointer; user-select: none; }
+    .footer-copy:hover { color: var(--stone-700); }
+
+    /* LOGIN MODAL */
+    .login-modal { display: none; position: fixed; inset: 0; z-index: 250; background: rgba(0,0,0,0.94); align-items: center; justify-content: center; padding: 24px; }
+    .login-modal.open { display: flex; }
+    .login-modal-box { width: 100%; max-width: 360px; background: white; padding: 36px 32px; text-align: center; }
+    .login-modal-label { font-size: 11px; letter-spacing: 5px; text-transform: uppercase; color: var(--stone-600); margin-bottom: 10px; }
+    .login-modal-title { font-size: 22px; font-weight: 600; color: var(--stone-800); margin-bottom: 20px; letter-spacing: -0.5px; }
+    .login-modal input { width: 100%; padding: 14px 16px; border: 1px solid var(--stone-200); background: white; font-family: Georgia, serif; font-size: 16px; color: var(--stone-800); outline: none; transition: border-color 0.2s; }
+    .login-modal input:focus { border-color: var(--stone-500); }
+    .login-modal-error { font-size: 12px; color: #b04141; min-height: 18px; margin: 10px 0 6px; }
+    .login-modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+    .login-modal-btn { flex: 1; padding: 12px 18px; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; cursor: pointer; font-family: Georgia, serif; transition: all 0.3s; border: 1px solid var(--stone-700); }
+    .login-modal-btn.primary { background: var(--stone-700); color: white; }
+    .login-modal-btn.primary:hover { background: transparent; color: var(--stone-700); }
+    .login-modal-btn.secondary { background: transparent; color: var(--stone-700); }
+    .login-modal-btn.secondary:hover { background: var(--stone-700); color: white; }
   </style>
 </head>
 <body>
@@ -166,19 +183,26 @@
   <div id="gallery-sold" class="gallery-grid gallery-section-hidden"><!--SSR:SOLD--></div>
 </div></section>
 
-<section id="bio"><div class="section-inner"><p class="section-label">About</p><h2 class="section-title">Meet the Artist</h2><div class="bio-layout"><div class="bio-photo"><img src="/susangrant/bio.jpg" alt="Susan Grant" loading="lazy"></div><div class="bio-text">
-<p>My career began as a professional dancer. Now, I enjoy watching my paintbrush dance across a landscape canvas reflecting the music of rustling wind through fall trees, rushing water down a rock-strewn stream, echoing vistas over Lake Superior, and cracking twigs in a snow-covered forest.</p>
-<p>As a dancer, I traveled around the world with the opportunity to visit museums, explore the world of art, study masterworks, interact with local artists, and collect museum books.</p>
-<p>Moving back to the Upper Peninsula of Michigan I fell in love again with the natural beauty of my birthplace. With serious help from my daughter, an artist, I began painting with acrylics, then worked briefly with oil paints. Water-based oil paints offered a more environmentally friendly alternative, so I now paint exclusively in that medium.</p>
-<p>My joy is painting local landscapes that are familiar to me through mountain biking, kayaking, hiking, and cross-country skiing. These outdoor activities reflect the Upper Peninsula's independent culture and rugged natural habitats, which are both slowly giving way to technology and urbanization.</p>
-<p>My goal as an artist is to capture for you the mood and music of nature before it disappears.</p>
-</div></div></div></section>
+<section id="bio"><div class="section-inner"><p class="section-label">About</p><h2 class="section-title">Meet the Artist</h2><div class="bio-layout"><div class="bio-photo"><img src="/susangrant/bio.jpg" alt="Susan Grant" loading="lazy"></div><div class="bio-text"><!--SSR:BIO--></div></div></div></section>
 
 <section id="contact"><div class="section-inner"><p class="section-label">Get in Touch</p><h2 class="section-title">Contact</h2><div class="contact-form"><div class="form-group"><label for="c-name">Name</label><input type="text" id="c-name" placeholder="Your name"></div><div class="form-group"><label for="c-email">Email</label><input type="email" id="c-email" placeholder="your@email.com"></div><div class="form-group"><label for="c-msg">Message</label><textarea id="c-msg" placeholder="I'm interested in..."></textarea></div><button class="form-submit" type="button">Send Message</button></div></div></section>
 
-<footer><div class="footer-links"><a href="mailto:susangrantart@gmail.com">Email</a></div><p class="footer-copy">&copy; 2026 Susan Grant Art</p></footer>
+<footer><div class="footer-links"><a href="mailto:susangrantart@gmail.com">Email</a></div><p class="footer-copy" id="footer-copy" title="Admin">&copy; 2026 Susan Grant Art</p></footer>
 
 <div class="lightbox" id="lightbox"><button class="lightbox-close" onclick="closeLightbox()">&times;</button><div class="lightbox-img" id="lb-img"></div><div class="lightbox-info"><h3 id="lb-title"></h3><p id="lb-detail"></p><div id="lb-actions"></div></div></div>
+
+<div class="login-modal" id="login-modal" role="dialog" aria-modal="true" aria-label="Admin login">
+  <div class="login-modal-box">
+    <div class="login-modal-label">Dashboard</div>
+    <div class="login-modal-title">Sign in</div>
+    <input type="password" id="login-password" autocomplete="current-password" placeholder="Password" />
+    <div class="login-modal-error" id="login-error"></div>
+    <div class="login-modal-actions">
+      <button class="login-modal-btn secondary" id="login-cancel" type="button">Cancel</button>
+      <button class="login-modal-btn primary" id="login-submit" type="button">Sign In</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const hamburger = document.getElementById('hamburger');
@@ -273,8 +297,87 @@ document.getElementById('lightbox').addEventListener('click', e => {
   if (e.target === document.getElementById('lightbox')) closeLightbox();
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeLightbox();
+  if (e.key === 'Escape') {
+    closeLightbox();
+    closeLoginModal();
+  }
 });
+
+// ---------- Login modal (opened by clicking the footer copyright) ----------
+function getCsrfToken() {
+  const m = document.cookie.split('; ').find(r => r.startsWith('csrf-token='));
+  return m ? decodeURIComponent(m.split('=')[1]) : '';
+}
+
+// Prime the CSRF cookie on load so the login POST always has a token ready.
+fetch('/api/susangrant/admin/me', { credentials: 'include', cache: 'no-store' }).catch(() => {});
+
+const loginModal = document.getElementById('login-modal');
+const loginPassword = document.getElementById('login-password');
+const loginError = document.getElementById('login-error');
+const loginSubmit = document.getElementById('login-submit');
+const loginCancel = document.getElementById('login-cancel');
+const footerCopy = document.getElementById('footer-copy');
+
+function openLoginModal() {
+  loginError.textContent = '';
+  loginPassword.value = '';
+  loginModal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => loginPassword.focus(), 50);
+}
+
+function closeLoginModal() {
+  if (!loginModal.classList.contains('open')) return;
+  loginModal.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+footerCopy.addEventListener('click', openLoginModal);
+loginCancel.addEventListener('click', closeLoginModal);
+loginModal.addEventListener('click', e => {
+  if (e.target === loginModal) closeLoginModal();
+});
+loginPassword.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); submitLogin(); }
+});
+loginSubmit.addEventListener('click', submitLogin);
+
+async function submitLogin() {
+  const password = loginPassword.value;
+  if (!password) {
+    loginError.textContent = 'Enter a password.';
+    return;
+  }
+  loginSubmit.disabled = true;
+  loginError.textContent = '';
+  try {
+    const res = await fetch('/api/susangrant/admin/login', {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-csrf-token': getCsrfToken(),
+      },
+      body: JSON.stringify({ password }),
+    });
+    if (res.ok) {
+      window.location.href = '/susangrant/dashboard';
+      return;
+    }
+    let msg = 'Sign in failed.';
+    try {
+      const data = await res.json();
+      if (data && typeof data.message === 'string') msg = data.message;
+    } catch {}
+    loginError.textContent = msg;
+  } catch (err) {
+    loginError.textContent = 'Network error — try again.';
+  } finally {
+    loginSubmit.disabled = false;
+  }
+}
 </script>
 </body>
 </html>
