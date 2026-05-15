@@ -155,11 +155,14 @@
 
 <script>
 function getCsrfToken() { const m = document.cookie.split('; ').find(r => r.startsWith('csrf-token=')); return m ? decodeURIComponent(m.split('=')[1]) : ''; }
+let csrfReady = primeCsrfToken();
+function primeCsrfToken() { return fetch('/api/csrf-token', { credentials: 'include', cache: 'no-store' }).catch(() => {}); }
+async function ensureCsrfToken() { await csrfReady; if (!getCsrfToken()) { csrfReady = primeCsrfToken(); await csrfReady; } return getCsrfToken(); }
 function setStatus(el, text, kind) { el.textContent = text; el.classList.remove('ok', 'err'); if (kind) el.classList.add(kind); }
 async function jsonFetch(url, opts) {
   opts = opts || {};
   const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
-  if (!['GET', 'HEAD', 'OPTIONS'].includes((opts.method || 'GET').toUpperCase())) headers['x-csrf-token'] = getCsrfToken();
+  if (!['GET', 'HEAD', 'OPTIONS'].includes((opts.method || 'GET').toUpperCase())) headers['x-csrf-token'] = await ensureCsrfToken();
   const res = await fetch(url, Object.assign({}, opts, { credentials: 'include', cache: 'no-store', headers }));
   let body = null; try { body = await res.json(); } catch {}
   if (!res.ok) { const err = new Error((body && body.message) || ('HTTP ' + res.status)); err.status = res.status; throw err; }
@@ -242,7 +245,7 @@ document.getElementById('upload-bio').addEventListener('click', async () => {
   setStatus(bioImgStatus, 'Uploading…');
   const form = new FormData(); form.append('image', file);
   try {
-    const res = await fetch('/api/susangrant/admin/bio/image', { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'x-csrf-token': getCsrfToken() }, body: form });
+    const res = await fetch('/api/susangrant/admin/bio/image', { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'x-csrf-token': await ensureCsrfToken() }, body: form });
     let body = null; try { body = await res.json(); } catch {}
     if (!res.ok) throw new Error((body && body.message) || ('HTTP ' + res.status));
     setStatus(bioImgStatus, 'Uploaded.', 'ok'); bioPreview.src = '/susangrant/bio.jpg?v=' + Date.now(); bioFile.value = '';

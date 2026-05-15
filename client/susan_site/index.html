@@ -314,13 +314,14 @@ async function startSquareCheckout(event, itemId, button) {
   button.textContent = 'Opening Secure Checkout…';
   button.setAttribute('aria-busy', 'true');
   try {
+    const csrfToken = await ensureCsrfToken();
     const res = await fetch('/api/susangrant/checkout', {
       method: 'POST',
       credentials: 'include',
       cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
-        'x-csrf-token': getCsrfToken(),
+        'x-csrf-token': csrfToken,
       },
       body: JSON.stringify({ itemId }),
     });
@@ -376,8 +377,21 @@ function getCsrfToken() {
   return m ? decodeURIComponent(m.split('=')[1]) : '';
 }
 
-// Prime the CSRF cookie on load so the login POST always has a token ready.
-fetch('/api/susangrant/admin/me', { credentials: 'include', cache: 'no-store' }).catch(() => {});
+// Mobile browsers can submit a POST before the first background GET has saved
+// the session cookie. Use the dedicated endpoint because it persists the
+// anonymous session and returns a CSRF token bound to that stable session.
+let csrfReady = primeCsrfToken();
+function primeCsrfToken() {
+  return fetch('/api/csrf-token', { credentials: 'include', cache: 'no-store' }).catch(() => {});
+}
+async function ensureCsrfToken() {
+  await csrfReady;
+  if (!getCsrfToken()) {
+    csrfReady = primeCsrfToken();
+    await csrfReady;
+  }
+  return getCsrfToken();
+}
 
 const loginModal = document.getElementById('login-modal');
 const loginPassword = document.getElementById('login-password');
@@ -421,13 +435,14 @@ async function submitLogin() {
   loginSubmit.disabled = true;
   loginError.textContent = '';
   try {
+    const csrfToken = await ensureCsrfToken();
     const res = await fetch('/api/susangrant/admin/login', {
       method: 'POST',
       credentials: 'include',
       cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
-        'x-csrf-token': getCsrfToken(),
+        'x-csrf-token': csrfToken,
       },
       body: JSON.stringify({ password }),
     });
