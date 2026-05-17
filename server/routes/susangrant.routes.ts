@@ -3,7 +3,7 @@ import { Client, Environment, FileWrapper } from "square";
 import { promises as fs } from "fs";
 import path from "path";
 import { Readable } from "stream";
-import { timingSafeEqual, randomBytes } from "crypto";
+import { timingSafeEqual, randomBytes, createHmac } from "crypto";
 import multer from "multer";
 import nodemailer, { type Transporter } from "nodemailer";
 import { logger } from "../lib/logger";
@@ -735,6 +735,78 @@ export function registerSusanGrantRoutes(app: Express): void {
 
     res.set("Cache-Control", "public, max-age=300");
     res.type("html").send(html);
+  });
+
+  // ==================== Public: Square webhook ====================
+  // Square POSTs catalog/inventory change events here. We verify the HMAC
+  // signature with SQUARE_WEBHOOK_SIGNATURE_KEY (set in the Square developer
+  // dashboard) and invalidate the catalog cache so visitor-facing changes
+  // propagate within seconds instead of waiting on the 5-minute TTL.
+  app.post("/api/susangrant/square-webhook", (req: Request, res: Response) => {
+    const signatureKey = process.env.SQUARE_WEBHOOK_SIGNATURE_KEY;
+    if (!signatureKey) {
+      logger.warn("[SUSANGRANT] Webhook received but SQUARE_WEBHOOK_SIGNATURE_KEY is unset; ignoring");
+      return res.status(503).json({ message: "Webhook not configured" });
+    }
+
+    const notificationUrl = process.env.SQUARE_WEBHOOK_URL;
+    if (!notificationUrl) {
+      logger.warn("[SUSANGRANT] Webhook received but SQUARE_WEBHOOK_URL is unset; cannot verify");
+      return res.status(503).json({ message: "Webhook URL not configured" });
+    }
+
+    const signatureHeader = req.header("x-square-hmacsha256-signature");
+    if (!signatureHeader) {
+      return res.status(400).json({ message: "Missing Square signature header" });
+    }
+
+    const rawBody = req.rawBody;
+    const bodyString = Buffer.isBuffer(rawBody)
+      ? rawBody.toString("utf-8")
+      : typeof rawBody === "string"
+        ? rawBody
+        : "";
+    if (!bodyString) {
+      return res.status(400).json({ message: "Empty request body" });
+    }
+
+    const expectedSig = createHmac("sha256", signatureKey)
+      .update(notificationUrl + bodyString)
+      .digest("base64");
+
+    const sigBuf = Buffer.from(signatureHeader);
+    const expectedBuf = Buffer.from(expectedSig);
+    if (sigBuf.length !== expectedBuf.length || !timingSafeEqual(sigBuf, expectedBuf)) {
+      logger.warn("[SUSANGRANT] Webhook signature mismatch — ignoring");
+      return res.status(401).json({ message: "Invalid signature" });
+    }
+
+    // Past this point the request is verifiably from Square. Catalog and
+    // inventory events both invalidate the same cache; everything else is
+    // a no-op (we still 200 so Square doesn't retry).
+    let eventType = "unknown";
+    try {
+      const parsed = JSON.parse(bodyString);
+      eventType = typeof parsed?.type === "string" ? parsed.type : "unknown";
+    } catch {
+      // Body wasn't JSON — accept it anyway since the signature checked out.
+    }
+
+    if (eventType.startsWith("catalog.") || eventType.startsWith("inventory.")) {
+      invalidateCatalogCache();
+      logger.info(`[SUSANGRANT] Webhook ${eventType} → cache invalidated`);
+    } else {
+      logger.info(`[SUSANGRANT] Webhook received (${eventType}) — no cache action`);
+    }
+
+    res.json({ ok: true });
+  });
+
+  // ==================== Admin: manual cache refresh ====================
+  app.post("/api/susangrant/admin/refresh", requireAdmin, async (_req, res) => {
+    invalidateCatalogCache();
+    logger.info("[SUSANGRANT] Admin manually invalidated catalog cache");
+    res.json({ ok: true });
   });
 
   // ==================== Public: contact form ====================

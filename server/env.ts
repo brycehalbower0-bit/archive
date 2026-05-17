@@ -63,6 +63,16 @@ const envSchema = z
     SQUARE_ACCESS_TOKEN: optionalString,
     SQUARE_LOCATION_ID: optionalString,
 
+    // Optional. Webhook subscription signature key from the Square dashboard.
+    // When set, /api/susangrant/square-webhook verifies inbound HMAC sigs
+    // and invalidates the catalog cache on catalog/inventory updates so
+    // changes propagate without waiting on the 5-min TTL.
+    SQUARE_WEBHOOK_SIGNATURE_KEY: optionalString,
+    SQUARE_WEBHOOK_URL: optionalString.refine(
+      (v) => v === undefined || /^https?:\/\//.test(v),
+      { message: "SQUARE_WEBHOOK_URL must be an absolute http(s) URL if set" },
+    ),
+
     // Susan Grant dashboard admin password. Triggers the dashboard auth flow
     // off the public site's copyright click. Min 12 chars so it isn't trivially
     // brute-forceable in combination with the login rate-limit.

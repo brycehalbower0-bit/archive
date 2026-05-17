@@ -113,8 +113,13 @@ app.use("/api", (req, _res, next) => {
 // Apply CSRF validation to all state-changing routes (POST/PUT/PATCH/DELETE).
 // GET/HEAD/OPTIONS are automatically exempt. /api/health is explicitly skipped
 // so Render's health-check pings don't need a CSRF token.
+// CSRF is bypassed for two explicit non-browser paths:
+//   /api/health                       — Render's healthcheck
+//   /api/susangrant/square-webhook    — Square's webhook callback; auth is the
+//                                       HMAC signature header, not a session.
 app.use((req, res, next) => {
   if (req.path === '/api/health') return next();
+  if (req.path === '/api/susangrant/square-webhook') return next();
   doubleCsrfProtection(req, res, next);
 });
 

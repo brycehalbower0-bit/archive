@@ -755,7 +755,13 @@ async function loadPaintings() {
 }
 
 ['paintings-availability', 'paintings-sort'].forEach(id => document.getElementById(id).addEventListener('change', renderPaintings));
-document.getElementById('refresh-paintings').addEventListener('click', loadPaintings);
+// Refresh = invalidate server cache, then re-fetch. Without the invalidate,
+// the dashboard would just re-read the 5-min cache and look unchanged after
+// Susan edits something in Square POS.
+document.getElementById('refresh-paintings').addEventListener('click', async () => {
+  try { await jsonFetch('/api/susangrant/admin/refresh', { method: 'POST' }); } catch {}
+  await loadPaintings();
+});
 
 // ---------- Add Painting ----------
 const addDrawer = document.getElementById('add-painting-drawer');
