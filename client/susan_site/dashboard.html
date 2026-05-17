@@ -109,6 +109,13 @@
     .loading { text-align: center; color: var(--stone-500); padding: 60px 28px; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
+    /* PRINT LINK PANEL */
+    .print-panel { background: white; border: 1px solid var(--stone-200); padding: 14px 16px; margin: 4px 0 4px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+    .print-panel-title { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--stone-600); }
+    .print-panel-summary { font-size: 13px; color: var(--stone-700); flex: 1 1 200px; }
+    .print-panel-summary strong { color: var(--stone-900); }
+    .print-tag { display: inline-block; padding: 4px 10px; background: #6b5b73; color: white; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; }
+
     /* ADD-PAINTING DRAWER */
     .add-painting { background: white; border: 1px dashed var(--stone-300); padding: 22px; margin-bottom: 22px; }
     .add-painting-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -503,6 +510,7 @@ loadImageFilters();
 const DEFAULT_CATEGORIES = ['Lakes and Rivers', 'Forests', 'Golf Courses', 'Trains'];
 let catalogItems = [];
 let catalogCategories = DEFAULT_CATEGORIES.slice();
+let catalogPrintIds = new Set();
 let activeCollection = 'all'; // 'all' or category name
 const paintingsList = document.getElementById('paintings-list');
 const collectionsButtons = document.getElementById('collections-buttons');
@@ -591,6 +599,22 @@ function paintingCard(item) {
   }
   card.appendChild(imgWrap);
 
+  const isPrint = catalogPrintIds.has(item.id);
+  const linkedPrint = item.print;
+
+  // Print panel rendered above the editable fields so it's obvious at a glance.
+  let printPanelHtml = '';
+  if (isPrint) {
+    printPanelHtml = `<div class="print-panel"><span class="print-tag">Print listing</span><div class="print-panel-summary">This item is sold as a print and is filtered out of the public gallery; visitors reach it via the original painting's "Buy Print" button.</div></div>`;
+  } else if (linkedPrint) {
+    const printSummary = `Linked print: <strong>${escapeHtml(linkedPrint.formattedPrice)}</strong>` +
+      (typeof linkedPrint.onHand === 'number' ? ` · ${linkedPrint.onHand} in stock` : '') +
+      (linkedPrint.available ? '' : ' · out of stock');
+    printPanelHtml = `<div class="print-panel"><span class="print-panel-title">Print</span><div class="print-panel-summary">${printSummary}</div><button type="button" class="btn btn-ghost" data-action="unlink-print">Unlink</button></div>`;
+  } else {
+    printPanelHtml = `<div class="print-panel"><span class="print-panel-title">Print</span><div class="print-panel-summary">No print linked. Create a separate listing to sell prints of this painting.</div><button type="button" class="btn" data-action="create-print">+ Create Print Listing</button></div>`;
+  }
+
   const body = document.createElement('div');
   body.className = 'painting-body';
   body.innerHTML = `
@@ -603,8 +627,9 @@ function paintingCard(item) {
     </div>
     <div class="check-row">
       <label><input type="checkbox" data-f="available" ${item.available ? 'checked' : ''}> Available / not sold</label>
-      <label><input type="checkbox" data-f="printsAvailable" ${item.printsAvailable ? 'checked' : ''}> Prints available</label>
+      ${linkedPrint || isPrint ? '' : `<label><input type="checkbox" data-f="printsAvailable" ${item.printsAvailable ? 'checked' : ''}> Prints available (legacy)</label>`}
     </div>
+    ${printPanelHtml}
     <div class="field-grid">
       <div class="field"><label>Category</label><select data-f="category"><option value="">Uncategorized</option>${catalogCategories.map(c => '<option value="' + escapeHtml(c) + '"' + (c === item.category ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('')}</select></div>
       <div class="field"><label>Add new category</label><input type="text" data-f="categoryNew" placeholder="Optional new category"></div>
@@ -621,6 +646,46 @@ function paintingCard(item) {
   const statusEl = body.querySelector('.status');
   const saveBtn = body.querySelector('[data-action="save"]');
   const deleteBtn = body.querySelector('[data-action="delete"]');
+  const createPrintBtn = body.querySelector('[data-action="create-print"]');
+  const unlinkPrintBtn = body.querySelector('[data-action="unlink-print"]');
+
+  if (createPrintBtn) {
+    createPrintBtn.addEventListener('click', async () => {
+      const defaultPrice = window.prompt('Print price in dollars (originals stay independent):', '35');
+      if (defaultPrice === null) return;
+      const priceDollars = parseFloat(defaultPrice);
+      if (isNaN(priceDollars) || priceDollars < 0) { setStatus(statusEl, 'Invalid price.', 'err'); return; }
+      createPrintBtn.disabled = true;
+      setStatus(statusEl, 'Creating print listing in Square…');
+      try {
+        await jsonFetch('/api/susangrant/admin/items/' + encodeURIComponent(item.id) + '/create-print', {
+          method: 'POST',
+          body: JSON.stringify({ priceCents: Math.round(priceDollars * 100) }),
+        });
+        setStatus(statusEl, 'Print listing created. Refreshing…', 'ok');
+        await loadPaintings();
+      } catch (err) {
+        setStatus(statusEl, 'Create print failed: ' + err.message, 'err');
+        createPrintBtn.disabled = false;
+      }
+    });
+  }
+
+  if (unlinkPrintBtn) {
+    unlinkPrintBtn.addEventListener('click', async () => {
+      if (!confirm('Unlink the print from this painting? The print listing itself will stay in Square — only the link is removed.')) return;
+      unlinkPrintBtn.disabled = true;
+      setStatus(statusEl, 'Unlinking…');
+      try {
+        await jsonFetch('/api/susangrant/admin/items/' + encodeURIComponent(item.id) + '/print-link', { method: 'DELETE' });
+        setStatus(statusEl, 'Unlinked. Refreshing…', 'ok');
+        await loadPaintings();
+      } catch (err) {
+        setStatus(statusEl, 'Unlink failed: ' + err.message, 'err');
+        unlinkPrintBtn.disabled = false;
+      }
+    });
+  }
 
   deleteBtn.addEventListener('click', async () => {
     if (!confirm('Permanently delete "' + (item.title || 'this painting') + '"?\n\nThis removes it from Square Catalog and cannot be undone.')) return;
@@ -647,15 +712,16 @@ function paintingCard(item) {
     if (!title) { setStatus(statusEl, 'Title cannot be empty.', 'err'); return; }
     if (isNaN(priceDollars) || priceDollars < 0) { setStatus(statusEl, 'Price must be a non-negative number.', 'err'); return; }
     if (onHandRaw && (!Number.isInteger(Number(onHandRaw)) || Number(onHandRaw) < 0)) { setStatus(statusEl, 'On hand must be a whole number.', 'err'); return; }
+    const printsAvailableField = getField('printsAvailable');
     const payload = {
       title,
       description: getField('description').value || null,
       priceCents: Math.round(priceDollars * 100),
       available: getField('available').checked,
       onHand: onHandRaw ? Number(onHandRaw) : null,
-      printsAvailable: getField('printsAvailable').checked,
       category,
     };
+    if (printsAvailableField) payload.printsAvailable = printsAvailableField.checked;
     saveBtn.disabled = true;
     setStatus(statusEl, 'Saving…');
     try {
@@ -677,9 +743,10 @@ function paintingCard(item) {
 async function loadPaintings() {
   paintingsList.innerHTML = '<div class="loading">Loading paintings…</div>';
   try {
-    const data = await jsonFetch('/api/susangrant/catalog');
+    const data = await jsonFetch('/api/susangrant/catalog?includePrints=true');
     catalogItems = (data && data.items) || [];
     catalogCategories = (data && data.categories) || DEFAULT_CATEGORIES.slice();
+    catalogPrintIds = new Set(((data && data.printIds) || []));
     renderCollections();
     renderPaintings();
   } catch (err) {

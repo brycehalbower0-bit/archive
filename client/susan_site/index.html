@@ -274,14 +274,17 @@ function openLightbox(card) {
   } else {
     lbImg.textContent = title;
   }
-  const hasPrints = card.querySelector('.g-badge.prints') !== null;
+  const printId = card.dataset.printId || '';
+  const printPrice = card.dataset.printPrice || '';
+  const hasLinkedPrint = !!(printId && printPrice);
+  const hasLegacyPrintsBadge = !hasLinkedPrint && card.querySelector('.g-badge.prints') !== null;
   const actions = document.getElementById('lb-actions');
   actions.textContent = '';
   if (isBuy) {
     const buyBtn = document.createElement('a');
     buyBtn.className = 'lightbox-cta square-buy';
     buyBtn.href = '#';
-    buyBtn.textContent = 'Buy Now — ' + price;
+    buyBtn.textContent = 'Buy Original — ' + price;
     buyBtn.addEventListener('click', e => startSquareCheckout(e, itemId, buyBtn));
     actions.appendChild(buyBtn);
     const note = document.createElement('p');
@@ -299,10 +302,25 @@ function openLightbox(card) {
     note.textContent = 'Contact Susan directly for pricing and shipping details.';
     actions.appendChild(note);
   }
-  if (hasPrints) {
+  if (hasLinkedPrint) {
+    // Print sales are independent of the original's stock — a sold-out
+    // original can still offer prints, so this button renders regardless
+    // of the isBuy state on the original.
+    const printBtn = document.createElement('a');
+    printBtn.className = 'lightbox-cta square-buy';
+    printBtn.style.marginTop = '12px';
+    printBtn.href = '#';
+    printBtn.textContent = 'Buy Print — ' + printPrice;
+    printBtn.addEventListener('click', e => startSquareCheckout(e, printId, printBtn));
+    actions.appendChild(printBtn);
+    const printNote = document.createElement('p');
+    printNote.className = 'lightbox-note';
+    printNote.textContent = 'Prints ship separately from originals.';
+    actions.appendChild(printNote);
+  } else if (hasLegacyPrintsBadge) {
     const printsNote = document.createElement('p');
     printsNote.className = 'lightbox-note';
-    printsNote.textContent = 'Prints and cards also available for this piece.';
+    printsNote.textContent = 'Prints and cards also available — contact Susan for details.';
     actions.appendChild(printsNote);
   }
   const lightbox = document.getElementById('lightbox');

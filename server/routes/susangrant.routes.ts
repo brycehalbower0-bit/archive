@@ -37,6 +37,15 @@ declare module "express-session" {
 
 // ---- Types ------------------------------------------------------------------
 
+interface PrintSummary {
+  id: string;
+  priceCents: number;
+  formattedPrice: string;
+  available: boolean;
+  onHand: number | null;
+  variationId: string | null;
+}
+
 interface NormalizedItem {
   id: string;
   title: string;
@@ -48,7 +57,10 @@ interface NormalizedItem {
   category: string | null;
   available: boolean;
   onHand: number | null;
+  /** Derived: true when a linked print exists AND has stock. */
   printsAvailable: boolean;
+  /** Linked print item summary (separate Square item). */
+  print: PrintSummary | null;
   updatedAt: string | null;
 }
 
@@ -56,7 +68,10 @@ interface CatalogItemMeta {
   category?: string | null;
   available?: boolean;
   onHand?: number | null;
+  /** Legacy flag — preserved for items that don't have a linked print yet. */
   printsAvailable?: boolean;
+  /** Square catalog object ID of the linked print item. Null/missing = no print. */
+  printItemId?: string | null;
   updatedAt?: string;
 }
 
@@ -68,6 +83,10 @@ interface CatalogMeta {
 interface CatalogResponse {
   items: NormalizedItem[];
   categories: string[];
+  /** Square IDs of items that are linked as prints from another item.
+   *  Filtered out of the public gallery; surfaced as the originals'
+   *  buy-print CTA instead. Always present in the admin response. */
+  printIds: string[];
 }
 
 // ---- Cache & state ----------------------------------------------------------
@@ -154,7 +173,8 @@ async function fetchCatalog(): Promise<CatalogResponse> {
 
   const meta = await readCatalogMeta();
 
-  const normalized: NormalizedItem[] = items
+  // First pass: build NormalizedItem records without linked-print enrichment.
+  const baseItems: NormalizedItem[] = items
     .filter((obj) => obj.type === "ITEM" && obj.itemData)
     .map((obj) => {
       const data = obj.itemData!;
@@ -191,24 +211,67 @@ async function fetchCatalog(): Promise<CatalogResponse> {
         category: itemMeta.category ?? categoryName ?? null,
         available,
         onHand,
-        printsAvailable: itemMeta.printsAvailable ?? false,
+        printsAvailable: false, // filled in by the second pass below
+        print: null,             // filled in by the second pass below
         updatedAt: itemMeta.updatedAt ?? null,
-      };
+      } as NormalizedItem;
     });
+
+  // Second pass: link prints to their originals.
+  const itemsById = new Map<string, NormalizedItem>(baseItems.map((i) => [i.id, i]));
+  const printIds = new Set<string>();
+  for (const item of baseItems) {
+    const itemMeta = meta.items[item.id];
+    const printId = itemMeta?.printItemId;
+    if (!printId) continue;
+    const print = itemsById.get(printId);
+    if (!print) continue;
+    printIds.add(printId);
+    item.print = {
+      id: print.id,
+      priceCents: print.priceCents,
+      formattedPrice: print.formattedPrice,
+      available: print.available,
+      onHand: print.onHand,
+      variationId: print.variationId,
+    };
+    item.printsAvailable = print.available;
+  }
+  // Legacy fallback: items that already had printsAvailable in meta keep it
+  // as a hint until Susan migrates them to linked print items.
+  for (const item of baseItems) {
+    if (item.print) continue;
+    const legacyFlag = meta.items[item.id]?.printsAvailable;
+    if (typeof legacyFlag === "boolean") item.printsAvailable = legacyFlag;
+  }
 
   const categories = Array.from(
     new Set([
       ...DEFAULT_CATEGORIES,
       ...meta.categories,
-      ...normalized.map((i) => i.category).filter((c): c is string => Boolean(c)),
+      ...baseItems.map((i) => i.category).filter((c): c is string => Boolean(c)),
     ])
   ).sort();
 
-  const payload: CatalogResponse = { items: normalized, categories };
+  const payload: CatalogResponse = {
+    items: baseItems,
+    categories,
+    printIds: Array.from(printIds),
+  };
   cache = { data: payload, expiresAt: Date.now() + CACHE_TTL_MS };
 
-  logger.info(`[SUSANGRANT] Catalog refreshed: ${normalized.length} items, ${categories.length} categories`);
+  logger.info(`[SUSANGRANT] Catalog refreshed: ${baseItems.length} items (${printIds.size} prints), ${categories.length} categories`);
   return payload;
+}
+
+/** Filter prints out of the items list for public consumers. */
+function publicView(payload: CatalogResponse): CatalogResponse {
+  const printSet = new Set(payload.printIds);
+  return {
+    items: payload.items.filter((i) => !printSet.has(i.id)),
+    categories: payload.categories,
+    printIds: payload.printIds,
+  };
 }
 
 // ---- Bio content storage ----------------------------------------------------
@@ -346,6 +409,7 @@ async function readCatalogMeta(): Promise<CatalogMeta> {
           available: typeof src.available === "boolean" ? src.available : undefined,
           onHand: typeof src.onHand === "number" && Number.isInteger(src.onHand) && src.onHand >= 0 ? src.onHand : src.onHand === null ? null : undefined,
           printsAvailable: typeof src.printsAvailable === "boolean" ? src.printsAvailable : undefined,
+          printItemId: typeof src.printItemId === "string" && src.printItemId.length > 0 ? src.printItemId : src.printItemId === null ? null : undefined,
           updatedAt: typeof src.updatedAt === "string" ? src.updatedAt : undefined,
         };
       }
@@ -408,8 +472,15 @@ function renderGalleryCard(item: NormalizedItem, sold: boolean): string {
   const priceText = sold ? "Sold" : escapeHtml(item.formattedPrice);
   const soldClass = sold ? " sold" : "";
   const buyBadge = !sold ? `<span class="g-badge buy">Buy</span>` : "";
-  const printsBadge = item.printsAvailable ? `<span class="g-badge prints">Prints</span>` : "";
-  return `<div class="gallery-card${soldClass}"${cat} data-item-id="${escapeHtml(item.id)}" data-variation-id="${escapeHtml(item.variationId ?? "")}" data-buy="${sold ? "false" : "true"}" onclick="openLightbox(this)"><div class="g-img">${imgTag}${buyBadge}${printsBadge}</div><div class="g-title">${title}</div><div class="g-size">${desc}</div><div class="g-price">${priceText}</div></div>`;
+  // Print badge shows whenever a linked print is in stock, even if the
+  // original itself is sold — that's the whole point of decoupling them.
+  const printsBadge = item.print && item.print.available
+    ? `<span class="g-badge prints">Prints</span>`
+    : (!item.print && item.printsAvailable ? `<span class="g-badge prints">Prints</span>` : "");
+  const printAttrs = item.print && item.print.available
+    ? ` data-print-id="${escapeHtml(item.print.id)}" data-print-price="${escapeHtml(item.print.formattedPrice)}"`
+    : "";
+  return `<div class="gallery-card${soldClass}"${cat} data-item-id="${escapeHtml(item.id)}" data-variation-id="${escapeHtml(item.variationId ?? "")}" data-buy="${sold ? "false" : "true"}"${printAttrs} onclick="openLightbox(this)"><div class="g-img">${imgTag}${buyBadge}${printsBadge}</div><div class="g-title">${title}</div><div class="g-size">${desc}</div><div class="g-price">${priceText}</div></div>`;
 }
 
 function renderFilterButton(value: string, label: string, active: boolean): string {
@@ -490,11 +561,16 @@ function extForMime(mime: string): "jpg" | "png" | "webp" {
 
 export function registerSusanGrantRoutes(app: Express): void {
   // ==================== Public: JSON catalog ====================
-  app.get("/api/susangrant/catalog", async (_req: Request, res: Response) => {
+  // Query param `includePrints=true` returns linked print items in the list
+  // (used by the admin dashboard). Default hides them so the public gallery
+  // never renders a print as its own card.
+  app.get("/api/susangrant/catalog", async (req: Request, res: Response) => {
     try {
       const payload = await fetchCatalog();
-      res.set("Cache-Control", "public, max-age=300");
-      res.json(payload);
+      const includePrints = req.query.includePrints === "true" && Boolean(req.session.susangrantAdmin);
+      const response = includePrints ? payload : publicView(payload);
+      res.set("Cache-Control", includePrints ? "no-store" : "public, max-age=300");
+      res.json(response);
     } catch (err) {
       if (err instanceof Error && err.message.includes("not configured")) {
         return res.status(503).json({ message: "Square is not configured on this server." });
@@ -587,10 +663,11 @@ export function registerSusanGrantRoutes(app: Express): void {
     let imageFiltersCss = "";
 
     try {
-      const [{ items, categories }, bio] = await Promise.all([
+      const [rawCatalog, bio] = await Promise.all([
         fetchCatalog(),
         readBio(),
       ]);
+      const { items, categories } = publicView(rawCatalog);
       imageFiltersCss = `.hero-image{filter:${filterToCss(bio.imageFilters.hero)};} .bio-photo img{filter:${filterToCss(bio.imageFilters.bio)};}`;
       const available = items.filter((i) => i.available);
       const sold = items.filter((i) => !i.available);
@@ -1055,6 +1132,103 @@ export function registerSusanGrantRoutes(app: Express): void {
     }
   );
 
+  // ==================== Admin: create a linked Print item ====================
+  // Creates a new Square catalog item priced & categorized as a print, then
+  // records the original→print linkage in catalog-meta. The original's card
+  // on the dashboard reflects the new print on next refresh; the public
+  // lightbox surfaces a "Buy Print" CTA whenever the print is in stock.
+  app.post("/api/susangrant/admin/items/:id/create-print", requireAdmin, async (req, res) => {
+    const client = buildClient();
+    if (!client) return res.status(503).json({ message: "Square is not configured" });
+
+    const originalId = req.params.id;
+    const priceCentsRaw = req.body?.priceCents;
+    const priceCents = typeof priceCentsRaw === "number" ? priceCentsRaw : 3500; // default $35
+    if (!Number.isInteger(priceCents) || priceCents < 0) {
+      return res.status(400).json({ message: "priceCents must be a non-negative integer" });
+    }
+
+    try {
+      // Load the original so we can clone its image + title onto the print.
+      const { result } = await client.catalogApi.retrieveCatalogObject(originalId);
+      const original = result.object;
+      if (!original || original.type !== "ITEM" || !original.itemData) {
+        return res.status(404).json({ message: "Original item not found" });
+      }
+
+      const originalTitle = original.itemData.name ?? "Painting";
+      const imageIds = original.itemData.imageIds ?? [];
+
+      const tempItemId = "#new_print_item";
+      const tempVariationId = "#new_print_variation";
+      const itemResp = await client.catalogApi.upsertCatalogObject({
+        idempotencyKey: randomBytes(16).toString("hex"),
+        object: {
+          type: "ITEM",
+          id: tempItemId,
+          itemData: {
+            name: `${originalTitle} (Print)`,
+            description: original.itemData.description,
+            imageIds: imageIds.length > 0 ? imageIds : undefined,
+            variations: [
+              {
+                type: "ITEM_VARIATION",
+                id: tempVariationId,
+                itemVariationData: {
+                  itemId: tempItemId,
+                  name: "Print",
+                  pricingType: "FIXED_PRICING",
+                  priceMoney: { amount: BigInt(priceCents), currency: "USD" },
+                },
+              },
+            ],
+          },
+        },
+      });
+
+      const printId = itemResp.result.catalogObject?.id;
+      if (!printId) {
+        return res.status(502).json({ message: "Square did not return a print item ID" });
+      }
+
+      // Save linkage + tag the print under a "Prints" category in local meta.
+      const meta = await readCatalogMeta();
+      meta.items[originalId] = {
+        ...(meta.items[originalId] ?? {}),
+        printItemId: printId,
+        printsAvailable: true,
+        updatedAt: new Date().toISOString(),
+      };
+      meta.items[printId] = {
+        category: "Prints",
+        updatedAt: new Date().toISOString(),
+      };
+      if (!meta.categories.includes("Prints")) meta.categories.push("Prints");
+      await writeCatalogMeta(meta);
+
+      invalidateCatalogCache();
+      logger.info(`[SUSANGRANT] Created print ${printId} linked to original ${originalId}`);
+      res.status(201).json({ ok: true, printId });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      logger.error(`[SUSANGRANT] Create print failed for ${originalId}:`, err);
+      res.status(500).json({ message: `Failed to create print: ${msg}` });
+    }
+  });
+
+  // ==================== Admin: unlink a print ====================
+  app.delete("/api/susangrant/admin/items/:id/print-link", requireAdmin, async (req, res) => {
+    const originalId = req.params.id;
+    const meta = await readCatalogMeta();
+    if (meta.items[originalId]?.printItemId) {
+      delete meta.items[originalId].printItemId;
+      meta.items[originalId].updatedAt = new Date().toISOString();
+      await writeCatalogMeta(meta);
+      invalidateCatalogCache();
+    }
+    res.json({ ok: true });
+  });
+
   // ==================== Admin: delete painting ====================
   app.delete("/api/susangrant/admin/items/:id", requireAdmin, async (req, res) => {
     const client = buildClient();
@@ -1064,12 +1238,22 @@ export function registerSusanGrantRoutes(app: Express): void {
     try {
       await client.catalogApi.deleteCatalogObject(itemId);
 
-      // Drop the local metadata entry too.
+      // Drop the local metadata entry and clear any print-link that points
+      // at this item from another item's metadata.
       const meta = await readCatalogMeta();
+      let metaChanged = false;
       if (meta.items[itemId]) {
         delete meta.items[itemId];
-        await writeCatalogMeta(meta);
+        metaChanged = true;
       }
+      for (const [otherId, otherMeta] of Object.entries(meta.items)) {
+        if (otherMeta?.printItemId === itemId) {
+          delete meta.items[otherId].printItemId;
+          meta.items[otherId].updatedAt = new Date().toISOString();
+          metaChanged = true;
+        }
+      }
+      if (metaChanged) await writeCatalogMeta(meta);
 
       invalidateCatalogCache();
       logger.info(`[SUSANGRANT] Deleted item ${itemId}`);
