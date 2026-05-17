@@ -507,7 +507,11 @@ async function loadImageFilters() {
 loadImageFilters();
 
 // ---------- Paintings (collections grouping) ----------
-const DEFAULT_CATEGORIES = ['Lakes and Rivers', 'Forests', 'Golf Courses', 'Trains'];
+// Seed categories suggested in the new-painting dropdown + collection
+// nav. Public site shows only Prints / Lake / Forest / Golf / Other in
+// that order; dashboard sees every category present in the catalog plus
+// these seeds so Susan can move items between the new buckets.
+const DEFAULT_CATEGORIES = ['Prints', 'Lake', 'Forest', 'Golf', 'Other'];
 let catalogItems = [];
 let catalogCategories = DEFAULT_CATEGORIES.slice();
 let catalogPrintIds = new Set();

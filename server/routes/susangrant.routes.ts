@@ -265,12 +265,24 @@ async function fetchCatalog(): Promise<CatalogResponse> {
   return payload;
 }
 
-/** Filter prints out of the items list for public consumers. */
+/**
+ * Shape the catalog for public/visitor consumers:
+ *  - All items are passed through (prints included so they appear as their
+ *    own cards under the Prints filter; admins see exactly the same items
+ *    in the dashboard).
+ *  - Categories are filtered + reordered to PUBLIC_CATEGORY_ORDER, only
+ *    keeping ones with at least one item. Categories outside this list
+ *    (e.g. "Trains", "Paintings", legacy "Lakes and Rivers") never render
+ *    a filter button on the public site.
+ */
 function publicView(payload: CatalogResponse): CatalogResponse {
-  const printSet = new Set(payload.printIds);
+  const present = new Set(
+    payload.items.map((i) => i.category).filter((c): c is string => Boolean(c))
+  );
+  const categories = PUBLIC_CATEGORY_ORDER.filter((c) => present.has(c));
   return {
-    items: payload.items.filter((i) => !printSet.has(i.id)),
-    categories: payload.categories,
+    items: payload.items,
+    categories,
     printIds: payload.printIds,
   };
 }
@@ -281,7 +293,16 @@ const SUSANGRANT_DATA_DIR = path.join(DATA_DIR, "susangrant");
 const BIO_CONTENT_PATH = path.join(SUSANGRANT_DATA_DIR, "content.json");
 const CATALOG_META_PATH = path.join(SUSANGRANT_DATA_DIR, "catalog-meta.json");
 const BIO_IMAGE_EXTS = ["jpg", "jpeg", "png", "webp"] as const;
-const DEFAULT_CATEGORIES = ["Lakes and Rivers", "Forests", "Golf Courses", "Trains"];
+
+// Fixed left-to-right order for the public filter row. "All" is rendered
+// first by the SSR layer; this array drives everything after it. Categories
+// not in this list won't render their own filter button on the public site
+// (admin dashboard still shows every category present in the data).
+const PUBLIC_CATEGORY_ORDER = ["Prints", "Lake", "Forest", "Golf", "Other"];
+
+// Seed list shown to admins as suggestions when adding a new painting; also
+// used as the baseline for the public filter row when items reference them.
+const DEFAULT_CATEGORIES = [...PUBLIC_CATEGORY_ORDER];
 
 // Defaults are the original copy that shipped in susangrant.html.
 const DEFAULT_ARTIST_STATEMENT = [
