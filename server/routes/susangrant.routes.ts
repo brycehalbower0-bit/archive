@@ -232,15 +232,59 @@ const DEFAULT_BIO_PARAGRAPHS = [
   "My goal as an artist is to capture for you the mood and music of nature before it disappears.",
 ];
 
+interface ImageFilter {
+  brightness: number;
+  contrast: number;
+  saturation: number;
+}
+
+interface ImageFilters {
+  hero: ImageFilter;
+  bio: ImageFilter;
+}
+
 interface SusanGrantContent {
   artistStatement: string[];
   paragraphs: string[];
+  imageFilters: ImageFilters;
 }
+
+const DEFAULT_FILTER: ImageFilter = { brightness: 1, contrast: 1, saturation: 1 };
+const DEFAULT_FILTERS: ImageFilters = { hero: { ...DEFAULT_FILTER }, bio: { ...DEFAULT_FILTER } };
 
 function normalizeParagraphs(value: unknown): string[] {
   return Array.isArray(value)
     ? value.map((p) => (typeof p === "string" ? p.trim() : "")).filter(Boolean)
     : [];
+}
+
+function clampFilterValue(value: unknown): number {
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n)) return 1;
+  return Math.max(0.3, Math.min(2, Number(n.toFixed(2))));
+}
+
+function normalizeFilter(value: unknown): ImageFilter {
+  if (!value || typeof value !== "object") return { ...DEFAULT_FILTER };
+  const f = value as Record<string, unknown>;
+  return {
+    brightness: clampFilterValue(f.brightness),
+    contrast: clampFilterValue(f.contrast),
+    saturation: clampFilterValue(f.saturation),
+  };
+}
+
+function normalizeFilters(value: unknown): ImageFilters {
+  if (!value || typeof value !== "object") return { hero: { ...DEFAULT_FILTER }, bio: { ...DEFAULT_FILTER } };
+  const f = value as Record<string, unknown>;
+  return {
+    hero: normalizeFilter(f.hero),
+    bio: normalizeFilter(f.bio),
+  };
+}
+
+function filterToCss(f: ImageFilter): string {
+  return `brightness(${f.brightness}) contrast(${f.contrast}) saturate(${f.saturation})`;
 }
 
 async function readBio(): Promise<SusanGrantContent> {
@@ -249,19 +293,39 @@ async function readBio(): Promise<SusanGrantContent> {
     const parsed = JSON.parse(text);
     const paragraphs = normalizeParagraphs(parsed?.paragraphs);
     const artistStatement = normalizeParagraphs(parsed?.artistStatement);
+    const imageFilters = normalizeFilters(parsed?.imageFilters);
     return {
       artistStatement: artistStatement.length > 0 ? artistStatement : DEFAULT_ARTIST_STATEMENT,
       paragraphs: paragraphs.length > 0 ? paragraphs : DEFAULT_BIO_PARAGRAPHS,
+      imageFilters,
     };
   } catch {
     // No content.json yet — use defaults.
   }
-  return { artistStatement: DEFAULT_ARTIST_STATEMENT, paragraphs: DEFAULT_BIO_PARAGRAPHS };
+  return {
+    artistStatement: DEFAULT_ARTIST_STATEMENT,
+    paragraphs: DEFAULT_BIO_PARAGRAPHS,
+    imageFilters: { hero: { ...DEFAULT_FILTER }, bio: { ...DEFAULT_FILTER } },
+  };
 }
 
 async function writeBio(content: SusanGrantContent): Promise<void> {
   await fs.mkdir(SUSANGRANT_DATA_DIR, { recursive: true });
   await fs.writeFile(BIO_CONTENT_PATH, JSON.stringify(content, null, 2), "utf-8");
+}
+
+/** Returns the absolute path of the uploaded hero image if any /data variant exists. */
+async function findUploadedHeroImage(): Promise<string | null> {
+  for (const ext of BIO_IMAGE_EXTS) {
+    const candidate = path.join(SUSANGRANT_DATA_DIR, `hero.${ext}`);
+    try {
+      await fs.access(candidate);
+      return candidate;
+    } catch {
+      // try next
+    }
+  }
+  return null;
 }
 
 async function readCatalogMeta(): Promise<CatalogMeta> {
@@ -519,12 +583,14 @@ export function registerSusanGrantRoutes(app: Express): void {
     let statusHtml = "";
     let statementHtml = "";
     let bioHtml = "";
+    let imageFiltersCss = "";
 
     try {
       const [{ items, categories }, bio] = await Promise.all([
         fetchCatalog(),
         readBio(),
       ]);
+      imageFiltersCss = `.hero-image{filter:${filterToCss(bio.imageFilters.hero)};} .bio-photo img{filter:${filterToCss(bio.imageFilters.bio)};}`;
       const available = items.filter((i) => i.available);
       const sold = items.filter((i) => !i.available);
 
@@ -549,9 +615,11 @@ export function registerSusanGrantRoutes(app: Express): void {
         const fallbackBio = await readBio();
         statementHtml = renderBioParagraphs(fallbackBio.artistStatement);
         bioHtml = renderBioParagraphs(fallbackBio.paragraphs);
+        imageFiltersCss = `.hero-image{filter:${filterToCss(fallbackBio.imageFilters.hero)};} .bio-photo img{filter:${filterToCss(fallbackBio.imageFilters.bio)};}`;
       } catch {
         statementHtml = renderBioParagraphs(DEFAULT_ARTIST_STATEMENT);
         bioHtml = renderBioParagraphs(DEFAULT_BIO_PARAGRAPHS);
+        imageFiltersCss = `.hero-image{filter:${filterToCss(DEFAULT_FILTER)};} .bio-photo img{filter:${filterToCss(DEFAULT_FILTER)};}`;
       }
     }
 
@@ -562,13 +630,24 @@ export function registerSusanGrantRoutes(app: Express): void {
       .replace("<!--SSR:ARTIST_STATEMENT-->", statementHtml)
       .replace("<!--SSR:AVAILABLE-->", availableHtml)
       .replace("<!--SSR:SOLD-->", soldHtml)
-      .replace("<!--SSR:BIO-->", bioHtml);
+      .replace("<!--SSR:BIO-->", bioHtml)
+      .replace("/*SSR:IMAGE_FILTERS*/", imageFiltersCss);
 
     res.set("Cache-Control", "public, max-age=300");
     res.type("html").send(html);
   });
 
-  app.get("/susangrant/hero.jpg", (_req, res) => {
+  app.get("/susangrant/hero.jpg", async (_req, res) => {
+    const uploaded = await findUploadedHeroImage();
+    if (!uploaded) {
+      res.set("Cache-Control", "public, max-age=86400");
+      return res.sendFile(resolveSusanSitePath("hero"));
+    }
+    res.set("Cache-Control", "no-store"); // updates appear immediately
+    res.sendFile(uploaded);
+  });
+
+  app.get("/susangrant/hero-default.jpg", (_req, res) => {
     res.set("Cache-Control", "public, max-age=86400");
     res.sendFile(resolveSusanSitePath("hero"));
   });
@@ -677,25 +756,15 @@ export function registerSusanGrantRoutes(app: Express): void {
     if ([...artistStatement, ...paragraphs].some((paragraph) => paragraph.length > 5000)) {
       return res.status(400).json({ message: "Paragraph too long (max 5000 chars each)" });
     }
-    await writeBio({ artistStatement, paragraphs });
+    const current = await readBio();
+    await writeBio({ artistStatement, paragraphs, imageFilters: current.imageFilters });
     logger.info("[SUSANGRANT] Artist statement and bio paragraphs updated");
     res.json({ ok: true });
   });
 
-  // ==================== Admin: bio image ====================
-  app.post(
-    "/api/susangrant/admin/bio/image",
-    requireAdmin,
-    (req, res, next) => {
-      upload.single("image")(req, res, (err) => {
-        if (err) {
-          const msg = err instanceof Error ? err.message : "Upload failed";
-          return res.status(400).json({ message: msg });
-        }
-        next();
-      });
-    },
-    async (req, res) => {
+  // ==================== Admin: bio + hero image upload ====================
+  function makeImageUploadHandler(prefix: "bio" | "hero") {
+    return async (req: Request, res: Response) => {
       const file = (req as Request & { file?: Express.Multer.File }).file;
       if (!file) {
         return res.status(400).json({ message: "No image file uploaded" });
@@ -703,24 +772,54 @@ export function registerSusanGrantRoutes(app: Express): void {
       try {
         await fs.mkdir(SUSANGRANT_DATA_DIR, { recursive: true });
         const ext = extForMime(file.mimetype);
-        // Remove any existing variants so we only keep the latest extension.
+        // Remove other extensions so only the latest variant remains on disk.
         for (const otherExt of BIO_IMAGE_EXTS) {
           if (otherExt === ext) continue;
           try {
-            await fs.unlink(path.join(SUSANGRANT_DATA_DIR, `bio.${otherExt}`));
+            await fs.unlink(path.join(SUSANGRANT_DATA_DIR, `${prefix}.${otherExt}`));
           } catch {
             /* not present */
           }
         }
-        await fs.writeFile(path.join(SUSANGRANT_DATA_DIR, `bio.${ext}`), file.buffer);
-        logger.info(`[SUSANGRANT] Bio image uploaded (${file.size} bytes, ${ext})`);
+        await fs.writeFile(path.join(SUSANGRANT_DATA_DIR, `${prefix}.${ext}`), file.buffer);
+        logger.info(`[SUSANGRANT] ${prefix} image uploaded (${file.size} bytes, ${ext})`);
         res.json({ ok: true });
       } catch (err) {
-        logger.error("[SUSANGRANT] Bio image upload failed:", err);
+        logger.error(`[SUSANGRANT] ${prefix} image upload failed:`, err);
         res.status(500).json({ message: "Failed to save image" });
       }
+    };
+  }
+
+  const multerWrap = (req: Request, res: Response, next: NextFunction) => {
+    upload.single("image")(req, res, (err) => {
+      if (err) {
+        const msg = err instanceof Error ? err.message : "Upload failed";
+        return res.status(400).json({ message: msg });
+      }
+      next();
+    });
+  };
+
+  app.post("/api/susangrant/admin/bio/image", requireAdmin, multerWrap, makeImageUploadHandler("bio"));
+  app.post("/api/susangrant/admin/hero/image", requireAdmin, multerWrap, makeImageUploadHandler("hero"));
+
+  // ==================== Admin: image filters ====================
+  app.put("/api/susangrant/admin/image-filters", requireAdmin, async (req, res) => {
+    const heroIn = req.body?.hero;
+    const bioIn = req.body?.bio;
+    if (!heroIn && !bioIn) {
+      return res.status(400).json({ message: "hero and/or bio filter values required" });
     }
-  );
+    const current = await readBio();
+    const next: ImageFilters = {
+      hero: heroIn ? normalizeFilter(heroIn) : current.imageFilters.hero,
+      bio: bioIn ? normalizeFilter(bioIn) : current.imageFilters.bio,
+    };
+    await writeBio({ ...current, imageFilters: next });
+    logger.info("[SUSANGRANT] Image filters updated");
+    res.json({ ok: true, imageFilters: next });
+  });
 
   // ==================== Admin: item write ====================
   app.put("/api/susangrant/admin/items/:id", requireAdmin, async (req, res) => {

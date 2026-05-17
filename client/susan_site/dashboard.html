@@ -65,11 +65,21 @@
     .text-editor-help { font-size: 13px; color: var(--stone-500); margin-bottom: 8px; font-style: italic; }
     .text-editor textarea { min-height: 220px; }
 
-    /* BIO PHOTO */
-    .bio-photo-edit { display: grid; grid-template-columns: 220px 1fr; gap: 28px; align-items: start; }
-    .bio-photo-edit img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border: 1px solid var(--stone-200); background: var(--stone-100); display: block; }
-    .bio-photo-edit input[type="file"] { font-family: Georgia, serif; font-size: 13px; color: var(--stone-700); margin-bottom: 12px; display: block; }
-    @media (max-width: 640px) { .bio-photo-edit { grid-template-columns: 1fr; } }
+    /* PHOTO EDITORS (bio + hero) */
+    .photo-edit { display: grid; grid-template-columns: 220px 1fr; gap: 28px; align-items: start; }
+    .photo-edit img { width: 100%; object-fit: cover; border: 1px solid var(--stone-200); background: var(--stone-100); display: block; }
+    .photo-edit.bio img { aspect-ratio: 3/4; }
+    .photo-edit.hero img { aspect-ratio: 16/9; }
+    .photo-edit input[type="file"] { font-family: Georgia, serif; font-size: 13px; color: var(--stone-700); margin-bottom: 12px; display: block; }
+    @media (max-width: 640px) { .photo-edit { grid-template-columns: 1fr; } }
+
+    /* FILTER SLIDERS */
+    .filter-sliders { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--stone-200); }
+    .filter-sliders h4 { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--stone-600); margin-bottom: 14px; }
+    .slider-row { display: grid; grid-template-columns: 100px 1fr 56px; gap: 14px; align-items: center; margin-bottom: 12px; }
+    .slider-row label { margin: 0; font-size: 12px; letter-spacing: 1.5px; }
+    .slider-row input[type="range"] { width: 100%; accent-color: var(--stone-700); }
+    .slider-row .slider-value { font-size: 13px; font-weight: 700; color: var(--stone-700); font-variant-numeric: tabular-nums; text-align: right; }
 
     /* COLLECTIONS NAV */
     .collections-bar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
@@ -132,7 +142,8 @@
       <div class="bio-tabs" role="tablist">
         <button class="bio-tab active" type="button" data-bio-panel="artist-statement-panel">Artist Statement</button>
         <button class="bio-tab" type="button" data-bio-panel="bio-copy">Full Bio</button>
-        <button class="bio-tab" type="button" data-bio-panel="bio-photo">Photo</button>
+        <button class="bio-tab" type="button" data-bio-panel="bio-photo">Bio Photo</button>
+        <button class="bio-tab" type="button" data-bio-panel="hero-photo">Hero Photo</button>
       </div>
 
       <div class="bio-panel active" id="artist-statement-panel">
@@ -163,7 +174,7 @@
 
       <div class="bio-panel" id="bio-photo">
         <p class="section-sub">JPG, PNG, or WebP, up to 8 MB. New uploads appear immediately on the public page.</p>
-        <div class="bio-photo-edit">
+        <div class="photo-edit bio">
           <img id="bio-preview" src="/susangrant/bio.jpg" alt="Current bio photo">
           <div>
             <label class="sr-only" for="bio-file">Choose bio photo</label>
@@ -171,6 +182,43 @@
             <div class="btn-row">
               <button class="btn" id="upload-bio" type="button">Upload</button>
               <span class="status" id="bio-img-status" aria-live="polite"></span>
+            </div>
+            <div class="filter-sliders" data-target="bio">
+              <h4>Adjust appearance</h4>
+              <div class="slider-row"><label>Brightness</label><input type="range" min="0.5" max="1.5" step="0.05" value="1" data-filter="brightness"><span class="slider-value">100%</span></div>
+              <div class="slider-row"><label>Contrast</label><input type="range" min="0.5" max="1.5" step="0.05" value="1" data-filter="contrast"><span class="slider-value">100%</span></div>
+              <div class="slider-row"><label>Saturation</label><input type="range" min="0.5" max="1.5" step="0.05" value="1" data-filter="saturation"><span class="slider-value">100%</span></div>
+              <div class="btn-row">
+                <button class="btn btn-ghost" type="button" data-action="reset">Reset</button>
+                <button class="btn" type="button" data-action="save">Save Adjustments</button>
+                <span class="status" data-status aria-live="polite"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bio-panel" id="hero-photo">
+        <p class="section-sub">The large image at the top of the home page. JPG, PNG, or WebP, up to 8 MB.</p>
+        <div class="photo-edit hero">
+          <img id="hero-preview" src="/susangrant/hero.jpg" alt="Current hero photo">
+          <div>
+            <label class="sr-only" for="hero-file">Choose hero photo</label>
+            <input type="file" id="hero-file" accept="image/jpeg,image/png,image/webp">
+            <div class="btn-row">
+              <button class="btn" id="upload-hero" type="button">Upload</button>
+              <span class="status" id="hero-img-status" aria-live="polite"></span>
+            </div>
+            <div class="filter-sliders" data-target="hero">
+              <h4>Adjust appearance</h4>
+              <div class="slider-row"><label>Brightness</label><input type="range" min="0.5" max="1.5" step="0.05" value="1" data-filter="brightness"><span class="slider-value">100%</span></div>
+              <div class="slider-row"><label>Contrast</label><input type="range" min="0.5" max="1.5" step="0.05" value="1" data-filter="contrast"><span class="slider-value">100%</span></div>
+              <div class="slider-row"><label>Saturation</label><input type="range" min="0.5" max="1.5" step="0.05" value="1" data-filter="saturation"><span class="slider-value">100%</span></div>
+              <div class="btn-row">
+                <button class="btn btn-ghost" type="button" data-action="reset">Reset</button>
+                <button class="btn" type="button" data-action="save">Save Adjustments</button>
+                <span class="status" data-status aria-live="polite"></span>
+              </div>
             </div>
           </div>
         </div>
@@ -318,27 +366,106 @@ async function saveWords(triggerStatus) {
 document.getElementById('save-statement').addEventListener('click', () => saveWords(statementStatus));
 document.getElementById('save-bio').addEventListener('click', () => saveWords(bioStatus));
 
-// ---------- Bio photo ----------
-const bioFile = document.getElementById('bio-file');
-const bioPreview = document.getElementById('bio-preview');
-const bioImgStatus = document.getElementById('bio-img-status');
-document.getElementById('upload-bio').addEventListener('click', async () => {
-  const file = bioFile.files && bioFile.files[0];
-  if (!file) { setStatus(bioImgStatus, 'Choose a file first.', 'err'); return; }
-  if (file.size > 8 * 1024 * 1024) { setStatus(bioImgStatus, 'File too large (max 8 MB).', 'err'); return; }
-  setStatus(bioImgStatus, 'Uploading…');
-  const form = new FormData(); form.append('image', file);
-  try {
-    const res = await fetch('/api/susangrant/admin/bio/image', { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'x-csrf-token': await ensureCsrfToken() }, body: form });
-    let body = null; try { body = await res.json(); } catch {}
-    if (!res.ok) throw new Error((body && body.message) || ('HTTP ' + res.status));
-    setStatus(bioImgStatus, 'Uploaded.', 'ok');
-    bioPreview.src = '/susangrant/bio.jpg?v=' + Date.now();
-    bioFile.value = '';
-  } catch (err) {
-    setStatus(bioImgStatus, 'Upload failed: ' + err.message, 'err');
-  }
+// ---------- Photo upload (bio + hero) ----------
+function wireUpload({ buttonId, fileId, previewId, statusId, endpoint, publicPath }) {
+  const fileInput = document.getElementById(fileId);
+  const preview = document.getElementById(previewId);
+  const status = document.getElementById(statusId);
+  document.getElementById(buttonId).addEventListener('click', async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) { setStatus(status, 'Choose a file first.', 'err'); return; }
+    if (file.size > 8 * 1024 * 1024) { setStatus(status, 'File too large (max 8 MB).', 'err'); return; }
+    setStatus(status, 'Uploading…');
+    const form = new FormData(); form.append('image', file);
+    try {
+      const res = await fetch(endpoint, { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'x-csrf-token': await ensureCsrfToken() }, body: form });
+      let body = null; try { body = await res.json(); } catch {}
+      if (!res.ok) throw new Error((body && body.message) || ('HTTP ' + res.status));
+      setStatus(status, 'Uploaded.', 'ok');
+      preview.src = publicPath + '?v=' + Date.now();
+      fileInput.value = '';
+    } catch (err) {
+      setStatus(status, 'Upload failed: ' + err.message, 'err');
+    }
+  });
+}
+wireUpload({ buttonId: 'upload-bio', fileId: 'bio-file', previewId: 'bio-preview', statusId: 'bio-img-status', endpoint: '/api/susangrant/admin/bio/image', publicPath: '/susangrant/bio.jpg' });
+wireUpload({ buttonId: 'upload-hero', fileId: 'hero-file', previewId: 'hero-preview', statusId: 'hero-img-status', endpoint: '/api/susangrant/admin/hero/image', publicPath: '/susangrant/hero.jpg' });
+
+// ---------- Image filter sliders (live preview + save) ----------
+const filterDefaults = { brightness: 1, contrast: 1, saturation: 1 };
+let savedFilters = { hero: { ...filterDefaults }, bio: { ...filterDefaults } };
+
+function filterCss(values) {
+  return `brightness(${values.brightness}) contrast(${values.contrast}) saturate(${values.saturation})`;
+}
+function readSliderValues(panel) {
+  const inputs = panel.querySelectorAll('input[type="range"]');
+  const out = {};
+  inputs.forEach(i => { out[i.dataset.filter] = parseFloat(i.value); });
+  return out;
+}
+function applySliderValues(panel, values) {
+  panel.querySelectorAll('input[type="range"]').forEach(input => {
+    const key = input.dataset.filter;
+    const v = values[key];
+    if (typeof v === 'number') input.value = String(v);
+    const row = input.closest('.slider-row');
+    if (row) row.querySelector('.slider-value').textContent = Math.round(parseFloat(input.value) * 100) + '%';
+  });
+}
+function updatePreviewFilter(target) {
+  const panel = document.querySelector(`.filter-sliders[data-target="${target}"]`);
+  if (!panel) return;
+  const values = readSliderValues(panel);
+  const preview = document.getElementById(target + '-preview');
+  if (preview) preview.style.filter = filterCss(values);
+  panel.querySelectorAll('.slider-row').forEach(row => {
+    const input = row.querySelector('input');
+    row.querySelector('.slider-value').textContent = Math.round(parseFloat(input.value) * 100) + '%';
+  });
+}
+
+document.querySelectorAll('.filter-sliders').forEach(panel => {
+  const target = panel.dataset.target;
+  panel.querySelectorAll('input[type="range"]').forEach(input => {
+    input.addEventListener('input', () => updatePreviewFilter(target));
+  });
+  panel.querySelector('[data-action="reset"]').addEventListener('click', () => {
+    applySliderValues(panel, filterDefaults);
+    updatePreviewFilter(target);
+  });
+  panel.querySelector('[data-action="save"]').addEventListener('click', async () => {
+    const status = panel.querySelector('[data-status]');
+    const values = readSliderValues(panel);
+    setStatus(status, 'Saving…');
+    try {
+      const payload = {}; payload[target] = values;
+      await jsonFetch('/api/susangrant/admin/image-filters', { method: 'PUT', body: JSON.stringify(payload) });
+      savedFilters[target] = values;
+      setStatus(status, 'Saved.', 'ok');
+    } catch (err) {
+      setStatus(status, 'Save failed: ' + err.message, 'err');
+    }
+  });
 });
+
+async function loadImageFilters() {
+  try {
+    const data = await jsonFetch('/api/susangrant/admin/bio');
+    const f = (data && data.imageFilters) || { hero: filterDefaults, bio: filterDefaults };
+    ['hero', 'bio'].forEach(target => {
+      const panel = document.querySelector(`.filter-sliders[data-target="${target}"]`);
+      if (!panel) return;
+      savedFilters[target] = { ...filterDefaults, ...(f[target] || {}) };
+      applySliderValues(panel, savedFilters[target]);
+      updatePreviewFilter(target);
+    });
+  } catch (err) {
+    console.error('Failed to load image filters', err);
+  }
+}
+loadImageFilters();
 
 // ---------- Paintings (collections grouping) ----------
 const DEFAULT_CATEGORIES = ['Lakes and Rivers', 'Forests', 'Golf Courses', 'Trains'];
