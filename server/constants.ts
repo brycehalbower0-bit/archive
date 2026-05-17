@@ -7,8 +7,10 @@
  */
 
 // ---- Session ----------------------------------------------------------------
-/** Session cookie / store max-age (24 hours). */
-export const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+/** Session cookie / store max-age (30 days). Long-lived so admins on a personal
+ *  device — notably the susangrant dashboard — don't have to sign in every visit.
+ *  Sensitive actions still re-verify via CSRF + admin-flag checks per request. */
+export const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 // ---- Rate limits ------------------------------------------------------------
 // Auth — login endpoint

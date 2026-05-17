@@ -9,59 +9,96 @@
   <style>
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
     :root { --stone-50:#fafaf9; --stone-100:#f5f5f4; --stone-200:#e7e5e4; --stone-300:#d6d3d1; --stone-400:#57534e; --stone-500:#44403c; --stone-600:#292524; --stone-700:#44403c; --stone-800:#292524; --stone-900:#1c1917; --accent:#4a7c59; --ok:#2d6a4f; --err:#b04141; }
-    html { font-size: 20px; }
+    html { font-size: 18px; }
     body { font-family: Georgia, 'Times New Roman', serif; color: var(--stone-800); background: var(--stone-50); line-height: 1.6; -webkit-font-smoothing: antialiased; min-height: 100vh; }
+
+    /* NAV */
     nav { background: white; border-bottom: 1px solid var(--stone-200); position: sticky; top: 0; z-index: 20; }
-    .nav-inner { max-width: 1100px; margin: 0 auto; padding: 18px 28px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-    .nav-logo { font-size: 15px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: var(--stone-700); text-decoration: none; }
-    .nav-right { display: flex; align-items: center; gap: 20px; }
-    .nav-right a { font-size: 14px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--stone-600); text-decoration: none; }
-    .logout-btn { padding: 12px 22px; border: 1px solid var(--stone-700); background: white; color: var(--stone-700); font-family: Georgia, serif; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
+    .nav-inner { max-width: 1100px; margin: 0 auto; padding: 18px 28px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .nav-logo { font-size: 14px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: var(--stone-700); text-decoration: none; }
+    .nav-right { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .nav-right a { font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--stone-600); text-decoration: none; }
+    .nav-right a:hover { color: var(--stone-800); }
+    .logout-btn { padding: 10px 20px; border: 1px solid var(--stone-700); background: white; color: var(--stone-700); font-family: Georgia, serif; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
     .logout-btn:hover, .btn:hover { background: transparent; color: var(--stone-700); }
+
+    /* PAGE */
     main { max-width: 1100px; margin: 0 auto; padding: 42px 28px 80px; }
-    .page-header { display: grid; grid-template-columns: 1fr minmax(220px, 360px); gap: 20px; align-items: end; margin-bottom: 28px; }
-    .page-label, label { font-size: 14px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--stone-600); margin-bottom: 6px; display: block; }
-    .page-label { letter-spacing: 5px; margin-bottom: 10px; }
-    .page-title { font-size: clamp(28px, 4vw, 40px); font-weight: 600; color: var(--stone-800); letter-spacing: -0.5px; }
-    .view-picker, .filter-grid, .painting-picker { background: white; border: 1px solid var(--stone-200); padding: 20px; margin-bottom: 24px; }
-    select, input[type="text"], input[type="number"], textarea { width: 100%; padding: 14px 16px; border: 1px solid var(--stone-200); background: white; font-family: Georgia, serif; font-size: 18px; font-weight: 600; color: var(--stone-800); outline: none; transition: border-color 0.2s; }
+    .page-header { margin-bottom: 28px; }
+    .page-label { font-size: 12px; font-weight: 700; letter-spacing: 5px; text-transform: uppercase; color: var(--stone-600); margin-bottom: 10px; }
+    .page-title { font-size: clamp(26px, 4vw, 38px); font-weight: 600; color: var(--stone-800); letter-spacing: -0.5px; }
+
+    /* SECTION TABS */
+    .section-tabs { display: flex; gap: 0; margin-bottom: 22px; border-bottom: 1px solid var(--stone-200); flex-wrap: wrap; }
+    .section-tab { padding: 12px 22px; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--stone-500); background: none; border: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.2s; font-family: Georgia, serif; }
+    .section-tab.active { color: var(--stone-800); border-bottom-color: var(--stone-700); }
+
+    /* AUTH GATE */
+    .gate { display: flex; align-items: center; justify-content: center; min-height: 50vh; flex-direction: column; gap: 16px; }
+
+    /* SECTION CONTAINER */
+    label { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--stone-600); margin-bottom: 6px; display: block; }
+    select, input[type="text"], input[type="number"], textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--stone-200); background: white; font-family: Georgia, serif; font-size: 15px; color: var(--stone-800); outline: none; transition: border-color 0.2s; }
     select:focus, input:focus, textarea:focus { border-color: var(--stone-500); }
-    textarea { resize: vertical; min-height: 84px; line-height: 1.7; }
-    .gate { display: flex; align-items: center; justify-content: center; min-height: 60vh; flex-direction: column; gap: 16px; }
-    .dash-section { display: none; background: white; border: 1px solid var(--stone-200); padding: 32px; margin-bottom: 24px; }
+    textarea { resize: vertical; line-height: 1.7; font-size: 15px; }
+    .dash-section { display: none; background: white; border: 1px solid var(--stone-200); padding: 30px; margin-bottom: 24px; }
     .dash-section.active { display: block; }
-    .section-title { font-size: 28px; font-weight: 600; color: var(--stone-800); margin-bottom: 6px; letter-spacing: -0.3px; }
-    .section-sub { font-size: 17px; font-weight: 600; color: var(--stone-500); margin-bottom: 24px; font-style: italic; }
-    .btn { padding: 10px 22px; border: 1px solid var(--stone-700); background: var(--stone-700); color: white; font-family: Georgia, serif; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
+    .section-title { font-size: 22px; font-weight: 600; color: var(--stone-800); margin-bottom: 6px; letter-spacing: -0.3px; }
+    .section-sub { font-size: 14px; color: var(--stone-500); margin-bottom: 22px; font-style: italic; }
+
+    .btn { padding: 10px 22px; border: 1px solid var(--stone-700); background: var(--stone-700); color: white; font-family: Georgia, serif; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
     .btn:disabled { opacity: 0.5; cursor: wait; }
     .btn-ghost { background: transparent; color: var(--stone-700); }
-    .btn-row { display: flex; gap: 10px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
-    .status { font-size: 15px; font-weight: 700; letter-spacing: 1px; color: var(--stone-500); }
+    .btn-row { display: flex; gap: 10px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+    .status { font-size: 13px; font-weight: 700; letter-spacing: 1px; color: var(--stone-500); }
     .status.ok { color: var(--ok); }
     .status.err { color: var(--err); }
-    .tab-row { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
-    .tab-btn { padding: 13px 18px; border: 1px solid var(--stone-200); background: white; color: var(--stone-600); font-family: Georgia, serif; font-size: 14px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; }
-    .tab-btn.active { border-color: var(--stone-700); color: var(--stone-800); }
+
+    /* BIO SUB-TABS */
+    .bio-tabs { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+    .bio-tab { padding: 9px 16px; border: 1px solid var(--stone-200); background: white; color: var(--stone-600); font-family: Georgia, serif; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; }
+    .bio-tab.active { border-color: var(--stone-700); color: var(--stone-800); }
     .bio-panel { display: none; }
     .bio-panel.active { display: block; }
-    .bio-paragraph { margin-bottom: 14px; position: relative; }
-    .bio-paragraph textarea { padding-right: 100px; }
-     .remove-para { position: absolute; top: 8px; right: 8px; background: none; border: none; color: var(--stone-400); font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; font-family: Georgia, serif; padding: 4px 8px; }
-    .remove-para:hover { color: var(--err); }
-    .bio-photo-edit { display: grid; grid-template-columns: 220px 1fr; gap: 32px; align-items: start; }
-    .bio-photo-edit img, .painting-img img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border: 1px solid var(--stone-200); background: var(--stone-100); }
-    .filter-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-items: end; }
-    .painting-picker { display: grid; grid-template-columns: 1fr; gap: 14px; }
-    .painting-card { display: none; grid-template-columns: 220px 1fr; gap: 28px; align-items: start; }
-    .painting-card.active { display: grid; }
-    .field { margin-bottom: 16px; }
-    .field-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-    .check-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin: 8px 0 16px; }
-    .check-row label { display: flex; gap: 8px; align-items: center; margin: 0; letter-spacing: 1.5px; }
-    .meta-line { font-size: 15px; font-weight: 700; color: var(--stone-500); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 14px; }
-    .loading { text-align: center; color: var(--stone-500); padding: 80px 28px; font-size: 16px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+
+    /* SINGLE-TEXTAREA EDITOR */
+    .text-editor-help { font-size: 13px; color: var(--stone-500); margin-bottom: 8px; font-style: italic; }
+    .text-editor textarea { min-height: 220px; }
+
+    /* BIO PHOTO */
+    .bio-photo-edit { display: grid; grid-template-columns: 220px 1fr; gap: 28px; align-items: start; }
+    .bio-photo-edit img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border: 1px solid var(--stone-200); background: var(--stone-100); display: block; }
+    .bio-photo-edit input[type="file"] { font-family: Georgia, serif; font-size: 13px; color: var(--stone-700); margin-bottom: 12px; display: block; }
+    @media (max-width: 640px) { .bio-photo-edit { grid-template-columns: 1fr; } }
+
+    /* COLLECTIONS NAV */
+    .collections-bar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+    .collections-bar-label { font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--stone-500); }
+    .collections-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+    .collection-btn { padding: 9px 16px; border: 1px solid var(--stone-200); background: white; color: var(--stone-600); font-family: Georgia, serif; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
+    .collection-btn:hover { border-color: var(--stone-500); color: var(--stone-800); }
+    .collection-btn.active { background: var(--stone-700); color: white; border-color: var(--stone-700); }
+    .collection-count { opacity: 0.65; margin-left: 6px; font-weight: 700; }
+
+    /* PAINTINGS FILTERS */
+    .filter-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 22px; }
+
+    /* PAINTING CARDS */
+    .paintings-list { display: flex; flex-direction: column; gap: 18px; }
+    .collection-group-header { font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--stone-500); padding: 16px 0 4px; border-bottom: 1px solid var(--stone-100); margin-bottom: 6px; }
+    .painting-card { display: grid; grid-template-columns: 160px 1fr; gap: 24px; padding: 22px; border: 1px solid var(--stone-200); background: var(--stone-50); align-items: start; }
+    .painting-img { width: 100%; aspect-ratio: 1; background: var(--stone-100); overflow: hidden; border: 1px solid var(--stone-200); }
+    .painting-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .painting-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .meta-line { font-size: 11px; font-weight: 700; color: var(--stone-500); letter-spacing: 2px; text-transform: uppercase; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .check-row { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; padding: 4px 0; }
+    .check-row label { display: flex; gap: 8px; align-items: center; margin: 0; letter-spacing: 1px; text-transform: none; font-size: 13px; }
+    .check-row input[type="checkbox"] { width: 16px; height: 16px; }
+    .loading { text-align: center; color: var(--stone-500); padding: 60px 28px; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-    @media (max-width: 780px) { .page-header, .bio-photo-edit, .painting-card, .filter-grid, .field-grid { grid-template-columns: 1fr; } .nav-inner { align-items: flex-start; flex-direction: column; } }
+    @media (max-width: 640px) { .painting-card { grid-template-columns: 1fr; } .field-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -70,55 +107,60 @@
     <a class="nav-logo" href="/susangrant">Susan Grant</a>
     <div class="nav-right">
       <a href="/susangrant">View Site</a>
-      <button class="logout-btn" id="logout">Sign Out</button>
+      <button class="logout-btn" id="logout" type="button">Sign Out</button>
     </div>
   </div>
 </nav>
 
 <main>
   <div class="page-header">
-    <div>
-      <div class="page-label">Admin</div>
-      <h1 class="page-title">Dashboard</h1>
-    </div>
-    <div class="view-picker" id="view-picker" style="display:none">
-      <label for="section-select">Edit area</label>
-      <select id="section-select">
-        <option value="bio">Bio & Photo</option>
-        <option value="paintings">Paintings</option>
-      </select>
-    </div>
+    <div class="page-label">Admin</div>
+    <h1 class="page-title">Dashboard</h1>
   </div>
 
   <div id="auth-gate" class="gate"><div class="loading">Checking access…</div></div>
 
   <div id="dashboard-body" style="display:none">
-    <section class="dash-section active" id="section-bio">
-      <h2 class="section-title">Bio & Photo</h2>
-      <p class="section-sub">Choose which words or photo you want to change. Use Save Words when you are done editing text.</p>
-      <div class="tab-row">
-        <button class="tab-btn active" type="button" data-bio-panel="artist-statement-panel">Artist Statement</button>
-        <button class="tab-btn" type="button" data-bio-panel="bio-copy">Full Bio</button>
-        <button class="tab-btn" type="button" data-bio-panel="bio-photo">Photo</button>
+    <div class="section-tabs" role="tablist">
+      <button class="section-tab active" type="button" data-section="bio" role="tab">Bio &amp; Photo</button>
+      <button class="section-tab" type="button" data-section="paintings" role="tab">Paintings</button>
+    </div>
+
+    <section class="dash-section active" id="section-bio" role="tabpanel">
+      <h2 class="section-title">Bio &amp; Photo</h2>
+      <p class="section-sub">Edit the words and photo Susan's visitors see. Save Words after editing text.</p>
+      <div class="bio-tabs" role="tablist">
+        <button class="bio-tab active" type="button" data-bio-panel="artist-statement-panel">Artist Statement</button>
+        <button class="bio-tab" type="button" data-bio-panel="bio-copy">Full Bio</button>
+        <button class="bio-tab" type="button" data-bio-panel="bio-photo">Photo</button>
       </div>
+
       <div class="bio-panel active" id="artist-statement-panel">
-        <p class="section-sub">This is the short text under the large top image and above Recent Work.</p>
-        <div id="artist-statement-paragraphs"></div>
+        <p class="section-sub">The short text under the large top image and above Recent Work.</p>
+        <div class="text-editor">
+          <p class="text-editor-help">Separate paragraphs with a blank line.</p>
+          <label class="sr-only" for="statement-textarea">Artist statement</label>
+          <textarea id="statement-textarea" spellcheck="true"></textarea>
+        </div>
         <div class="btn-row">
-          <button class="btn btn-ghost" id="add-statement-paragraph" type="button">+ Add Paragraph</button>
           <button class="btn" id="save-statement" type="button">Save Words</button>
           <span class="status" id="statement-status" aria-live="polite"></span>
         </div>
       </div>
+
       <div class="bio-panel" id="bio-copy">
-        <p class="section-sub">This is the longer Meet the Artist section farther down the page.</p>
-        <div id="bio-paragraphs"></div>
+        <p class="section-sub">The longer Meet the Artist section farther down the page.</p>
+        <div class="text-editor">
+          <p class="text-editor-help">Separate paragraphs with a blank line.</p>
+          <label class="sr-only" for="bio-textarea">Full bio</label>
+          <textarea id="bio-textarea" spellcheck="true"></textarea>
+        </div>
         <div class="btn-row">
-          <button class="btn btn-ghost" id="add-paragraph" type="button">+ Add Paragraph</button>
           <button class="btn" id="save-bio" type="button">Save Words</button>
           <span class="status" id="bio-status" aria-live="polite"></span>
         </div>
       </div>
+
       <div class="bio-panel" id="bio-photo">
         <p class="section-sub">JPG, PNG, or WebP, up to 8 MB. New uploads appear immediately on the public page.</p>
         <div class="bio-photo-edit">
@@ -135,20 +177,39 @@
       </div>
     </section>
 
-    <section class="dash-section" id="section-paintings">
+    <section class="dash-section" id="section-paintings" role="tabpanel">
       <h2 class="section-title">Paintings</h2>
-      <p class="section-sub">Pick a title first, then edit catalog details, local availability, print availability, and category.</p>
-      <div class="filter-grid">
-        <div><label for="paintings-sort">Sort</label><select id="paintings-sort"><option value="title">Name</option><option value="recent">Recently edited / added</option></select></div>
-        <div><label for="paintings-availability">Availability</label><select id="paintings-availability"><option value="all">All</option><option value="available">Available</option><option value="sold">Sold</option></select></div>
-        <div><label for="paintings-category">Category</label><select id="paintings-category"><option value="all">All categories</option></select></div>
-        <div><button class="btn btn-ghost" id="refresh-paintings" type="button">Refresh</button></div>
+      <p class="section-sub">Edits write back to Square Catalog and appear on the public site within a few seconds.</p>
+
+      <div class="collections-bar">
+        <span class="collections-bar-label">Painting Collections</span>
+        <div class="collections-buttons" id="collections-buttons"></div>
       </div>
-      <div class="painting-picker">
-        <label for="painting-select">Painting title</label>
-        <select id="painting-select"><option>Loading paintings…</option></select>
+
+      <div class="filter-row">
+        <div>
+          <label for="paintings-availability">Availability</label>
+          <select id="paintings-availability">
+            <option value="all">All</option>
+            <option value="available">Available</option>
+            <option value="sold">Sold</option>
+          </select>
+        </div>
+        <div>
+          <label for="paintings-sort">Sort</label>
+          <select id="paintings-sort">
+            <option value="title">Name (A→Z)</option>
+            <option value="recent">Recently edited</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:end">
+          <button class="btn btn-ghost" id="refresh-paintings" type="button">Refresh</button>
+        </div>
       </div>
-      <div id="paintings-list"><div class="loading">Loading paintings…</div></div>
+
+      <div id="paintings-list" class="paintings-list">
+        <div class="loading">Loading paintings…</div>
+      </div>
     </section>
   </div>
 </main>
@@ -168,25 +229,37 @@ async function jsonFetch(url, opts) {
   if (!res.ok) { const err = new Error((body && body.message) || ('HTTP ' + res.status)); err.status = res.status; throw err; }
   return body;
 }
+function escapeHtml(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 
+// ---------- Auth gate ----------
 (async function init() {
   let authed = false;
   try { const me = await jsonFetch('/api/susangrant/admin/me'); authed = !!(me && me.authed); } catch (err) { console.error('auth check failed', err); }
   if (!authed) { window.location.replace('/susangrant'); return; }
   document.getElementById('auth-gate').style.display = 'none';
   document.getElementById('dashboard-body').style.display = '';
-  document.getElementById('view-picker').style.display = '';
   loadBio();
   loadPaintings();
 })();
 
-document.getElementById('logout').addEventListener('click', async () => { try { await jsonFetch('/api/susangrant/admin/logout', { method: 'POST' }); } catch {} window.location.replace('/susangrant'); });
-
-document.getElementById('section-select').addEventListener('change', e => {
-  document.querySelectorAll('.dash-section').forEach(s => s.classList.remove('active'));
-  document.getElementById('section-' + e.target.value).classList.add('active');
+document.getElementById('logout').addEventListener('click', async () => {
+  try { await jsonFetch('/api/susangrant/admin/logout', { method: 'POST' }); } catch {}
+  window.location.replace('/susangrant');
 });
 
+// ---------- Section tabs ----------
+document.querySelectorAll('.section-tab').forEach(tab => tab.addEventListener('click', () => {
+  document.querySelectorAll('.section-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.dash-section').forEach(s => s.classList.remove('active'));
+  tab.classList.add('active');
+  document.getElementById('section-' + tab.dataset.section).classList.add('active');
+}));
+
+// ---------- Bio sub-tabs ----------
 document.querySelectorAll('[data-bio-panel]').forEach(btn => btn.addEventListener('click', () => {
   document.querySelectorAll('[data-bio-panel]').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.bio-panel').forEach(p => p.classList.remove('active'));
@@ -194,47 +267,58 @@ document.querySelectorAll('[data-bio-panel]').forEach(btn => btn.addEventListene
   document.getElementById(btn.dataset.bioPanel).classList.add('active');
 }));
 
-const statementEl = document.getElementById('artist-statement-paragraphs');
-const paragraphsEl = document.getElementById('bio-paragraphs');
+// ---------- Bio words (single textarea each, paragraphs split on blank line) ----------
+const statementTextarea = document.getElementById('statement-textarea');
+const bioTextarea = document.getElementById('bio-textarea');
 const statementStatus = document.getElementById('statement-status');
 const bioStatus = document.getElementById('bio-status');
-let paragraphId = 0;
-let currentContent = { artistStatement: [], paragraphs: [] };
-function valuesFrom(container) { return Array.from(container.querySelectorAll('textarea')).map(t => t.value.trim()).filter(Boolean); }
-function paragraphRow(text, container, statusEl, labelPrefix) {
-  const row = document.createElement('div'); row.className = 'bio-paragraph';
-  const label = document.createElement('label'); label.className = 'sr-only';
-  const ta = document.createElement('textarea'); paragraphId += 1; ta.id = labelPrefix.toLowerCase().replace(/\s+/g, '-') + '-' + paragraphId; label.htmlFor = ta.id; label.textContent = labelPrefix + ' paragraph ' + paragraphId; ta.value = text;
-  const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'remove-para'; rm.textContent = 'Remove'; rm.addEventListener('click', () => { if (container.children.length <= 1) { setStatus(statusEl, 'At least one paragraph required.', 'err'); return; } row.remove(); });
-  row.append(label, ta, rm); return row;
+
+function paragraphsFromTextarea(value) {
+  return String(value || '')
+    .replace(/\r\n/g, '\n')
+    .split(/\n\s*\n+/)
+    .map(p => p.trim())
+    .filter(Boolean);
 }
-async function saveWords(statusEl) {
-  const artistStatement = valuesFrom(statementEl);
-  const paragraphs = valuesFrom(paragraphsEl);
-  if (artistStatement.length === 0 || paragraphs.length === 0) { setStatus(statusEl, 'Artist statement and full bio both need words.', 'err'); return; }
-  setStatus(statementStatus, 'Saving…'); setStatus(bioStatus, 'Saving…');
-  try {
-    await jsonFetch('/api/susangrant/admin/bio', { method: 'PUT', body: JSON.stringify({ artistStatement, paragraphs }) });
-    currentContent = { artistStatement, paragraphs };
-    setStatus(statementStatus, 'Saved.', 'ok'); setStatus(bioStatus, 'Saved.', 'ok');
-  } catch (err) { setStatus(statusEl, 'Save failed: ' + err.message, 'err'); }
+function textareaFromParagraphs(arr) {
+  return (arr || []).map(p => String(p).trim()).filter(Boolean).join('\n\n');
 }
+
 async function loadBio() {
-  setStatus(statementStatus, 'Loading…'); setStatus(bioStatus, 'Loading…');
+  setStatus(statementStatus, 'Loading…');
+  setStatus(bioStatus, 'Loading…');
   try {
     const data = await jsonFetch('/api/susangrant/admin/bio');
-    currentContent = { artistStatement: data.artistStatement || [], paragraphs: data.paragraphs || [] };
-    statementEl.textContent = ''; paragraphsEl.textContent = '';
-    currentContent.artistStatement.forEach(p => statementEl.appendChild(paragraphRow(p, statementEl, statementStatus, 'Artist statement')));
-    currentContent.paragraphs.forEach(p => paragraphsEl.appendChild(paragraphRow(p, paragraphsEl, bioStatus, 'Bio')));
-    setStatus(statementStatus, ''); setStatus(bioStatus, '');
-  } catch (err) { setStatus(statementStatus, 'Could not load words: ' + err.message, 'err'); }
+    statementTextarea.value = textareaFromParagraphs(data.artistStatement || []);
+    bioTextarea.value = textareaFromParagraphs(data.paragraphs || []);
+    setStatus(statementStatus, '');
+    setStatus(bioStatus, '');
+  } catch (err) {
+    setStatus(statementStatus, 'Could not load words: ' + err.message, 'err');
+  }
 }
-document.getElementById('add-statement-paragraph').addEventListener('click', () => statementEl.appendChild(paragraphRow('', statementEl, statementStatus, 'Artist statement')));
-document.getElementById('add-paragraph').addEventListener('click', () => paragraphsEl.appendChild(paragraphRow('', paragraphsEl, bioStatus, 'Bio')));
+
+async function saveWords(triggerStatus) {
+  const artistStatement = paragraphsFromTextarea(statementTextarea.value);
+  const paragraphs = paragraphsFromTextarea(bioTextarea.value);
+  if (artistStatement.length === 0 || paragraphs.length === 0) {
+    setStatus(triggerStatus, 'Artist statement and full bio both need at least one paragraph.', 'err');
+    return;
+  }
+  setStatus(statementStatus, 'Saving…');
+  setStatus(bioStatus, 'Saving…');
+  try {
+    await jsonFetch('/api/susangrant/admin/bio', { method: 'PUT', body: JSON.stringify({ artistStatement, paragraphs }) });
+    setStatus(statementStatus, 'Saved.', 'ok');
+    setStatus(bioStatus, 'Saved.', 'ok');
+  } catch (err) {
+    setStatus(triggerStatus, 'Save failed: ' + err.message, 'err');
+  }
+}
 document.getElementById('save-statement').addEventListener('click', () => saveWords(statementStatus));
 document.getElementById('save-bio').addEventListener('click', () => saveWords(bioStatus));
 
+// ---------- Bio photo ----------
 const bioFile = document.getElementById('bio-file');
 const bioPreview = document.getElementById('bio-preview');
 const bioImgStatus = document.getElementById('bio-img-status');
@@ -248,127 +332,185 @@ document.getElementById('upload-bio').addEventListener('click', async () => {
     const res = await fetch('/api/susangrant/admin/bio/image', { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'x-csrf-token': await ensureCsrfToken() }, body: form });
     let body = null; try { body = await res.json(); } catch {}
     if (!res.ok) throw new Error((body && body.message) || ('HTTP ' + res.status));
-    setStatus(bioImgStatus, 'Uploaded.', 'ok'); bioPreview.src = '/susangrant/bio.jpg?v=' + Date.now(); bioFile.value = '';
-  } catch (err) { setStatus(bioImgStatus, 'Upload failed: ' + err.message, 'err'); }
+    setStatus(bioImgStatus, 'Uploaded.', 'ok');
+    bioPreview.src = '/susangrant/bio.jpg?v=' + Date.now();
+    bioFile.value = '';
+  } catch (err) {
+    setStatus(bioImgStatus, 'Upload failed: ' + err.message, 'err');
+  }
 });
 
+// ---------- Paintings (collections grouping) ----------
 const DEFAULT_CATEGORIES = ['Lakes and Rivers', 'Forests', 'Golf Courses', 'Trains'];
 let catalogItems = [];
 let catalogCategories = DEFAULT_CATEGORIES.slice();
-let activePaintingId = '';
+let activeCollection = 'all'; // 'all' or category name
 const paintingsList = document.getElementById('paintings-list');
-const paintingSelect = document.getElementById('painting-select');
-const categoryFilter = document.getElementById('paintings-category');
+const collectionsButtons = document.getElementById('collections-buttons');
 
 function moneyValue(cents) { return ((cents || 0) / 100).toFixed(2); }
-function escapeHtml(value) {
-  return String(value || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+
+function uniqueCategories() {
+  return Array.from(new Set([
+    ...DEFAULT_CATEGORIES,
+    ...catalogCategories,
+    ...catalogItems.map(i => i.category).filter(Boolean),
+  ])).sort();
 }
+
+function countItemsInCategory(cat) {
+  if (cat === 'all') return catalogItems.length;
+  return catalogItems.filter(i => i.category === cat).length;
+}
+
+function renderCollections() {
+  catalogCategories = uniqueCategories();
+  collectionsButtons.innerHTML = '';
+  const make = (value, label) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'collection-btn' + (value === activeCollection ? ' active' : '');
+    const count = countItemsInCategory(value);
+    btn.innerHTML = escapeHtml(label) + '<span class="collection-count">' + count + '</span>';
+    btn.addEventListener('click', () => { activeCollection = value; renderCollections(); renderPaintings(); });
+    return btn;
+  };
+  collectionsButtons.appendChild(make('all', 'All Paintings'));
+  catalogCategories.forEach(c => collectionsButtons.appendChild(make(c, c)));
+}
+
 function filteredPaintings() {
   const avail = document.getElementById('paintings-availability').value;
-  const cat = categoryFilter.value;
   const sort = document.getElementById('paintings-sort').value;
   return catalogItems.filter(item => {
     if (avail === 'available' && !item.available) return false;
     if (avail === 'sold' && item.available) return false;
-    if (cat !== 'all' && item.category !== cat) return false;
+    if (activeCollection !== 'all' && item.category !== activeCollection) return false;
     return true;
   }).sort((a, b) => {
     if (sort === 'recent') return Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0) || a.title.localeCompare(b.title);
     return a.title.localeCompare(b.title);
   });
 }
-function updatePaintingDropdown() {
+
+function renderPaintings() {
   const items = filteredPaintings();
-  paintingSelect.textContent = '';
+  paintingsList.innerHTML = '';
   if (items.length === 0) {
-    const opt = document.createElement('option'); opt.textContent = 'No paintings match these filters'; opt.value = ''; paintingSelect.appendChild(opt); activePaintingId = ''; renderPaintingEditor(); return;
+    paintingsList.innerHTML = '<div class="loading">No paintings match these filters.</div>';
+    return;
   }
-  if (!items.some(i => i.id === activePaintingId)) activePaintingId = items[0].id;
-  items.forEach(item => { const opt = document.createElement('option'); opt.value = item.id; opt.textContent = item.title + (item.available ? ' — Available' : ' — Sold'); paintingSelect.appendChild(opt); });
-  paintingSelect.value = activePaintingId;
-  renderPaintingEditor();
+
+  // When "All" is selected, group by category for easier scanning.
+  if (activeCollection === 'all') {
+    const groups = new Map();
+    items.forEach(item => {
+      const key = item.category || 'Uncategorized';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(item);
+    });
+    Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0])).forEach(([cat, group]) => {
+      const header = document.createElement('div');
+      header.className = 'collection-group-header';
+      header.textContent = cat + ' · ' + group.length;
+      paintingsList.appendChild(header);
+      group.forEach(item => paintingsList.appendChild(paintingCard(item)));
+    });
+  } else {
+    items.forEach(item => paintingsList.appendChild(paintingCard(item)));
+  }
 }
-function updateCategoryControls() {
-  catalogCategories = Array.from(new Set([...DEFAULT_CATEGORIES, ...catalogCategories, ...catalogItems.map(i => i.category).filter(Boolean)])).sort();
-  categoryFilter.innerHTML = '<option value="all">All categories</option>';
-  catalogCategories.forEach(c => { const opt = document.createElement('option'); opt.value = c; opt.textContent = c; categoryFilter.appendChild(opt); });
+
+function paintingCard(item) {
+  const card = document.createElement('div');
+  card.className = 'painting-card';
+
+  const imgWrap = document.createElement('div');
+  imgWrap.className = 'painting-img';
+  if (item.imageUrl) {
+    imgWrap.innerHTML = `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.title)}" loading="lazy">`;
+  }
+  card.appendChild(imgWrap);
+
+  const body = document.createElement('div');
+  body.className = 'painting-body';
+  body.innerHTML = `
+    <div class="meta-line">${escapeHtml(item.category || 'Uncategorized')} · ${item.available ? 'Available' : 'Sold'}${item.updatedAt ? ' · edited ' + new Date(item.updatedAt).toLocaleDateString() : ''}</div>
+    <div class="field"><label>Title</label><input type="text" data-f="title" value="${escapeHtml(item.title)}"></div>
+    <div class="field"><label>Description / Size</label><textarea data-f="description" rows="2">${escapeHtml(item.description)}</textarea></div>
+    <div class="field-grid">
+      <div class="field"><label>Price (USD)</label><input type="number" data-f="price" min="0" step="0.01" value="${moneyValue(item.priceCents)}"></div>
+      <div class="field"><label>On hand</label><input type="number" data-f="onHand" min="0" step="1" value="${item.onHand === null || item.onHand === undefined ? '' : item.onHand}"></div>
+    </div>
+    <div class="check-row">
+      <label><input type="checkbox" data-f="available" ${item.available ? 'checked' : ''}> Available / not sold</label>
+      <label><input type="checkbox" data-f="printsAvailable" ${item.printsAvailable ? 'checked' : ''}> Prints available</label>
+    </div>
+    <div class="field-grid">
+      <div class="field"><label>Category</label><select data-f="category"><option value="">Uncategorized</option>${catalogCategories.map(c => '<option value="' + escapeHtml(c) + '"' + (c === item.category ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('')}</select></div>
+      <div class="field"><label>Add new category</label><input type="text" data-f="categoryNew" placeholder="Optional new category"></div>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn" data-action="save">Save</button>
+      <span class="status" aria-live="polite"></span>
+    </div>
+  `;
+  card.appendChild(body);
+
+  const getField = (name) => body.querySelector(`[data-f="${name}"]`);
+  const statusEl = body.querySelector('.status');
+  const saveBtn = body.querySelector('[data-action="save"]');
+
+  saveBtn.addEventListener('click', async () => {
+    const title = getField('title').value.trim();
+    const priceDollars = parseFloat(getField('price').value);
+    const onHandRaw = getField('onHand').value.trim();
+    const newCategory = getField('categoryNew').value.trim();
+    const category = newCategory || getField('category').value || null;
+    if (!title) { setStatus(statusEl, 'Title cannot be empty.', 'err'); return; }
+    if (isNaN(priceDollars) || priceDollars < 0) { setStatus(statusEl, 'Price must be a non-negative number.', 'err'); return; }
+    if (onHandRaw && (!Number.isInteger(Number(onHandRaw)) || Number(onHandRaw) < 0)) { setStatus(statusEl, 'On hand must be a whole number.', 'err'); return; }
+    const payload = {
+      title,
+      description: getField('description').value || null,
+      priceCents: Math.round(priceDollars * 100),
+      available: getField('available').checked,
+      onHand: onHandRaw ? Number(onHandRaw) : null,
+      printsAvailable: getField('printsAvailable').checked,
+      category,
+    };
+    saveBtn.disabled = true;
+    setStatus(statusEl, 'Saving…');
+    try {
+      await jsonFetch('/api/susangrant/admin/items/' + encodeURIComponent(item.id), { method: 'PUT', body: JSON.stringify(payload) });
+      Object.assign(item, payload, { updatedAt: new Date().toISOString(), formattedPrice: '$' + moneyValue(payload.priceCents) });
+      if (category && !catalogCategories.includes(category)) catalogCategories.push(category);
+      setStatus(statusEl, 'Saved.', 'ok');
+      renderCollections();
+    } catch (err) {
+      setStatus(statusEl, 'Save failed: ' + err.message, 'err');
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+
+  return card;
 }
-function categoryOptions(selected) {
-  return catalogCategories.map(c => '<option value="' + escapeHtml(c) + '"' + (c === selected ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('');
-}
-function renderPaintingEditor() {
-  paintingsList.textContent = '';
-  const item = catalogItems.find(i => i.id === activePaintingId);
-  if (!item) { paintingsList.innerHTML = '<div class="loading">Choose a painting to edit.</div>'; return; }
-  const card = document.createElement('div'); card.className = 'painting-card active';
-  card.innerHTML = `
-    <div class="painting-img">${item.imageUrl ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.title)}" loading="lazy">` : ''}</div>
-    <div>
-      <div class="meta-line">${escapeHtml(item.category || 'Uncategorized')} · ${item.available ? 'Available' : 'Sold'}${item.updatedAt ? ' · edited ' + new Date(item.updatedAt).toLocaleDateString() : ''}</div>
-      <div class="field"><label for="painting-title">Title</label><input type="text" id="painting-title" value="${escapeHtml(item.title)}"></div>
-      <div class="field"><label for="painting-desc">Description / Size</label><textarea id="painting-desc" rows="3">${escapeHtml(item.description)}</textarea></div>
-      <div class="field-grid">
-        <div class="field"><label for="painting-price">Price (USD)</label><input type="number" id="painting-price" min="0" step="0.01" value="${moneyValue(item.priceCents)}"></div>
-        <div class="field"><label for="painting-onhand">On hand</label><input type="number" id="painting-onhand" min="0" step="1" value="${item.onHand === null || item.onHand === undefined ? '' : item.onHand}"></div>
-      </div>
-      <div class="check-row">
-        <label><input type="checkbox" id="painting-available" ${item.available ? 'checked' : ''}> Available / not sold</label>
-        <label><input type="checkbox" id="painting-prints" ${item.printsAvailable ? 'checked' : ''}> Prints available</label>
-      </div>
-      <div class="field-grid">
-        <div class="field"><label for="painting-category-select">Category</label><select id="painting-category-select"><option value="">Uncategorized</option>${categoryOptions(item.category)}</select></div>
-        <div class="field"><label for="painting-category-new">Add new category</label><input type="text" id="painting-category-new" placeholder="Optional new category"></div>
-      </div>
-      <div class="btn-row"><button type="button" class="btn" id="painting-save">Save Painting</button><span class="status" id="painting-status" aria-live="polite"></span></div>
-    </div>`;
-  paintingsList.appendChild(card);
-  document.getElementById('painting-save').addEventListener('click', () => savePainting(item));
-}
-async function savePainting(item) {
-  const status = document.getElementById('painting-status');
-  const title = document.getElementById('painting-title').value.trim();
-  const priceDollars = parseFloat(document.getElementById('painting-price').value);
-  const onHandRaw = document.getElementById('painting-onhand').value.trim();
-  const newCategory = document.getElementById('painting-category-new').value.trim();
-  const category = newCategory || document.getElementById('painting-category-select').value || null;
-  if (!title) { setStatus(status, 'Title cannot be empty.', 'err'); return; }
-  if (isNaN(priceDollars) || priceDollars < 0) { setStatus(status, 'Price must be a non-negative number.', 'err'); return; }
-  if (onHandRaw && (!Number.isInteger(Number(onHandRaw)) || Number(onHandRaw) < 0)) { setStatus(status, 'On hand must be a whole number.', 'err'); return; }
-  const payload = {
-    title,
-    description: document.getElementById('painting-desc').value || null,
-    priceCents: Math.round(priceDollars * 100),
-    available: document.getElementById('painting-available').checked,
-    onHand: onHandRaw ? Number(onHandRaw) : null,
-    printsAvailable: document.getElementById('painting-prints').checked,
-    category,
-  };
-  setStatus(status, 'Saving…');
-  try {
-    await jsonFetch('/api/susangrant/admin/items/' + encodeURIComponent(item.id), { method: 'PUT', body: JSON.stringify(payload) });
-    Object.assign(item, payload, { updatedAt: new Date().toISOString(), formattedPrice: '$' + moneyValue(payload.priceCents) });
-    if (category) catalogCategories = Array.from(new Set([...catalogCategories, category])).sort();
-    setStatus(status, 'Saved.', 'ok'); updateCategoryControls(); updatePaintingDropdown();
-  } catch (err) { setStatus(status, 'Save failed: ' + err.message, 'err'); }
-}
+
 async function loadPaintings() {
   paintingsList.innerHTML = '<div class="loading">Loading paintings…</div>';
   try {
     const data = await jsonFetch('/api/susangrant/catalog');
     catalogItems = (data && data.items) || [];
     catalogCategories = (data && data.categories) || DEFAULT_CATEGORIES.slice();
-    if (catalogItems.length === 0) { paintingsList.innerHTML = '<div class="loading">No paintings yet — add some in Square first.</div>'; return; }
-    updateCategoryControls(); updatePaintingDropdown();
-  } catch (err) { paintingsList.innerHTML = '<div class="loading">Could not load paintings: ' + (err.message || 'unknown error') + '</div>'; }
+    renderCollections();
+    renderPaintings();
+  } catch (err) {
+    paintingsList.innerHTML = '<div class="loading">Could not load paintings: ' + (err.message || 'unknown error') + '</div>';
+  }
 }
-paintingSelect.addEventListener('change', e => { activePaintingId = e.target.value; renderPaintingEditor(); });
-['paintings-sort', 'paintings-availability', 'paintings-category'].forEach(id => document.getElementById(id).addEventListener('change', updatePaintingDropdown));
+
+['paintings-availability', 'paintings-sort'].forEach(id => document.getElementById(id).addEventListener('change', renderPaintings));
 document.getElementById('refresh-paintings').addEventListener('click', loadPaintings);
 </script>
 </body>
