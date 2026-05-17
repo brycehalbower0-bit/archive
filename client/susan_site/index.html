@@ -132,6 +132,21 @@
     .form-group textarea { resize: vertical; min-height: 120px; }
     .form-submit { padding: 12px 36px; border: 1px solid var(--stone-700); background: var(--stone-700); color: white; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; cursor: pointer; font-family: Georgia, serif; transition: all 0.3s; }
     .form-submit:hover { background: transparent; color: var(--stone-700); }
+    .form-submit:disabled { opacity: 0.6; cursor: wait; }
+    .form-required { color: #b04141; margin-left: 2px; }
+    .form-checkbox-row { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0 16px; }
+    .form-checkbox-row input[type="checkbox"] { width: 18px; height: 18px; margin-top: 4px; }
+    .form-checkbox-row label { font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--stone-700); cursor: pointer; }
+    .commission-panel { display: none; padding: 14px 16px; background: var(--stone-100); border-left: 3px solid var(--accent); margin-bottom: 18px; }
+    .commission-panel.open { display: block; }
+    .commission-panel .notice { font-size: 13px; color: var(--stone-700); line-height: 1.6; margin-bottom: 12px; }
+    .commission-panel .notice strong { color: var(--stone-800); }
+    .commission-panel input[type="file"] { font-family: Georgia, serif; font-size: 13px; color: var(--stone-700); display: block; }
+    .form-status { margin-top: 12px; font-size: 13px; letter-spacing: 1px; min-height: 18px; }
+    .form-status.ok { color: var(--accent); }
+    .form-status.err { color: #b04141; }
+    /* Honeypot — invisible to humans, irresistible to bots. */
+    .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
     /* FOOTER */
     footer { padding: 36px 28px; text-align: center; border-top: 1px solid var(--stone-100); }
@@ -194,7 +209,43 @@
 
 <section id="bio"><div class="section-inner"><p class="section-label">About</p><h2 class="section-title">Meet the Artist</h2><div class="bio-layout"><div class="bio-photo"><img src="/susangrant/bio.jpg" alt="Susan Grant" loading="lazy"></div><div class="bio-text"><!--SSR:BIO--></div></div></div></section>
 
-<section id="contact"><div class="section-inner"><p class="section-label">Get in Touch</p><h2 class="section-title">Contact</h2><div class="contact-form"><div class="form-group"><label for="c-name">Name</label><input type="text" id="c-name" placeholder="Your name"></div><div class="form-group"><label for="c-email">Email</label><input type="email" id="c-email" placeholder="your@email.com"></div><div class="form-group"><label for="c-msg">Message</label><textarea id="c-msg" placeholder="I'm interested in..."></textarea></div><button class="form-submit" id="contact-submit" type="button">Send Message</button></div></div></section>
+<section id="contact"><div class="section-inner"><p class="section-label">Get in Touch</p><h2 class="section-title">Contact</h2>
+  <form class="contact-form" id="contact-form" novalidate enctype="multipart/form-data">
+    <div class="form-group">
+      <label for="c-name">Name<span class="form-required" aria-hidden="true">*</span></label>
+      <input type="text" id="c-name" name="name" autocomplete="name" required placeholder="Your name">
+    </div>
+    <div class="form-group">
+      <label for="c-email">Email<span class="form-required" aria-hidden="true">*</span></label>
+      <input type="email" id="c-email" name="email" autocomplete="email" required placeholder="your@email.com">
+    </div>
+    <div class="form-group">
+      <label for="c-msg">Message<span class="form-required" aria-hidden="true">*</span></label>
+      <textarea id="c-msg" name="message" required placeholder="I'm interested in..."></textarea>
+    </div>
+    <div class="form-checkbox-row">
+      <input type="checkbox" id="c-commission" name="commission" value="true">
+      <label for="c-commission">This is a commission request</label>
+    </div>
+    <div class="commission-panel" id="commission-panel">
+      <p class="notice">
+        <strong>Commissions are limited to landscape and nature artwork.</strong>
+        You may reference one of Susan's existing paintings and request a similar style or mood —
+        please describe what you're looking for in the message above.
+      </p>
+      <div class="form-group">
+        <label for="c-image">Reference image (optional, JPG / PNG / WebP up to 8 MB)</label>
+        <input type="file" id="c-image" name="attachment" accept="image/jpeg,image/png,image/webp">
+      </div>
+    </div>
+    <div class="hp-field" aria-hidden="true">
+      <label for="c-website">Leave this field empty</label>
+      <input type="text" id="c-website" name="website" tabindex="-1" autocomplete="off">
+    </div>
+    <button class="form-submit" id="contact-submit" type="submit">Send Message</button>
+    <div class="form-status" id="contact-status" aria-live="polite"></div>
+  </form>
+</div></section>
 
 <footer><div class="footer-links"><a href="mailto:susangrantart@gmail.com">Email</a></div><button class="footer-copy" id="footer-copy" type="button" title="Admin sign in" aria-label="Open admin sign in">&copy; 2026 Susan Grant Art</button></footer>
 
@@ -382,17 +433,69 @@ document.addEventListener('keydown', e => {
 });
 
 
-document.getElementById('contact-submit').addEventListener('click', () => {
+// ---------- Contact + commission form ----------
+const contactForm = document.getElementById('contact-form');
+const contactStatus = document.getElementById('contact-status');
+const commissionCheckbox = document.getElementById('c-commission');
+const commissionPanel = document.getElementById('commission-panel');
+const contactSubmit = document.getElementById('contact-submit');
+
+commissionCheckbox.addEventListener('change', () => {
+  commissionPanel.classList.toggle('open', commissionCheckbox.checked);
+});
+
+function setContactStatus(text, kind) {
+  contactStatus.textContent = text;
+  contactStatus.classList.remove('ok', 'err');
+  if (kind) contactStatus.classList.add(kind);
+}
+
+contactForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
   const name = document.getElementById('c-name').value.trim();
   const email = document.getElementById('c-email').value.trim();
   const message = document.getElementById('c-msg').value.trim();
-  const body = [
-    name ? 'Name: ' + name : '',
-    email ? 'Email: ' + email : '',
-    message ? 'Message: ' + message : '',
-  ].filter(Boolean).join('\n\n');
-  const subject = encodeURIComponent('Susan Grant Art inquiry');
-  window.location.href = 'mailto:susangrantart@gmail.com?subject=' + subject + '&body=' + encodeURIComponent(body);
+  const isCommission = commissionCheckbox.checked;
+  const imageInput = document.getElementById('c-image');
+  const file = imageInput.files && imageInput.files[0];
+
+  if (!name) { setContactStatus('Please enter your name.', 'err'); return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setContactStatus('Please enter a valid email address.', 'err'); return; }
+  if (!message) { setContactStatus('Please enter a message.', 'err'); return; }
+  if (file && file.size > 8 * 1024 * 1024) { setContactStatus('Image too large (max 8 MB).', 'err'); return; }
+
+  contactSubmit.disabled = true;
+  setContactStatus('Sending…');
+
+  const form = new FormData();
+  form.append('name', name);
+  form.append('email', email);
+  form.append('message', message);
+  form.append('commission', isCommission ? 'true' : 'false');
+  form.append('website', document.getElementById('c-website').value || '');
+  if (isCommission && file) form.append('attachment', file);
+
+  try {
+    const csrfToken = await ensureCsrfToken();
+    const res = await fetch('/api/susangrant/contact', {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { 'x-csrf-token': csrfToken },
+      body: form,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || ('HTTP ' + res.status));
+    setContactStatus(isCommission
+      ? 'Sent! Susan will review your commission request and reply by email.'
+      : 'Sent! Susan will get back to you by email.', 'ok');
+    contactForm.reset();
+    commissionPanel.classList.remove('open');
+  } catch (err) {
+    setContactStatus('Could not send: ' + err.message, 'err');
+  } finally {
+    contactSubmit.disabled = false;
+  }
 });
 
 // ---------- Login modal (opened by clicking the footer copyright) ----------

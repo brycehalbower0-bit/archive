@@ -5,6 +5,7 @@ import path from "path";
 import { Readable } from "stream";
 import { timingSafeEqual, randomBytes } from "crypto";
 import multer from "multer";
+import nodemailer, { type Transporter } from "nodemailer";
 import { logger } from "../lib/logger";
 import { DATA_DIR } from "../storage/types";
 import { rateLimit } from "../rateLimit";
@@ -557,6 +558,27 @@ function extForMime(mime: string): "jpg" | "png" | "webp" {
   return "jpg";
 }
 
+// ---- SMTP (contact form) ----------------------------------------------------
+
+let smtpTransporter: Transporter | null = null;
+let smtpReady = false;
+function getSmtpTransporter(): Transporter | null {
+  if (smtpReady) return smtpTransporter;
+  smtpReady = true;
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
+  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) return null;
+  const port = SMTP_PORT ? parseInt(SMTP_PORT, 10) : 587;
+  smtpTransporter = nodemailer.createTransport({
+    host: SMTP_HOST,
+    port,
+    secure: port === 465,
+    auth: { user: SMTP_USER, pass: SMTP_PASS },
+  });
+  return smtpTransporter;
+}
+
+const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
 // ---- Route registration ----------------------------------------------------
 
 export function registerSusanGrantRoutes(app: Express): void {
@@ -714,6 +736,95 @@ export function registerSusanGrantRoutes(app: Express): void {
     res.set("Cache-Control", "public, max-age=300");
     res.type("html").send(html);
   });
+
+  // ==================== Public: contact form ====================
+  // Multipart so commission requests can attach a reference image. Rate-limited
+  // by IP. Honeypot field 'website' must be empty — bots fill it, humans don't.
+  app.post(
+    "/api/susangrant/contact",
+    rateLimit(5, 60 * 60 * 1000),
+    (req, res, next) => {
+      // Reuse the same image-only multer config but field name 'attachment'.
+      upload.single("attachment")(req, res, (err) => {
+        if (err) {
+          const msg = err instanceof Error ? err.message : "Upload failed";
+          return res.status(400).json({ message: msg });
+        }
+        next();
+      });
+    },
+    async (req: Request, res: Response) => {
+      const honeypot = typeof req.body?.website === "string" ? req.body.website.trim() : "";
+      if (honeypot.length > 0) {
+        // Silent success so bots don't learn they were filtered.
+        logger.info("[SUSANGRANT] Contact form honeypot triggered — drop");
+        return res.json({ ok: true });
+      }
+
+      const transporter = getSmtpTransporter();
+      const toEmail = process.env.CONTACT_TO_EMAIL;
+      if (!transporter || !toEmail) {
+        return res.status(503).json({ message: "Contact form is not configured on this server." });
+      }
+
+      const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+      const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+      const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+      const isCommission = req.body?.commission === "true" || req.body?.commission === true;
+      const file = (req as Request & { file?: Express.Multer.File }).file;
+
+      if (!name) return res.status(400).json({ message: "Name is required" });
+      if (!EMAIL_REGEX.test(email)) return res.status(400).json({ message: "A valid email is required" });
+      if (!message) return res.status(400).json({ message: "Message is required" });
+      if (message.length > 5000) return res.status(400).json({ message: "Message is too long (5000 char max)" });
+
+      const fromName = process.env.SMTP_FROM_NAME || "Susan Grant Art Site";
+      const fromAddress = process.env.SMTP_USER!;
+      const subject = isCommission
+        ? `COMMISSION - ${name}`
+        : `New inquiry from ${name}`;
+
+      const lines: string[] = [];
+      lines.push(`Name:  ${name}`);
+      lines.push(`Email: ${email}`);
+      if (isCommission) {
+        lines.push("Type:  Commission request");
+        lines.push("");
+        lines.push("Note: Commissions are limited to landscape and nature work.");
+        lines.push("Customer may have referenced an existing painting they want a similar piece to.");
+      }
+      lines.push("");
+      lines.push("Message:");
+      lines.push(message);
+      const text = lines.join("\n");
+
+      const attachments: { filename: string; content: Buffer; contentType: string }[] = [];
+      if (isCommission && file) {
+        attachments.push({
+          filename: `commission-reference.${extForMime(file.mimetype)}`,
+          content: file.buffer,
+          contentType: file.mimetype,
+        });
+      }
+
+      try {
+        await transporter.sendMail({
+          from: `"${fromName}" <${fromAddress}>`,
+          to: toEmail,
+          replyTo: email,
+          subject,
+          text,
+          attachments,
+        });
+        logger.info(`[SUSANGRANT] Contact email sent (${isCommission ? "commission" : "inquiry"} from ${email})`);
+        res.json({ ok: true });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        logger.error("[SUSANGRANT] Contact send failed:", err);
+        res.status(500).json({ message: `Could not send message: ${msg}` });
+      }
+    }
+  );
 
   app.get("/susangrant/hero.jpg", async (_req, res) => {
     const uploaded = await findUploadedHeroImage();

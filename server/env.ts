@@ -72,6 +72,22 @@ const envSchema = z
       .min(12, "SUSANGRANT_DASHPASS must be at least 12 characters")
       .optional(),
 
+    // Contact form SMTP. All five together or all absent (validated below).
+    SMTP_HOST: optionalString,
+    SMTP_PORT: z
+      .string()
+      .optional()
+      .refine((v) => v === undefined || /^\d+$/.test(v), {
+        message: "SMTP_PORT must be a positive integer if set",
+      }),
+    SMTP_USER: optionalString,
+    SMTP_PASS: optionalString,
+    SMTP_FROM_NAME: optionalString,
+    CONTACT_TO_EMAIL: optionalString.refine(
+      (v) => v === undefined || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v),
+      { message: "CONTACT_TO_EMAIL must be a valid email address if set" },
+    ),
+
     ALLOWED_ORIGINS: optionalString,
 
     PORT: z
@@ -142,6 +158,30 @@ const envSchema = z
         code: z.ZodIssueCode.custom,
         path: [key],
         message: `${key} is required when any SQUARE_* variable is set`,
+      });
+    }
+  })
+  .superRefine((env, ctx) => {
+    // SMTP bundle: if any of SMTP_HOST, SMTP_USER, SMTP_PASS, or
+    // CONTACT_TO_EMAIL is set, all four are required (port + from-name
+    // are optional with sane defaults).
+    const smtpSet = Boolean(
+      env.SMTP_HOST ||
+      env.SMTP_USER ||
+      env.SMTP_PASS ||
+      env.CONTACT_TO_EMAIL
+    );
+    if (!smtpSet) return;
+    const missing: Array<keyof typeof env> = [];
+    if (!env.SMTP_HOST) missing.push("SMTP_HOST");
+    if (!env.SMTP_USER) missing.push("SMTP_USER");
+    if (!env.SMTP_PASS) missing.push("SMTP_PASS");
+    if (!env.CONTACT_TO_EMAIL) missing.push("CONTACT_TO_EMAIL");
+    for (const key of missing) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [key],
+        message: `${key} is required when any SMTP_* / CONTACT_TO_EMAIL variable is set`,
       });
     }
   });
