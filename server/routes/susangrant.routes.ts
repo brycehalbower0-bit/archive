@@ -1,7 +1,8 @@
 import type { Express, Request, Response, NextFunction } from "express";
-import { Client, Environment } from "square";
+import { Client, Environment, FileWrapper } from "square";
 import { promises as fs } from "fs";
 import path from "path";
+import { Readable } from "stream";
 import { timingSafeEqual, randomBytes } from "crypto";
 import multer from "multer";
 import { logger } from "../lib/logger";
@@ -952,6 +953,134 @@ export function registerSusanGrantRoutes(app: Express): void {
         return res.status(409).json({ message: "Item was changed elsewhere — refresh and try again." });
       }
       res.status(500).json({ message: "Failed to update item" });
+    }
+  });
+
+  // ==================== Admin: create new painting ====================
+  // Multipart: title (required), description, priceCents (required), category,
+  // image (required). Image is uploaded to Square Catalog first; the resulting
+  // image ID is attached to the new item.
+  app.post(
+    "/api/susangrant/admin/items",
+    requireAdmin,
+    multerWrap,
+    async (req, res) => {
+      const client = buildClient();
+      if (!client) return res.status(503).json({ message: "Square is not configured" });
+
+      const file = (req as Request & { file?: Express.Multer.File }).file;
+      const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+      const description = typeof req.body?.description === "string" ? req.body.description : "";
+      const priceCentsRaw = req.body?.priceCents;
+      const priceCents = typeof priceCentsRaw === "string" ? parseInt(priceCentsRaw, 10) : priceCentsRaw;
+      const category = typeof req.body?.category === "string" ? req.body.category.trim() : "";
+
+      if (!title) return res.status(400).json({ message: "title is required" });
+      if (!Number.isInteger(priceCents) || priceCents < 0) {
+        return res.status(400).json({ message: "priceCents must be a non-negative integer" });
+      }
+      if (!file) return res.status(400).json({ message: "image file is required" });
+
+      try {
+        // 1. Upload the image to Square Catalog as a standalone image object.
+        const stream = Readable.from(file.buffer);
+        const fileWrapper = new FileWrapper(stream, {
+          filename: `painting-${Date.now()}.${extForMime(file.mimetype)}`,
+          contentType: file.mimetype,
+        });
+        const imgResp = await client.catalogApi.createCatalogImage(
+          {
+            idempotencyKey: randomBytes(16).toString("hex"),
+            image: {
+              type: "IMAGE",
+              id: "#new_image",
+              imageData: { name: title },
+            },
+          },
+          fileWrapper
+        );
+        const imageId = imgResp.result.image?.id;
+        if (!imageId) {
+          return res.status(502).json({ message: "Square did not return an image ID" });
+        }
+
+        // 2. Create the catalog item, attached to the new image.
+        const tempItemId = "#new_item";
+        const tempVariationId = "#new_variation";
+        const itemResp = await client.catalogApi.upsertCatalogObject({
+          idempotencyKey: randomBytes(16).toString("hex"),
+          object: {
+            type: "ITEM",
+            id: tempItemId,
+            itemData: {
+              name: title,
+              description: description || undefined,
+              imageIds: [imageId],
+              variations: [
+                {
+                  type: "ITEM_VARIATION",
+                  id: tempVariationId,
+                  itemVariationData: {
+                    itemId: tempItemId,
+                    name: "Original",
+                    pricingType: "FIXED_PRICING",
+                    priceMoney: { amount: BigInt(priceCents), currency: "USD" },
+                  },
+                },
+              ],
+            },
+          },
+        });
+        const newId = itemResp.result.catalogObject?.id;
+        if (!newId) {
+          return res.status(502).json({ message: "Square did not return an item ID" });
+        }
+
+        // 3. Save local metadata (category override + timestamp).
+        if (category) {
+          const meta = await readCatalogMeta();
+          meta.items[newId] = { category, updatedAt: new Date().toISOString() };
+          if (!meta.categories.includes(category)) meta.categories.push(category);
+          await writeCatalogMeta(meta);
+        }
+
+        invalidateCatalogCache();
+        logger.info(`[SUSANGRANT] Created new item ${newId} (${title})`);
+        res.status(201).json({ ok: true, id: newId });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        logger.error("[SUSANGRANT] Item create failed:", err);
+        res.status(500).json({ message: `Failed to create item: ${msg}` });
+      }
+    }
+  );
+
+  // ==================== Admin: delete painting ====================
+  app.delete("/api/susangrant/admin/items/:id", requireAdmin, async (req, res) => {
+    const client = buildClient();
+    if (!client) return res.status(503).json({ message: "Square is not configured" });
+
+    const itemId = req.params.id;
+    try {
+      await client.catalogApi.deleteCatalogObject(itemId);
+
+      // Drop the local metadata entry too.
+      const meta = await readCatalogMeta();
+      if (meta.items[itemId]) {
+        delete meta.items[itemId];
+        await writeCatalogMeta(meta);
+      }
+
+      invalidateCatalogCache();
+      logger.info(`[SUSANGRANT] Deleted item ${itemId}`);
+      res.json({ ok: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      logger.error(`[SUSANGRANT] Delete failed for ${itemId}:`, err);
+      if (msg.includes("NOT_FOUND") || msg.includes("404")) {
+        return res.status(404).json({ message: "Item not found" });
+      }
+      res.status(500).json({ message: "Failed to delete item" });
     }
   });
 }

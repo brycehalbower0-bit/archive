@@ -108,6 +108,17 @@
     .check-row input[type="checkbox"] { width: 16px; height: 16px; }
     .loading { text-align: center; color: var(--stone-500); padding: 60px 28px; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    /* ADD-PAINTING DRAWER */
+    .add-painting { background: white; border: 1px dashed var(--stone-300); padding: 22px; margin-bottom: 22px; }
+    .add-painting-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .add-painting-title { font-size: 14px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--stone-700); }
+    .add-painting-form { display: none; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--stone-100); }
+    .add-painting.open .add-painting-form { display: block; }
+    .add-painting-form .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 640px) { .add-painting-form .field-grid { grid-template-columns: 1fr; } }
+    .btn-danger { background: transparent; color: var(--err); border-color: var(--err); }
+    .btn-danger:hover { background: var(--err); color: white; }
     @media (max-width: 640px) { .painting-card { grid-template-columns: 1fr; } .field-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -253,6 +264,27 @@
         <div style="display:flex; align-items:end">
           <button class="btn btn-ghost" id="refresh-paintings" type="button">Refresh</button>
         </div>
+      </div>
+
+      <div class="add-painting" id="add-painting-drawer">
+        <div class="add-painting-header">
+          <span class="add-painting-title">Add a new painting</span>
+          <button class="btn" type="button" id="add-painting-toggle">+ New Painting</button>
+        </div>
+        <form class="add-painting-form" id="add-painting-form">
+          <div class="field"><label for="new-title">Title</label><input type="text" id="new-title" required></div>
+          <div class="field"><label for="new-description">Description / Size</label><textarea id="new-description" rows="2"></textarea></div>
+          <div class="field-grid">
+            <div class="field"><label for="new-price">Price (USD)</label><input type="number" id="new-price" min="0" step="0.01" required></div>
+            <div class="field"><label for="new-category">Category</label><select id="new-category"><option value="">Uncategorized</option></select></div>
+          </div>
+          <div class="field"><label for="new-image">Image</label><input type="file" id="new-image" accept="image/jpeg,image/png,image/webp" required></div>
+          <div class="btn-row">
+            <button type="submit" class="btn" id="new-submit">Create Painting</button>
+            <button type="button" class="btn btn-ghost" id="new-cancel">Cancel</button>
+            <span class="status" id="new-status" aria-live="polite"></span>
+          </div>
+        </form>
       </div>
 
       <div id="paintings-list" class="paintings-list">
@@ -579,6 +611,7 @@ function paintingCard(item) {
     </div>
     <div class="btn-row">
       <button type="button" class="btn" data-action="save">Save</button>
+      <button type="button" class="btn btn-danger" data-action="delete">Delete</button>
       <span class="status" aria-live="polite"></span>
     </div>
   `;
@@ -587,6 +620,23 @@ function paintingCard(item) {
   const getField = (name) => body.querySelector(`[data-f="${name}"]`);
   const statusEl = body.querySelector('.status');
   const saveBtn = body.querySelector('[data-action="save"]');
+  const deleteBtn = body.querySelector('[data-action="delete"]');
+
+  deleteBtn.addEventListener('click', async () => {
+    if (!confirm('Permanently delete "' + (item.title || 'this painting') + '"?\n\nThis removes it from Square Catalog and cannot be undone.')) return;
+    deleteBtn.disabled = true;
+    setStatus(statusEl, 'Deleting…');
+    try {
+      await jsonFetch('/api/susangrant/admin/items/' + encodeURIComponent(item.id), { method: 'DELETE' });
+      // Remove from local list and re-render.
+      catalogItems = catalogItems.filter(i => i.id !== item.id);
+      renderCollections();
+      renderPaintings();
+    } catch (err) {
+      setStatus(statusEl, 'Delete failed: ' + err.message, 'err');
+      deleteBtn.disabled = false;
+    }
+  });
 
   saveBtn.addEventListener('click', async () => {
     const title = getField('title').value.trim();
@@ -639,6 +689,84 @@ async function loadPaintings() {
 
 ['paintings-availability', 'paintings-sort'].forEach(id => document.getElementById(id).addEventListener('change', renderPaintings));
 document.getElementById('refresh-paintings').addEventListener('click', loadPaintings);
+
+// ---------- Add Painting ----------
+const addDrawer = document.getElementById('add-painting-drawer');
+const addToggle = document.getElementById('add-painting-toggle');
+const addCancel = document.getElementById('new-cancel');
+const addForm = document.getElementById('add-painting-form');
+const addStatus = document.getElementById('new-status');
+const addCategorySelect = document.getElementById('new-category');
+
+function refreshAddCategoryDropdown() {
+  const current = addCategorySelect.value;
+  addCategorySelect.innerHTML = '<option value="">Uncategorized</option>';
+  uniqueCategories().forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c; opt.textContent = c;
+    if (c === current) opt.selected = true;
+    addCategorySelect.appendChild(opt);
+  });
+}
+
+function closeAddDrawer() {
+  addDrawer.classList.remove('open');
+  addForm.reset();
+  setStatus(addStatus, '');
+}
+addToggle.addEventListener('click', () => {
+  if (addDrawer.classList.contains('open')) {
+    closeAddDrawer();
+  } else {
+    refreshAddCategoryDropdown();
+    addDrawer.classList.add('open');
+  }
+});
+addCancel.addEventListener('click', closeAddDrawer);
+
+addForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const title = document.getElementById('new-title').value.trim();
+  const description = document.getElementById('new-description').value.trim();
+  const priceDollars = parseFloat(document.getElementById('new-price').value);
+  const category = document.getElementById('new-category').value;
+  const file = document.getElementById('new-image').files[0];
+
+  if (!title) { setStatus(addStatus, 'Title is required.', 'err'); return; }
+  if (isNaN(priceDollars) || priceDollars < 0) { setStatus(addStatus, 'Price must be a non-negative number.', 'err'); return; }
+  if (!file) { setStatus(addStatus, 'Image is required.', 'err'); return; }
+  if (file.size > 8 * 1024 * 1024) { setStatus(addStatus, 'Image too large (max 8 MB).', 'err'); return; }
+
+  const submitBtn = document.getElementById('new-submit');
+  submitBtn.disabled = true;
+  setStatus(addStatus, 'Uploading to Square…');
+
+  const form = new FormData();
+  form.append('title', title);
+  form.append('description', description);
+  form.append('priceCents', String(Math.round(priceDollars * 100)));
+  if (category) form.append('category', category);
+  form.append('image', file);
+
+  try {
+    const res = await fetch('/api/susangrant/admin/items', {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { 'x-csrf-token': await ensureCsrfToken() },
+      body: form,
+    });
+    let body = null; try { body = await res.json(); } catch {}
+    if (!res.ok) throw new Error((body && body.message) || ('HTTP ' + res.status));
+    setStatus(addStatus, 'Created. Refreshing list…', 'ok');
+    closeAddDrawer();
+    await loadPaintings();
+  } catch (err) {
+    setStatus(addStatus, 'Create failed: ' + err.message, 'err');
+  } finally {
+    submitBtn.disabled = false;
+  }
+});
 </script>
 </body>
 </html>
