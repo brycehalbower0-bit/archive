@@ -546,13 +546,13 @@ async function loadImageFilters() {
 loadImageFilters();
 
 // ---------- Paintings (collections grouping) ----------
-// Seed categories suggested in the new-painting dropdown + collection
-// nav. Public site shows only Prints / Lake / Forest / Golf / Other in
-// that order; dashboard sees every category present in the catalog plus
-// these seeds so Susan can move items between the new buckets.
-const DEFAULT_CATEGORIES = ['Prints', 'Lake', 'Forest', 'Golf', 'Other'];
+// Categories surface only what's actually in the data — meta.categories
+// (server registry) plus any category present on an item. We deliberately
+// do NOT pre-seed names like Prints/Lake/Forest/Golf/Other; once Susan
+// deletes one via Manage Categories, it must stay gone instead of
+// reappearing as an empty bucket button.
 let catalogItems = [];
-let catalogCategories = DEFAULT_CATEGORIES.slice();
+let catalogCategories = [];
 let catalogPrintIds = new Set();
 let activeCollection = 'all'; // 'all' or category name
 const paintingsList = document.getElementById('paintings-list');
@@ -566,7 +566,6 @@ function itemCategories(item) {
 
 function uniqueCategories() {
   return Array.from(new Set([
-    ...DEFAULT_CATEGORIES,
     ...catalogCategories,
     ...catalogItems.flatMap(itemCategories),
   ])).sort();
@@ -852,7 +851,7 @@ async function loadPaintings() {
   try {
     const data = await jsonFetch('/api/susangrant/catalog?includePrints=true');
     catalogItems = (data && data.items) || [];
-    catalogCategories = (data && data.categories) || DEFAULT_CATEGORIES.slice();
+    catalogCategories = (data && data.categories) || [];
     catalogPrintIds = new Set(((data && data.printIds) || []));
     renderCollections();
     renderPaintings();
