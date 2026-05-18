@@ -277,7 +277,12 @@
           <button class="btn btn-ghost" type="button" id="manage-categories-toggle">Open</button>
         </div>
         <div class="manage-categories-body">
-          <p class="manage-categories-help">Deleting a category removes it from every painting that uses it. The paintings themselves stay.</p>
+          <p class="manage-categories-help">Rename or delete a category. Deleting removes it from every painting that uses it; the paintings themselves stay.</p>
+          <div style="display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:18px;">
+            <input type="text" id="new-empty-cat-input" placeholder="+ Create empty category (e.g. Sunsets)">
+            <button type="button" class="btn" id="new-empty-cat-add">Add</button>
+          </div>
+          <div class="status" id="manage-cat-status" aria-live="polite"></div>
           <div id="manage-categories-list"></div>
         </div>
       </div>
@@ -313,9 +318,13 @@
           <div class="field"><label for="new-description">Description / Size</label><textarea id="new-description" rows="2"></textarea></div>
           <div class="field-grid">
             <div class="field"><label for="new-price">Price (USD)</label><input type="number" id="new-price" min="0" step="0.01" required></div>
-            <div class="field"><label for="new-category">Category</label><select id="new-category"><option value="">Uncategorized</option></select></div>
+            <div class="field"><label for="new-image">Image</label><input type="file" id="new-image" accept="image/jpeg,image/png,image/webp" required></div>
           </div>
-          <div class="field"><label for="new-image">Image</label><input type="file" id="new-image" accept="image/jpeg,image/png,image/webp" required></div>
+          <div class="field">
+            <label>Categories</label>
+            <div class="cat-chips" id="new-cat-chips"></div>
+            <input type="text" class="cat-new-input" id="new-cat-new" placeholder="+ Add a new category and press Enter">
+          </div>
           <div class="btn-row">
             <button type="submit" class="btn" id="new-submit">Create Painting</button>
             <button type="button" class="btn btn-ghost" id="new-cancel">Cancel</button>
@@ -866,13 +875,17 @@ const manageRoot = document.getElementById('manage-categories');
 const manageToggle = document.getElementById('manage-categories-toggle');
 const manageList = document.getElementById('manage-categories-list');
 
+const manageCatStatus = document.getElementById('manage-cat-status');
+const newEmptyCatInput = document.getElementById('new-empty-cat-input');
+const newEmptyCatAdd = document.getElementById('new-empty-cat-add');
+
 async function loadManageCategories() {
   manageList.innerHTML = '<div class="loading" style="padding:20px">Loading categories…</div>';
   try {
     const data = await jsonFetch('/api/susangrant/admin/categories');
     const cats = (data && data.categories) || [];
     if (cats.length === 0) {
-      manageList.innerHTML = '<div class="loading" style="padding:20px">No categories yet.</div>';
+      manageList.innerHTML = '<div class="loading" style="padding:20px">No categories yet — create one above.</div>';
       return;
     }
     manageList.innerHTML = '';
@@ -884,21 +897,43 @@ async function loadManageCategories() {
           <div class="manage-cat-name">${escapeHtml(cat.name)}</div>
           <div class="manage-cat-count">${cat.count} ${cat.count === 1 ? 'item' : 'items'}</div>
         </div>
-        <button class="btn btn-danger" type="button">Delete</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-ghost" type="button" data-action="rename">Rename</button>
+          <button class="btn btn-danger" type="button" data-action="delete">Delete</button>
+        </div>
       `;
-      row.querySelector('button').addEventListener('click', async () => {
+      row.querySelector('[data-action="rename"]').addEventListener('click', async () => {
+        const proposed = window.prompt('Rename "' + cat.name + '" to:', cat.name);
+        if (proposed === null) return;
+        const trimmed = proposed.trim();
+        if (!trimmed || trimmed === cat.name) return;
+        setStatus(manageCatStatus, 'Renaming…');
+        try {
+          await jsonFetch('/api/susangrant/admin/categories/' + encodeURIComponent(cat.name), {
+            method: 'PUT',
+            body: JSON.stringify({ newName: trimmed }),
+          });
+          setStatus(manageCatStatus, 'Renamed.', 'ok');
+          await loadPaintings();
+          await loadManageCategories();
+        } catch (err) {
+          setStatus(manageCatStatus, 'Rename failed: ' + err.message, 'err');
+        }
+      });
+      row.querySelector('[data-action="delete"]').addEventListener('click', async () => {
         const detail = cat.count > 0
           ? `Remove the "${cat.name}" category from ${cat.count} painting(s)?\n\nThe paintings stay; they just leave this category.`
           : `Remove the empty "${cat.name}" category?`;
         if (!confirm(detail)) return;
+        setStatus(manageCatStatus, 'Deleting…');
         try {
           await jsonFetch('/api/susangrant/admin/categories/' + encodeURIComponent(cat.name), { method: 'DELETE' });
-          // Drop from local state so chips in cards re-render without it.
           catalogCategories = catalogCategories.filter((c) => c !== cat.name);
+          setStatus(manageCatStatus, 'Deleted.', 'ok');
           await loadPaintings();
           await loadManageCategories();
         } catch (err) {
-          alert('Delete failed: ' + err.message);
+          setStatus(manageCatStatus, 'Delete failed: ' + err.message, 'err');
         }
       });
       manageList.appendChild(row);
@@ -907,6 +942,26 @@ async function loadManageCategories() {
     manageList.innerHTML = '<div class="loading" style="padding:20px">Could not load: ' + err.message + '</div>';
   }
 }
+
+async function createEmptyCategory() {
+  const name = newEmptyCatInput.value.trim();
+  if (!name) { setStatus(manageCatStatus, 'Enter a name first.', 'err'); return; }
+  setStatus(manageCatStatus, 'Creating…');
+  try {
+    await jsonFetch('/api/susangrant/admin/categories', {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    });
+    newEmptyCatInput.value = '';
+    setStatus(manageCatStatus, 'Created.', 'ok');
+    await loadPaintings();
+    await loadManageCategories();
+  } catch (err) {
+    setStatus(manageCatStatus, 'Create failed: ' + err.message, 'err');
+  }
+}
+newEmptyCatAdd.addEventListener('click', createEmptyCategory);
+newEmptyCatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); createEmptyCategory(); } });
 
 manageToggle.addEventListener('click', () => {
   const opening = !manageRoot.classList.contains('open');
@@ -921,29 +976,61 @@ const addToggle = document.getElementById('add-painting-toggle');
 const addCancel = document.getElementById('new-cancel');
 const addForm = document.getElementById('add-painting-form');
 const addStatus = document.getElementById('new-status');
-const addCategorySelect = document.getElementById('new-category');
+const newCatChips = document.getElementById('new-cat-chips');
+const newCatNewInput = document.getElementById('new-cat-new');
 
-function refreshAddCategoryDropdown() {
-  const current = addCategorySelect.value;
-  addCategorySelect.innerHTML = '<option value="">Uncategorized</option>';
-  uniqueCategories().forEach(c => {
-    const opt = document.createElement('option');
-    opt.value = c; opt.textContent = c;
-    if (c === current) opt.selected = true;
-    addCategorySelect.appendChild(opt);
+function refreshAddCategoryChips() {
+  // Preserve which chips were checked before re-render so opening the drawer
+  // a second time doesn't wipe Susan's selections.
+  const previouslyChecked = new Set(
+    Array.from(newCatChips.querySelectorAll('input[type="checkbox"]:checked')).map((i) => i.value)
+  );
+  newCatChips.innerHTML = '';
+  uniqueCategories().forEach((c) => {
+    const checked = previouslyChecked.has(c);
+    const label = document.createElement('label');
+    label.className = 'cat-chip' + (checked ? ' checked' : '');
+    label.innerHTML = `<input type="checkbox" value="${escapeHtml(c)}"${checked ? ' checked' : ''}><span>${escapeHtml(c)}</span>`;
+    label.querySelector('input').addEventListener('change', (e) => {
+      label.classList.toggle('checked', e.target.checked);
+    });
+    newCatChips.appendChild(label);
   });
 }
+
+newCatNewInput.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const name = newCatNewInput.value.trim();
+  if (!name) return;
+  const existing = Array.from(newCatChips.querySelectorAll('input[type="checkbox"]'))
+    .find((i) => i.value.toLowerCase() === name.toLowerCase());
+  if (existing) {
+    existing.checked = true;
+    existing.closest('.cat-chip').classList.add('checked');
+  } else {
+    const label = document.createElement('label');
+    label.className = 'cat-chip checked';
+    label.innerHTML = `<input type="checkbox" value="${escapeHtml(name)}" checked><span>${escapeHtml(name)}</span>`;
+    label.querySelector('input').addEventListener('change', (ev) => {
+      label.classList.toggle('checked', ev.target.checked);
+    });
+    newCatChips.appendChild(label);
+  }
+  newCatNewInput.value = '';
+});
 
 function closeAddDrawer() {
   addDrawer.classList.remove('open');
   addForm.reset();
+  newCatChips.innerHTML = '';
   setStatus(addStatus, '');
 }
 addToggle.addEventListener('click', () => {
   if (addDrawer.classList.contains('open')) {
     closeAddDrawer();
   } else {
-    refreshAddCategoryDropdown();
+    refreshAddCategoryChips();
     addDrawer.classList.add('open');
   }
 });
@@ -954,8 +1041,18 @@ addForm.addEventListener('submit', async (e) => {
   const title = document.getElementById('new-title').value.trim();
   const description = document.getElementById('new-description').value.trim();
   const priceDollars = parseFloat(document.getElementById('new-price').value);
-  const category = document.getElementById('new-category').value;
   const file = document.getElementById('new-image').files[0];
+
+  // Collect checked chips + any unconfirmed typed value (mirrors the
+  // per-painting save behaviour).
+  const chipValues = Array.from(newCatChips.querySelectorAll('input[type="checkbox"]:checked'))
+    .map((i) => i.value.trim())
+    .filter(Boolean);
+  const pendingNew = newCatNewInput.value.trim();
+  if (pendingNew && !chipValues.some((c) => c.toLowerCase() === pendingNew.toLowerCase())) {
+    chipValues.push(pendingNew);
+  }
+  const categories = Array.from(new Set(chipValues));
 
   if (!title) { setStatus(addStatus, 'Title is required.', 'err'); return; }
   if (isNaN(priceDollars) || priceDollars < 0) { setStatus(addStatus, 'Price must be a non-negative number.', 'err'); return; }
@@ -970,7 +1067,7 @@ addForm.addEventListener('submit', async (e) => {
   form.append('title', title);
   form.append('description', description);
   form.append('priceCents', String(Math.round(priceDollars * 100)));
-  if (category) form.append('category', category);
+  form.append('categories', JSON.stringify(categories));
   form.append('image', file);
 
   try {

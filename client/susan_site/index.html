@@ -293,17 +293,49 @@ function switchGallery(tab, trigger) {
   });
   document.getElementById('gallery-available').classList.toggle('gallery-section-hidden', tab !== 'available');
   document.getElementById('gallery-sold').classList.toggle('gallery-section-hidden', tab !== 'sold');
+  // Re-apply the active filter to the newly-visible grid so the chip state
+  // and the rendered items stay in sync across tab switches.
+  const activeFilter = document.querySelector('.filter-btn.active');
+  if (activeFilter) {
+    const cat = activeFilter.dataset.catValue || 'all';
+    applyFilterToVisibleGrid(cat);
+  }
+}
+
+function cardCategories(card) {
+  // data-cats holds a JSON array, e.g. ["Lake","Other"]. Tolerate older
+  // pipe-encoded values too (early-build cache, etc.).
+  const raw = card.dataset.cats;
+  if (!raw) return [];
+  if (raw.startsWith('[')) {
+    try { return JSON.parse(raw); } catch { return []; }
+  }
+  return raw.split('|').filter(Boolean);
+}
+
+function applyFilterToVisibleGrid(cat) {
+  const g = document.querySelector('.gallery-grid:not(.gallery-section-hidden)');
+  if (!g) return;
+  g.querySelectorAll('.gallery-card').forEach(c => {
+    const cats = cardCategories(c);
+    c.style.display = (cat === 'all' || cats.includes(cat)) ? '' : 'none';
+  });
 }
 
 function filterGallery(cat, btn) {
   document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  const g = document.querySelector('.gallery-grid:not(.gallery-section-hidden)');
-  g.querySelectorAll('.gallery-card').forEach(c => {
-    const cats = (c.dataset.cats || '').split('|').filter(Boolean);
-    c.style.display = (cat === 'all' || cats.includes(cat)) ? '' : 'none';
-  });
+  applyFilterToVisibleGrid(cat);
 }
+
+// SSR'd filter buttons rely on data-cat-value (not inline onclick) so that
+// category names containing &, quotes, or other HTML-sensitive chars don't
+// get double-decoded through the attribute parser.
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => filterGallery(btn.dataset.catValue || 'all', btn));
+  });
+});
 
 function openLightbox(card) {
   const title = card.querySelector('.g-title').textContent;

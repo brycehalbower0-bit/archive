@@ -323,10 +323,6 @@ const BIO_IMAGE_EXTS = ["jpg", "jpeg", "png", "webp"] as const;
 // (admin dashboard still shows every category present in the data).
 const PUBLIC_CATEGORY_ORDER = ["Prints", "Lake", "Forest", "Golf", "Other"];
 
-// Seed list shown to admins as suggestions when adding a new painting; also
-// used as the baseline for the public filter row when items reference them.
-const DEFAULT_CATEGORIES = [...PUBLIC_CATEGORY_ORDER];
-
 // Defaults are the original copy that shipped in susangrant.html.
 const DEFAULT_ARTIST_STATEMENT = [
   "My joy is painting local landscapes that are familiar to me through mountain biking, kayaking, hiking, and cross-country skiing. These outdoor activities reflect the Upper Peninsula's independent culture and rugged natural habitats.",
@@ -448,6 +444,31 @@ function normalizeCategoryList(value: unknown, legacySingle?: unknown): string[]
   return Array.from(new Set(raw));
 }
 
+/**
+ * Case-insensitive category canonicalisation. If `name` matches an existing
+ * registry entry ignoring case, return the registry's casing so we don't end
+ * up with "Lake" and "lake" as separate categories. Otherwise return the
+ * trimmed input unchanged.
+ */
+function canonicalCategoryName(name: string, registry: string[]): string {
+  const trimmed = name.trim();
+  if (!trimmed) return "";
+  const match = registry.find((c) => c.toLowerCase() === trimmed.toLowerCase());
+  return match ?? trimmed;
+}
+
+/** Dedup a list of categories preserving the first-seen casing. */
+function caseDedupe(values: string[]): string[] {
+  const seen = new Map<string, string>();
+  for (const v of values) {
+    const trimmed = v.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) seen.set(key, trimmed);
+  }
+  return Array.from(seen.values());
+}
+
 async function readCatalogMeta(): Promise<CatalogMeta> {
   try {
     const text = await fs.readFile(CATALOG_META_PATH, "utf-8");
@@ -481,12 +502,9 @@ async function readCatalogMeta(): Promise<CatalogMeta> {
 }
 
 async function writeCatalogMeta(meta: CatalogMeta): Promise<void> {
-  // Persist whatever's in meta.categories verbatim (trimmed/deduped/sorted).
-  // No DEFAULT_CATEGORIES union here — otherwise a delete is silently
-  // reverted the next time anything writes the file.
-  const categories = Array.from(
-    new Set(meta.categories.map((c) => c.trim()).filter(Boolean))
-  ).sort();
+  // Trim, dedup case-insensitively (first casing wins), sort. No
+  // DEFAULT_CATEGORIES union — once a delete strips a seed, it stays gone.
+  const categories = caseDedupe(meta.categories).sort();
   await fs.mkdir(SUSANGRANT_DATA_DIR, { recursive: true });
   await fs.writeFile(CATALOG_META_PATH, JSON.stringify({ ...meta, categories }, null, 2), "utf-8");
 }
@@ -530,10 +548,10 @@ function renderTeaserCard(item: NormalizedItem): string {
 function renderGalleryCard(item: NormalizedItem, sold: boolean): string {
   const title = escapeHtml(item.title);
   const desc = item.description ? escapeHtml(item.description) : "";
-  // Cards can belong to multiple categories now; expose them as a
-  // pipe-separated list so the public filter JS can split + includes.
+  // JSON-encode so category names containing pipes, ampersands, quotes,
+  // or HTML entities round-trip safely through the attribute parser.
   const cat = item.categories.length > 0
-    ? ` data-cats="${escapeHtml(item.categories.join("|"))}"`
+    ? ` data-cats="${escapeHtml(JSON.stringify(item.categories))}"`
     : "";
   const imgTag = item.imageUrl
     ? `<img src="${escapeHtml(item.imageUrl)}" alt="${title}" loading="lazy">`
@@ -553,8 +571,10 @@ function renderGalleryCard(item: NormalizedItem, sold: boolean): string {
 }
 
 function renderFilterButton(value: string, label: string, active: boolean): string {
-  const jsValue = value.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-  return `<button class="filter-btn${active ? " active" : ""}" onclick="filterGallery('${jsValue}', this)">${escapeHtml(label)}</button>`;
+  // Click handler is attached in the public site's DOMContentLoaded hook
+  // off data-cat-value, so we avoid the HTML-entity-decoding ambiguity that
+  // inline onclick="..." had for names containing & or " or '.
+  return `<button class="filter-btn${active ? " active" : ""}" type="button" data-cat-value="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
 }
 
 function renderBioParagraphs(paragraphs: string[]): string {
@@ -1271,21 +1291,27 @@ export function registerSusanGrantRoutes(app: Express): void {
         const existing = meta.items[itemId] ?? {};
         const next: CatalogItemMeta = { ...existing, updatedAt: new Date().toISOString() };
         if (body.categories !== undefined) {
-          const cleaned = Array.from(new Set((body.categories as string[])
-            .map((c) => c.trim())
-            .filter(Boolean)));
+          // Canonicalise each incoming category against the registry so
+          // "Lake" vs "lake" collapses to one stored value.
+          const cleaned = caseDedupe(
+            (body.categories as string[]).map((c) => canonicalCategoryName(c, meta.categories))
+          );
           next.categories = cleaned;
           next.category = cleaned[0] ?? null; // legacy mirror
-          // Append any newly introduced category names to the global list.
           for (const c of cleaned) {
-            if (!meta.categories.includes(c)) meta.categories.push(c);
+            if (!meta.categories.some((existing) => existing.toLowerCase() === c.toLowerCase())) {
+              meta.categories.push(c);
+            }
           }
         } else if (body.category !== undefined) {
           // Legacy single-category path.
-          const category = typeof body.category === "string" ? body.category.trim() : null;
+          const raw = typeof body.category === "string" ? body.category.trim() : "";
+          const category = raw ? canonicalCategoryName(raw, meta.categories) : null;
           next.category = category || null;
           next.categories = category ? [category] : [];
-          if (category && !meta.categories.includes(category)) meta.categories.push(category);
+          if (category && !meta.categories.some((existing) => existing.toLowerCase() === category.toLowerCase())) {
+            meta.categories.push(category);
+          }
         }
         if (typeof body.available === "boolean") next.available = body.available;
         if (body.onHand !== undefined) next.onHand = body.onHand === null ? null : (body.onHand as number);
@@ -1328,13 +1354,32 @@ export function registerSusanGrantRoutes(app: Express): void {
       const description = typeof req.body?.description === "string" ? req.body.description : "";
       const priceCentsRaw = req.body?.priceCents;
       const priceCents = typeof priceCentsRaw === "string" ? parseInt(priceCentsRaw, 10) : priceCentsRaw;
-      const category = typeof req.body?.category === "string" ? req.body.category.trim() : "";
+
+      // Multi-select shape: a JSON-string in `categories`. Single-select
+      // shape: a plain string in `category`. Either works; both write both
+      // fields on disk for forward + backward compatibility.
+      let categoriesIn: string[] = [];
+      if (typeof req.body?.categories === "string" && req.body.categories.trim()) {
+        try {
+          const parsed = JSON.parse(req.body.categories);
+          if (Array.isArray(parsed)) categoriesIn = parsed.filter((c): c is string => typeof c === "string");
+        } catch {
+          /* fall through */
+        }
+      }
+      if (categoriesIn.length === 0 && typeof req.body?.category === "string") {
+        const single = req.body.category.trim();
+        if (single) categoriesIn = [single];
+      }
 
       if (!title) return res.status(400).json({ message: "title is required" });
       if (!Number.isInteger(priceCents) || priceCents < 0) {
         return res.status(400).json({ message: "priceCents must be a non-negative integer" });
       }
       if (!file) return res.status(400).json({ message: "image file is required" });
+      if (categoriesIn.length > 20) {
+        return res.status(400).json({ message: "Too many categories (max 20)" });
+      }
 
       try {
         // 1. Upload the image to Square Catalog as a standalone image object.
@@ -1391,13 +1436,25 @@ export function registerSusanGrantRoutes(app: Express): void {
           return res.status(502).json({ message: "Square did not return an item ID" });
         }
 
-        // 3. Save local metadata (category override + timestamp).
-        if (category) {
-          const meta = await readCatalogMeta();
-          meta.items[newId] = { category, updatedAt: new Date().toISOString() };
-          if (!meta.categories.includes(category)) meta.categories.push(category);
-          await writeCatalogMeta(meta);
+        // 3. Save local metadata (category overrides + timestamp). Always
+        // write a meta entry — even if empty — so the "Square fallback"
+        // gate in fetchCatalog doesn't surface stale Square categories
+        // for items the dashboard explicitly created.
+        const meta = await readCatalogMeta();
+        const canonical = caseDedupe(
+          categoriesIn.map((c) => canonicalCategoryName(c, meta.categories))
+        );
+        meta.items[newId] = {
+          categories: canonical,
+          category: canonical[0] ?? null,
+          updatedAt: new Date().toISOString(),
+        };
+        for (const c of canonical) {
+          if (!meta.categories.some((existing) => existing.toLowerCase() === c.toLowerCase())) {
+            meta.categories.push(c);
+          }
         }
+        await writeCatalogMeta(meta);
 
         invalidateCatalogCache();
         logger.info(`[SUSANGRANT] Created new item ${newId} (${title})`);
@@ -1519,6 +1576,86 @@ export function registerSusanGrantRoutes(app: Express): void {
       logger.error("[SUSANGRANT] List categories failed:", err);
       res.status(500).json({ message: "Failed to load categories" });
     }
+  });
+
+  // ==================== Admin: create an empty category ====================
+  // Pre-creates a category in the registry without attaching any items, so
+  // Susan can plan buckets before painting them. Case-insensitive dedup;
+  // returns 409 if the category already exists.
+  app.post("/api/susangrant/admin/categories", requireAdmin, async (req, res) => {
+    const raw = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+    if (!raw) return res.status(400).json({ message: "Category name required" });
+    if (raw.length > 80) return res.status(400).json({ message: "Category name too long (max 80 chars)" });
+
+    const meta = await readCatalogMeta();
+    const collision = meta.categories.find((c) => c.toLowerCase() === raw.toLowerCase());
+    if (collision) {
+      return res.status(409).json({ message: `Category already exists (as "${collision}")` });
+    }
+    meta.categories.push(raw);
+    await writeCatalogMeta(meta);
+    invalidateCatalogCache();
+    logger.info(`[SUSANGRANT] Created empty category "${raw}"`);
+    res.status(201).json({ ok: true, name: raw });
+  });
+
+  // ==================== Admin: rename a category ====================
+  // Renames in the registry AND on every item that uses the old name.
+  // Case-insensitive collision check against the destination name; if the
+  // destination already exists (different casing or otherwise), refuses.
+  app.put("/api/susangrant/admin/categories/:name", requireAdmin, async (req, res) => {
+    const oldName = decodeURIComponent(req.params.name || "").trim();
+    const newName = typeof req.body?.newName === "string" ? req.body.newName.trim() : "";
+    if (!oldName || !newName) return res.status(400).json({ message: "Both name and newName are required" });
+    if (newName.length > 80) return res.status(400).json({ message: "New name too long (max 80 chars)" });
+    if (oldName.toLowerCase() === newName.toLowerCase()) {
+      // Same name, just casing change — allow it, but skip the heavy walk
+      // if there's literally no change at all.
+      if (oldName === newName) return res.json({ ok: true, renamed: 0 });
+    }
+
+    let catalog;
+    try {
+      catalog = await fetchCatalog();
+    } catch (err) {
+      logger.error("[SUSANGRANT] Rename category: catalog fetch failed:", err);
+      return res.status(500).json({ message: "Could not load catalog to apply the rename" });
+    }
+
+    const meta = await readCatalogMeta();
+    // Collision: destination already exists as a different category.
+    const collision = meta.categories.find(
+      (c) => c.toLowerCase() === newName.toLowerCase() && c.toLowerCase() !== oldName.toLowerCase()
+    );
+    if (collision) {
+      return res.status(409).json({ message: `"${collision}" already exists. Merge by deleting one first.` });
+    }
+
+    let renamedItems = 0;
+    const now = new Date().toISOString();
+    for (const item of catalog.items) {
+      if (!item.categories.some((c) => c.toLowerCase() === oldName.toLowerCase())) continue;
+      const next = caseDedupe(item.categories.map((c) =>
+        c.toLowerCase() === oldName.toLowerCase() ? newName : c
+      ));
+      const existing = meta.items[item.id] ?? {};
+      meta.items[item.id] = {
+        ...existing,
+        categories: next,
+        category: next[0] ?? null,
+        updatedAt: now,
+      };
+      renamedItems += 1;
+    }
+
+    meta.categories = meta.categories
+      .map((c) => (c.toLowerCase() === oldName.toLowerCase() ? newName : c));
+    meta.categories = caseDedupe(meta.categories);
+
+    await writeCatalogMeta(meta);
+    invalidateCatalogCache();
+    logger.info(`[SUSANGRANT] Renamed category "${oldName}" → "${newName}" (${renamedItems} item(s))`);
+    res.json({ ok: true, renamed: renamedItems, name: newName });
   });
 
   // ==================== Admin: delete a category globally ====================
