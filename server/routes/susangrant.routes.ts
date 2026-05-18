@@ -55,7 +55,8 @@ interface NormalizedItem {
   priceCents: number;
   variationId: string | null;
   imageUrl: string | null;
-  category: string | null;
+  /** Categories this painting belongs to. Empty array == uncategorized. */
+  categories: string[];
   available: boolean;
   onHand: number | null;
   /** Derived: true when a linked print exists AND has stock. */
@@ -66,6 +67,9 @@ interface NormalizedItem {
 }
 
 interface CatalogItemMeta {
+  /** New canonical field — array of category names. */
+  categories?: string[];
+  /** Legacy single-category field. Migrated to `categories` on read. */
   category?: string | null;
   available?: boolean;
   onHand?: number | null;
@@ -188,10 +192,17 @@ async function fetchCatalog(): Promise<CatalogResponse> {
         ? imageUrlById.get(firstImageId) ?? null
         : null;
 
-      const firstCategoryId = data.categories?.[0]?.id ?? data.categoryId;
-      const categoryName = firstCategoryId
-        ? categoriesById.get(firstCategoryId)
-        : undefined;
+      const squareCategoryNames: string[] = [];
+      if (Array.isArray(data.categories)) {
+        for (const c of data.categories) {
+          const name = c.id ? categoriesById.get(c.id) : undefined;
+          if (name) squareCategoryNames.push(name);
+        }
+      }
+      if (squareCategoryNames.length === 0 && data.categoryId) {
+        const legacyName = categoriesById.get(data.categoryId);
+        if (legacyName) squareCategoryNames.push(legacyName);
+      }
 
       const variationId = data.variations?.[0]?.id ?? null;
       const stockCount = variationId
@@ -201,6 +212,13 @@ async function fetchCatalog(): Promise<CatalogResponse> {
       const onHand = itemMeta.onHand ?? stockCount ?? null;
       const available = itemMeta.available ?? (onHand === null ? true : onHand > 0);
 
+      // Local meta wins over Square's categorization (Square is the
+      // source of truth for inventory; we layer our own buckets on top).
+      const localCats = Array.isArray(itemMeta.categories) ? itemMeta.categories : [];
+      const categories = localCats.length > 0
+        ? localCats
+        : squareCategoryNames;
+
       return {
         id: obj.id,
         title: data.name ?? "Untitled",
@@ -209,7 +227,7 @@ async function fetchCatalog(): Promise<CatalogResponse> {
         priceCents,
         variationId,
         imageUrl,
-        category: itemMeta.category ?? categoryName ?? null,
+        categories,
         available,
         onHand,
         printsAvailable: false, // filled in by the second pass below
@@ -250,7 +268,7 @@ async function fetchCatalog(): Promise<CatalogResponse> {
     new Set([
       ...DEFAULT_CATEGORIES,
       ...meta.categories,
-      ...baseItems.map((i) => i.category).filter((c): c is string => Boolean(c)),
+      ...baseItems.flatMap((i) => i.categories),
     ])
   ).sort();
 
@@ -276,9 +294,7 @@ async function fetchCatalog(): Promise<CatalogResponse> {
  *    a filter button on the public site.
  */
 function publicView(payload: CatalogResponse): CatalogResponse {
-  const present = new Set(
-    payload.items.map((i) => i.category).filter((c): c is string => Boolean(c))
-  );
+  const present = new Set(payload.items.flatMap((i) => i.categories));
   const categories = PUBLIC_CATEGORY_ORDER.filter((c) => present.has(c));
   return {
     items: payload.items,
@@ -414,6 +430,17 @@ async function findUploadedHeroImage(): Promise<string | null> {
   return null;
 }
 
+/** Coerce assorted shapes into a clean string[] of trimmed unique categories. */
+function normalizeCategoryList(value: unknown, legacySingle?: unknown): string[] {
+  const raw: string[] = [];
+  if (Array.isArray(value)) {
+    for (const v of value) if (typeof v === "string" && v.trim()) raw.push(v.trim());
+  } else if (typeof legacySingle === "string" && legacySingle.trim()) {
+    raw.push(legacySingle.trim());
+  }
+  return Array.from(new Set(raw));
+}
+
 async function readCatalogMeta(): Promise<CatalogMeta> {
   try {
     const text = await fs.readFile(CATALOG_META_PATH, "utf-8");
@@ -426,8 +453,12 @@ async function readCatalogMeta(): Promise<CatalogMeta> {
       for (const [id, meta] of Object.entries(parsed.items as Record<string, unknown>)) {
         if (!meta || typeof meta !== "object") continue;
         const src = meta as Record<string, unknown>;
+        const normalizedCats = normalizeCategoryList(src.categories, src.category);
         items[id] = {
-          category: typeof src.category === "string" ? src.category : src.category === null ? null : undefined,
+          // categories is the canonical field; category is kept as legacy
+          // back-compat for any tooling that still reads the singular form.
+          categories: normalizedCats,
+          category: normalizedCats[0] ?? null,
           available: typeof src.available === "boolean" ? src.available : undefined,
           onHand: typeof src.onHand === "number" && Number.isInteger(src.onHand) && src.onHand >= 0 ? src.onHand : src.onHand === null ? null : undefined,
           printsAvailable: typeof src.printsAvailable === "boolean" ? src.printsAvailable : undefined,
@@ -487,7 +518,11 @@ function renderTeaserCard(item: NormalizedItem): string {
 function renderGalleryCard(item: NormalizedItem, sold: boolean): string {
   const title = escapeHtml(item.title);
   const desc = item.description ? escapeHtml(item.description) : "";
-  const cat = item.category ? ` data-cat="${escapeHtml(item.category)}"` : "";
+  // Cards can belong to multiple categories now; expose them as a
+  // pipe-separated list so the public filter JS can split + includes.
+  const cat = item.categories.length > 0
+    ? ` data-cats="${escapeHtml(item.categories.join("|"))}"`
+    : "";
   const imgTag = item.imageUrl
     ? `<img src="${escapeHtml(item.imageUrl)}" alt="${title}" loading="lazy">`
     : "";
@@ -1115,6 +1150,9 @@ export function registerSusanGrantRoutes(app: Express): void {
       title?: unknown;
       description?: unknown;
       priceCents?: unknown;
+      /** Canonical multi-category field. */
+      categories?: unknown;
+      /** Legacy single-category field — still accepted for back-compat. */
       category?: unknown;
       available?: unknown;
       onHand?: unknown;
@@ -1134,6 +1172,17 @@ export function registerSusanGrantRoutes(app: Express): void {
         body.priceCents < 0)
     ) {
       return res.status(400).json({ message: "priceCents must be a non-negative integer" });
+    }
+    if (body.categories !== undefined) {
+      if (!Array.isArray(body.categories)) {
+        return res.status(400).json({ message: "categories must be an array of strings" });
+      }
+      if ((body.categories as unknown[]).some((c) => typeof c !== "string")) {
+        return res.status(400).json({ message: "each category must be a string" });
+      }
+      if (body.categories.length > 20) {
+        return res.status(400).json({ message: "Too many categories (max 20)" });
+      }
     }
     if (body.category !== undefined && body.category !== null && typeof body.category !== "string") {
       return res.status(400).json({ message: "category must be a string or null" });
@@ -1200,6 +1249,7 @@ export function registerSusanGrantRoutes(app: Express): void {
       }
 
       if (
+        body.categories !== undefined ||
         body.category !== undefined ||
         body.available !== undefined ||
         body.onHand !== undefined ||
@@ -1208,10 +1258,22 @@ export function registerSusanGrantRoutes(app: Express): void {
         const meta = await readCatalogMeta();
         const existing = meta.items[itemId] ?? {};
         const next: CatalogItemMeta = { ...existing, updatedAt: new Date().toISOString() };
-        if (body.category !== undefined) {
+        if (body.categories !== undefined) {
+          const cleaned = Array.from(new Set((body.categories as string[])
+            .map((c) => c.trim())
+            .filter(Boolean)));
+          next.categories = cleaned;
+          next.category = cleaned[0] ?? null; // legacy mirror
+          // Append any newly introduced category names to the global list.
+          for (const c of cleaned) {
+            if (!meta.categories.includes(c)) meta.categories.push(c);
+          }
+        } else if (body.category !== undefined) {
+          // Legacy single-category path.
           const category = typeof body.category === "string" ? body.category.trim() : null;
           next.category = category || null;
-          if (category) meta.categories = Array.from(new Set([...meta.categories, category]));
+          next.categories = category ? [category] : [];
+          if (category && !meta.categories.includes(category)) meta.categories.push(category);
         }
         if (typeof body.available === "boolean") next.available = body.available;
         if (body.onHand !== undefined) next.onHand = body.onHand === null ? null : (body.onHand as number);
@@ -1404,6 +1466,7 @@ export function registerSusanGrantRoutes(app: Express): void {
         updatedAt: new Date().toISOString(),
       };
       meta.items[printId] = {
+        categories: ["Prints"],
         category: "Prints",
         updatedAt: new Date().toISOString(),
       };
@@ -1418,6 +1481,65 @@ export function registerSusanGrantRoutes(app: Express): void {
       logger.error(`[SUSANGRANT] Create print failed for ${originalId}:`, err);
       res.status(500).json({ message: `Failed to create print: ${msg}` });
     }
+  });
+
+  // ==================== Admin: list categories with item counts ====================
+  app.get("/api/susangrant/admin/categories", requireAdmin, async (_req, res) => {
+    try {
+      const payload = await fetchCatalog();
+      const counts = new Map<string, number>();
+      for (const item of payload.items) {
+        for (const c of item.categories) counts.set(c, (counts.get(c) ?? 0) + 1);
+      }
+      const meta = await readCatalogMeta();
+      // Include defaults + meta-registered names even if no items reference them yet,
+      // so empty buckets are still visible in the manage panel.
+      for (const c of [...DEFAULT_CATEGORIES, ...meta.categories]) {
+        if (!counts.has(c)) counts.set(c, 0);
+      }
+      const list = Array.from(counts.entries())
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      res.json({ categories: list });
+    } catch (err) {
+      logger.error("[SUSANGRANT] List categories failed:", err);
+      res.status(500).json({ message: "Failed to load categories" });
+    }
+  });
+
+  // ==================== Admin: delete a category globally ====================
+  // Removes the category from every painting's metadata + from the meta-level
+  // categories registry. The paintings themselves stay; they just no longer
+  // belong to that bucket. Returns the number of items affected.
+  app.delete("/api/susangrant/admin/categories/:name", requireAdmin, async (req, res) => {
+    const name = decodeURIComponent(req.params.name || "").trim();
+    if (!name) return res.status(400).json({ message: "Category name required" });
+
+    const meta = await readCatalogMeta();
+    let removedFromItems = 0;
+    const now = new Date().toISOString();
+
+    for (const [id, itemMeta] of Object.entries(meta.items)) {
+      if (!itemMeta || !Array.isArray(itemMeta.categories)) continue;
+      const before = itemMeta.categories.length;
+      const next = itemMeta.categories.filter((c) => c !== name);
+      if (next.length !== before) {
+        meta.items[id] = {
+          ...itemMeta,
+          categories: next,
+          category: next[0] ?? null,
+          updatedAt: now,
+        };
+        removedFromItems += 1;
+      }
+    }
+
+    meta.categories = meta.categories.filter((c) => c !== name);
+
+    await writeCatalogMeta(meta);
+    invalidateCatalogCache();
+    logger.info(`[SUSANGRANT] Deleted category "${name}" from ${removedFromItems} item(s)`);
+    res.json({ ok: true, removedFromItems });
   });
 
   // ==================== Admin: unlink a print ====================

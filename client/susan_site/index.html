@@ -300,7 +300,8 @@ function filterGallery(cat, btn) {
   btn.classList.add('active');
   const g = document.querySelector('.gallery-grid:not(.gallery-section-hidden)');
   g.querySelectorAll('.gallery-card').forEach(c => {
-    c.style.display = (cat === 'all' || c.dataset.cat === cat) ? '' : 'none';
+    const cats = (c.dataset.cats || '').split('|').filter(Boolean);
+    c.style.display = (cat === 'all' || cats.includes(cat)) ? '' : 'none';
   });
 }
 

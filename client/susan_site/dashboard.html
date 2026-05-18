@@ -109,6 +109,25 @@
     .loading { text-align: center; color: var(--stone-500); padding: 60px 28px; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
+    /* CATEGORY CHIPS (per painting) */
+    .cat-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .cat-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--stone-200); background: white; color: var(--stone-700); font-family: Georgia, serif; font-size: 13px; cursor: pointer; user-select: none; transition: all 0.15s; }
+    .cat-chip:hover { border-color: var(--stone-500); }
+    .cat-chip.checked { background: var(--stone-700); color: white; border-color: var(--stone-700); }
+    .cat-chip input { position: absolute; opacity: 0; pointer-events: none; }
+    .cat-new-input { width: 100%; }
+
+    /* MANAGE CATEGORIES PANEL */
+    .manage-categories { background: white; border: 1px solid var(--stone-200); padding: 16px 20px; margin-bottom: 22px; }
+    .manage-categories-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .manage-categories-body { display: none; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--stone-100); }
+    .manage-categories.open .manage-categories-body { display: block; }
+    .manage-categories-help { font-size: 13px; color: var(--stone-500); margin-bottom: 14px; font-style: italic; }
+    .manage-cat-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--stone-100); }
+    .manage-cat-row:last-child { border-bottom: none; }
+    .manage-cat-name { font-weight: 600; color: var(--stone-800); }
+    .manage-cat-count { font-size: 12px; color: var(--stone-500); letter-spacing: 1px; }
+
     /* PRINT LINK PANEL */
     .print-panel { background: white; border: 1px solid var(--stone-200); padding: 14px 16px; margin: 4px 0 4px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
     .print-panel-title { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--stone-600); }
@@ -250,6 +269,17 @@
       <div class="collections-bar">
         <span class="collections-bar-label">Painting Collections</span>
         <div class="collections-buttons" id="collections-buttons"></div>
+      </div>
+
+      <div class="manage-categories" id="manage-categories">
+        <div class="manage-categories-header">
+          <strong style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--stone-700);">Manage Categories</strong>
+          <button class="btn btn-ghost" type="button" id="manage-categories-toggle">Open</button>
+        </div>
+        <div class="manage-categories-body">
+          <p class="manage-categories-help">Deleting a category removes it from every painting that uses it. The paintings themselves stay.</p>
+          <div id="manage-categories-list"></div>
+        </div>
       </div>
 
       <div class="filter-row">
@@ -521,17 +551,21 @@ const collectionsButtons = document.getElementById('collections-buttons');
 
 function moneyValue(cents) { return ((cents || 0) / 100).toFixed(2); }
 
+function itemCategories(item) {
+  return Array.isArray(item.categories) ? item.categories : [];
+}
+
 function uniqueCategories() {
   return Array.from(new Set([
     ...DEFAULT_CATEGORIES,
     ...catalogCategories,
-    ...catalogItems.map(i => i.category).filter(Boolean),
+    ...catalogItems.flatMap(itemCategories),
   ])).sort();
 }
 
 function countItemsInCategory(cat) {
   if (cat === 'all') return catalogItems.length;
-  return catalogItems.filter(i => i.category === cat).length;
+  return catalogItems.filter(i => itemCategories(i).includes(cat)).length;
 }
 
 function renderCollections() {
@@ -556,7 +590,7 @@ function filteredPaintings() {
   return catalogItems.filter(item => {
     if (avail === 'available' && !item.available) return false;
     if (avail === 'sold' && item.available) return false;
-    if (activeCollection !== 'all' && item.category !== activeCollection) return false;
+    if (activeCollection !== 'all' && !itemCategories(item).includes(activeCollection)) return false;
     return true;
   }).sort((a, b) => {
     if (sort === 'recent') return Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0) || a.title.localeCompare(b.title);
@@ -572,11 +606,14 @@ function renderPaintings() {
     return;
   }
 
-  // When "All" is selected, group by category for easier scanning.
+  // When "All" is selected, group by an item's first category for easier
+  // scanning. Multi-category items show under their first bucket only to
+  // avoid rendering the same painting card twice in the same view.
   if (activeCollection === 'all') {
     const groups = new Map();
     items.forEach(item => {
-      const key = item.category || 'Uncategorized';
+      const cats = itemCategories(item);
+      const key = cats[0] || 'Uncategorized';
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(item);
     });
@@ -605,6 +642,7 @@ function paintingCard(item) {
 
   const isPrint = catalogPrintIds.has(item.id);
   const linkedPrint = item.print;
+  const itemCats = Array.isArray(item.categories) ? item.categories : [];
 
   // Print panel rendered above the editable fields so it's obvious at a glance.
   let printPanelHtml = '';
@@ -619,10 +657,20 @@ function paintingCard(item) {
     printPanelHtml = `<div class="print-panel"><span class="print-panel-title">Print</span><div class="print-panel-summary">No print linked. Create a separate listing to sell prints of this painting.</div><button type="button" class="btn" data-action="create-print">+ Create Print Listing</button></div>`;
   }
 
+  // Build chips from the union of available categories + any this item
+  // already belongs to (in case Susan typed a one-off name).
+  const chipUniverse = Array.from(new Set([...catalogCategories, ...itemCats])).sort();
+  const chipsHtml = chipUniverse.map((c) => {
+    const checked = itemCats.includes(c);
+    return `<label class="cat-chip${checked ? ' checked' : ''}"><input type="checkbox" value="${escapeHtml(c)}"${checked ? ' checked' : ''}><span>${escapeHtml(c)}</span></label>`;
+  }).join('');
+
+  const metaCats = itemCats.length > 0 ? itemCats.join(' · ') : 'Uncategorized';
+
   const body = document.createElement('div');
   body.className = 'painting-body';
   body.innerHTML = `
-    <div class="meta-line">${escapeHtml(item.category || 'Uncategorized')} · ${item.available ? 'Available' : 'Sold'}${item.updatedAt ? ' · edited ' + new Date(item.updatedAt).toLocaleDateString() : ''}</div>
+    <div class="meta-line">${escapeHtml(metaCats)} · ${item.available ? 'Available' : 'Sold'}${item.updatedAt ? ' · edited ' + new Date(item.updatedAt).toLocaleDateString() : ''}</div>
     <div class="field"><label>Title</label><input type="text" data-f="title" value="${escapeHtml(item.title)}"></div>
     <div class="field"><label>Description / Size</label><textarea data-f="description" rows="2">${escapeHtml(item.description)}</textarea></div>
     <div class="field-grid">
@@ -634,9 +682,10 @@ function paintingCard(item) {
       ${linkedPrint || isPrint ? '' : `<label><input type="checkbox" data-f="printsAvailable" ${item.printsAvailable ? 'checked' : ''}> Prints available (legacy)</label>`}
     </div>
     ${printPanelHtml}
-    <div class="field-grid">
-      <div class="field"><label>Category</label><select data-f="category"><option value="">Uncategorized</option>${catalogCategories.map(c => '<option value="' + escapeHtml(c) + '"' + (c === item.category ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('')}</select></div>
-      <div class="field"><label>Add new category</label><input type="text" data-f="categoryNew" placeholder="Optional new category"></div>
+    <div class="field">
+      <label>Categories</label>
+      <div class="cat-chips" data-f="categories">${chipsHtml}</div>
+      <input type="text" class="cat-new-input" data-f="categoryNew" placeholder="+ Add a new category and press Enter">
     </div>
     <div class="btn-row">
       <button type="button" class="btn" data-action="save">Save</button>
@@ -645,6 +694,39 @@ function paintingCard(item) {
     </div>
   `;
   card.appendChild(body);
+
+  // Wire chip toggling (checkbox is inside the label, so native click already
+  // flips the checkbox; we just sync the .checked class for styling).
+  body.querySelectorAll('.cat-chips input[type="checkbox"]').forEach((input) => {
+    input.addEventListener('change', () => {
+      input.closest('.cat-chip').classList.toggle('checked', input.checked);
+    });
+  });
+  // Enter in the "add new" input appends a fresh chip (or re-checks an
+  // existing one) without forcing a Save round-trip.
+  const newCatInput = body.querySelector('input[data-f="categoryNew"]');
+  newCatInput.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const name = newCatInput.value.trim();
+    if (!name) return;
+    const existing = Array.from(body.querySelectorAll('.cat-chips input[type="checkbox"]'))
+      .find((i) => i.value.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      existing.checked = true;
+      existing.closest('.cat-chip').classList.add('checked');
+    } else {
+      const chipsContainer = body.querySelector('.cat-chips');
+      const label = document.createElement('label');
+      label.className = 'cat-chip checked';
+      label.innerHTML = `<input type="checkbox" value="${escapeHtml(name)}" checked><span>${escapeHtml(name)}</span>`;
+      label.querySelector('input').addEventListener('change', (ev) => {
+        label.classList.toggle('checked', ev.target.checked);
+      });
+      chipsContainer.appendChild(label);
+    }
+    newCatInput.value = '';
+  });
 
   const getField = (name) => body.querySelector(`[data-f="${name}"]`);
   const statusEl = body.querySelector('.status');
@@ -711,11 +793,21 @@ function paintingCard(item) {
     const title = getField('title').value.trim();
     const priceDollars = parseFloat(getField('price').value);
     const onHandRaw = getField('onHand').value.trim();
-    const newCategory = getField('categoryNew').value.trim();
-    const category = newCategory || getField('category').value || null;
     if (!title) { setStatus(statusEl, 'Title cannot be empty.', 'err'); return; }
     if (isNaN(priceDollars) || priceDollars < 0) { setStatus(statusEl, 'Price must be a non-negative number.', 'err'); return; }
     if (onHandRaw && (!Number.isInteger(Number(onHandRaw)) || Number(onHandRaw) < 0)) { setStatus(statusEl, 'On hand must be a whole number.', 'err'); return; }
+
+    // Collect every chip that's currently checked, plus the typed-but-not-yet
+    // confirmed value in the "+ Add new" input (Susan often skips pressing Enter).
+    const chipValues = Array.from(body.querySelectorAll('.cat-chips input[type="checkbox"]:checked'))
+      .map((i) => i.value.trim())
+      .filter(Boolean);
+    const pendingNew = getField('categoryNew').value.trim();
+    if (pendingNew && !chipValues.some((c) => c.toLowerCase() === pendingNew.toLowerCase())) {
+      chipValues.push(pendingNew);
+    }
+    const categories = Array.from(new Set(chipValues));
+
     const printsAvailableField = getField('printsAvailable');
     const payload = {
       title,
@@ -723,7 +815,7 @@ function paintingCard(item) {
       priceCents: Math.round(priceDollars * 100),
       available: getField('available').checked,
       onHand: onHandRaw ? Number(onHandRaw) : null,
-      category,
+      categories,
     };
     if (printsAvailableField) payload.printsAvailable = printsAvailableField.checked;
     saveBtn.disabled = true;
@@ -731,7 +823,9 @@ function paintingCard(item) {
     try {
       await jsonFetch('/api/susangrant/admin/items/' + encodeURIComponent(item.id), { method: 'PUT', body: JSON.stringify(payload) });
       Object.assign(item, payload, { updatedAt: new Date().toISOString(), formattedPrice: '$' + moneyValue(payload.priceCents) });
-      if (category && !catalogCategories.includes(category)) catalogCategories.push(category);
+      for (const c of categories) {
+        if (!catalogCategories.includes(c)) catalogCategories.push(c);
+      }
       setStatus(statusEl, 'Saved.', 'ok');
       renderCollections();
     } catch (err) {
@@ -765,6 +859,60 @@ async function loadPaintings() {
 document.getElementById('refresh-paintings').addEventListener('click', async () => {
   try { await jsonFetch('/api/susangrant/admin/refresh', { method: 'POST' }); } catch {}
   await loadPaintings();
+});
+
+// ---------- Manage Categories panel ----------
+const manageRoot = document.getElementById('manage-categories');
+const manageToggle = document.getElementById('manage-categories-toggle');
+const manageList = document.getElementById('manage-categories-list');
+
+async function loadManageCategories() {
+  manageList.innerHTML = '<div class="loading" style="padding:20px">Loading categories…</div>';
+  try {
+    const data = await jsonFetch('/api/susangrant/admin/categories');
+    const cats = (data && data.categories) || [];
+    if (cats.length === 0) {
+      manageList.innerHTML = '<div class="loading" style="padding:20px">No categories yet.</div>';
+      return;
+    }
+    manageList.innerHTML = '';
+    cats.forEach((cat) => {
+      const row = document.createElement('div');
+      row.className = 'manage-cat-row';
+      row.innerHTML = `
+        <div>
+          <div class="manage-cat-name">${escapeHtml(cat.name)}</div>
+          <div class="manage-cat-count">${cat.count} ${cat.count === 1 ? 'item' : 'items'}</div>
+        </div>
+        <button class="btn btn-danger" type="button">Delete</button>
+      `;
+      row.querySelector('button').addEventListener('click', async () => {
+        const detail = cat.count > 0
+          ? `Remove the "${cat.name}" category from ${cat.count} painting(s)?\n\nThe paintings stay; they just leave this category.`
+          : `Remove the empty "${cat.name}" category?`;
+        if (!confirm(detail)) return;
+        try {
+          await jsonFetch('/api/susangrant/admin/categories/' + encodeURIComponent(cat.name), { method: 'DELETE' });
+          // Drop from local state so chips in cards re-render without it.
+          catalogCategories = catalogCategories.filter((c) => c !== cat.name);
+          await loadPaintings();
+          await loadManageCategories();
+        } catch (err) {
+          alert('Delete failed: ' + err.message);
+        }
+      });
+      manageList.appendChild(row);
+    });
+  } catch (err) {
+    manageList.innerHTML = '<div class="loading" style="padding:20px">Could not load: ' + err.message + '</div>';
+  }
+}
+
+manageToggle.addEventListener('click', () => {
+  const opening = !manageRoot.classList.contains('open');
+  manageRoot.classList.toggle('open', opening);
+  manageToggle.textContent = opening ? 'Close' : 'Open';
+  if (opening) loadManageCategories();
 });
 
 // ---------- Add Painting ----------
