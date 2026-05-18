@@ -295,17 +295,26 @@ async function fetchCatalog(): Promise<CatalogResponse> {
  *  - All items are passed through (prints included so they appear as their
  *    own cards under the Prints filter; admins see exactly the same items
  *    in the dashboard).
- *  - Categories are filtered + reordered to PUBLIC_CATEGORY_ORDER, only
- *    keeping ones with at least one item. Categories outside this list
- *    (e.g. "Trains", "Paintings", legacy "Lakes and Rivers") never render
- *    a filter button on the public site.
+ *  - Categories are reordered: the explicit PUBLIC_CATEGORY_ORDER names
+ *    come first (in that order), then everything else alphabetically.
+ *    Only categories that at least one item actually has are surfaced.
+ *
+ *  Earlier this function HARD-FILTERED to PUBLIC_CATEGORY_ORDER, which
+ *  meant the public site rendered an empty filter row whenever Susan's
+ *  items were still tagged with their original Square category names
+ *  (e.g. "Lakes and Rivers") instead of the cleaned-up vocabulary. We
+ *  now surface every present category and rely on the Manage Categories
+ *  panel for removing unwanted buckets.
  */
 function publicView(payload: CatalogResponse): CatalogResponse {
   const present = new Set(payload.items.flatMap((i) => i.categories));
-  const categories = PUBLIC_CATEGORY_ORDER.filter((c) => present.has(c));
+  const ordered = PUBLIC_CATEGORY_ORDER.filter((c) => present.has(c));
+  const extras = Array.from(present)
+    .filter((c) => !PUBLIC_CATEGORY_ORDER.includes(c))
+    .sort();
   return {
     items: payload.items,
-    categories,
+    categories: [...ordered, ...extras],
     printIds: payload.printIds,
   };
 }

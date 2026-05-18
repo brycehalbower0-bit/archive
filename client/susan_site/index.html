@@ -330,12 +330,21 @@ function filterGallery(cat, btn) {
 
 // SSR'd filter buttons rely on data-cat-value (not inline onclick) so that
 // category names containing &, quotes, or other HTML-sensitive chars don't
-// get double-decoded through the attribute parser.
-document.addEventListener('DOMContentLoaded', () => {
+// get double-decoded through the attribute parser. The script tag is at
+// end-of-body so the .filter-btn nodes already exist; attach immediately,
+// and also via DOMContentLoaded as a belt-and-suspenders if anything
+// delays parsing.
+function attachFilterButtonHandlers() {
   document.querySelectorAll('.filter-btn').forEach(btn => {
+    if (btn.__catBound) return;
+    btn.__catBound = true;
     btn.addEventListener('click', () => filterGallery(btn.dataset.catValue || 'all', btn));
   });
-});
+}
+attachFilterButtonHandlers();
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', attachFilterButtonHandlers);
+}
 
 function openLightbox(card) {
   const title = card.querySelector('.g-title').textContent;
