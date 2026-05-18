@@ -212,10 +212,13 @@ async function fetchCatalog(): Promise<CatalogResponse> {
       const onHand = itemMeta.onHand ?? stockCount ?? null;
       const available = itemMeta.available ?? (onHand === null ? true : onHand > 0);
 
-      // Local meta wins over Square's categorization (Square is the
-      // source of truth for inventory; we layer our own buckets on top).
+      // Local meta wins over Square's categorization. Once an item has
+      // any local meta entry — even an explicitly-empty categories array
+      // — that's authoritative. Without this gate, deleting a category
+      // that only existed on Square's side would silently reappear here.
+      const hasLocalMetaEntry = obj.id in meta.items;
       const localCats = Array.isArray(itemMeta.categories) ? itemMeta.categories : [];
-      const categories = localCats.length > 0
+      const categories = hasLocalMetaEntry
         ? localCats
         : squareCategoryNames;
 
@@ -264,9 +267,13 @@ async function fetchCatalog(): Promise<CatalogResponse> {
     if (typeof legacyFlag === "boolean") item.printsAvailable = legacyFlag;
   }
 
+  // Categories surface only if they exist in the meta registry OR are
+  // actively referenced by at least one item. We deliberately do NOT
+  // union DEFAULT_CATEGORIES here — those are first-run seeds, not
+  // invariants. Otherwise deleting a seed category would auto-resurrect
+  // it on the next catalog fetch.
   const categories = Array.from(
     new Set([
-      ...DEFAULT_CATEGORIES,
       ...meta.categories,
       ...baseItems.flatMap((i) => i.categories),
     ])
@@ -474,7 +481,12 @@ async function readCatalogMeta(): Promise<CatalogMeta> {
 }
 
 async function writeCatalogMeta(meta: CatalogMeta): Promise<void> {
-  const categories = Array.from(new Set([...DEFAULT_CATEGORIES, ...meta.categories].map((c) => c.trim()).filter(Boolean))).sort();
+  // Persist whatever's in meta.categories verbatim (trimmed/deduped/sorted).
+  // No DEFAULT_CATEGORIES union here — otherwise a delete is silently
+  // reverted the next time anything writes the file.
+  const categories = Array.from(
+    new Set(meta.categories.map((c) => c.trim()).filter(Boolean))
+  ).sort();
   await fs.mkdir(SUSANGRANT_DATA_DIR, { recursive: true });
   await fs.writeFile(CATALOG_META_PATH, JSON.stringify({ ...meta, categories }, null, 2), "utf-8");
 }
@@ -1492,9 +1504,11 @@ export function registerSusanGrantRoutes(app: Express): void {
         for (const c of item.categories) counts.set(c, (counts.get(c) ?? 0) + 1);
       }
       const meta = await readCatalogMeta();
-      // Include defaults + meta-registered names even if no items reference them yet,
-      // so empty buckets are still visible in the manage panel.
-      for (const c of [...DEFAULT_CATEGORIES, ...meta.categories]) {
+      // Include meta-registered names even if no items reference them yet,
+      // so empty buckets are still visible in the manage panel. Default
+      // seed categories are NOT injected here — once an admin deletes one,
+      // it should stay gone until they re-create it explicitly.
+      for (const c of meta.categories) {
         if (!counts.has(c)) counts.set(c, 0);
       }
       const list = Array.from(counts.entries())
@@ -1509,29 +1523,38 @@ export function registerSusanGrantRoutes(app: Express): void {
 
   // ==================== Admin: delete a category globally ====================
   // Removes the category from every painting's metadata + from the meta-level
-  // categories registry. The paintings themselves stay; they just no longer
-  // belong to that bucket. Returns the number of items affected.
+  // categories registry. Covers two cases:
+  //   1. Item already had a local meta entry — we strip the category from it.
+  //   2. Item's category came from Square's own catalog object — we create
+  //      a local meta override so the next fetchCatalog won't resurface it.
+  // The paintings themselves stay; only the bucket assignment is removed.
   app.delete("/api/susangrant/admin/categories/:name", requireAdmin, async (req, res) => {
     const name = decodeURIComponent(req.params.name || "").trim();
     if (!name) return res.status(400).json({ message: "Category name required" });
+
+    let catalog;
+    try {
+      catalog = await fetchCatalog();
+    } catch (err) {
+      logger.error("[SUSANGRANT] Delete category: catalog fetch failed:", err);
+      return res.status(500).json({ message: "Could not load catalog to apply the delete" });
+    }
 
     const meta = await readCatalogMeta();
     let removedFromItems = 0;
     const now = new Date().toISOString();
 
-    for (const [id, itemMeta] of Object.entries(meta.items)) {
-      if (!itemMeta || !Array.isArray(itemMeta.categories)) continue;
-      const before = itemMeta.categories.length;
-      const next = itemMeta.categories.filter((c) => c !== name);
-      if (next.length !== before) {
-        meta.items[id] = {
-          ...itemMeta,
-          categories: next,
-          category: next[0] ?? null,
-          updatedAt: now,
-        };
-        removedFromItems += 1;
-      }
+    for (const item of catalog.items) {
+      if (!item.categories.includes(name)) continue;
+      const remaining = item.categories.filter((c) => c !== name);
+      const existing = meta.items[item.id] ?? {};
+      meta.items[item.id] = {
+        ...existing,
+        categories: remaining,
+        category: remaining[0] ?? null,
+        updatedAt: now,
+      };
+      removedFromItems += 1;
     }
 
     meta.categories = meta.categories.filter((c) => c !== name);
