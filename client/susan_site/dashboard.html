@@ -565,10 +565,11 @@ function itemCategories(item) {
 }
 
 function uniqueCategories() {
-  return Array.from(new Set([
-    ...catalogCategories,
-    ...catalogItems.flatMap(itemCategories),
-  ])).sort();
+  // Strictly mirror Manage Categories — the chip row should only show
+  // categories that exist in the server-side registry. Items can be tagged
+  // with categories that no longer exist in the registry, but those should
+  // not surface here as ghost chips.
+  return Array.from(new Set(catalogCategories)).sort();
 }
 
 function countItemsInCategory(cat) {
